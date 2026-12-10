@@ -23,7 +23,7 @@ import {
   type DataMigrationRestoreScheduleResult,
   DataMigrationRestoreStatus,
 } from '../../../shared/dataMigration/constants';
-import { APP_NAME, DB_FILENAME } from '../../appConstants';
+import { APP_PROFILE_NAME, DB_FILENAME } from '../../appConstants';
 import { t } from '../../i18n';
 import {
   buildDataMigrationBackupFileName,
@@ -311,7 +311,7 @@ export function registerDataMigrationHandlers(deps: DataMigrationIpcDeps): void 
         const restoreResult = await performDataMigrationRestore({
           appDataPath: app.getPath('appData'),
           userDataPath: app.getPath('userData'),
-          rollbackRootPath: path.join(app.getPath('appData'), `${APP_NAME}-migration-rollbacks`),
+          rollbackRootPath: path.join(app.getPath('appData'), `${APP_PROFILE_NAME}-migration-rollbacks`),
           archivePath,
           defaultWorkingDirectory: deps.getDefaultWorkingDirectory(),
           safeStorage,

@@ -282,7 +282,7 @@ import { CoreSkillId } from '../shared/skills/constants';
 import { isUrlOnDomain } from '../shared/url/hostname';
 import { UWORK_PROVIDER_ID, UworkChannel } from '../shared/uwork/constants';
 import { AgentManager } from './agentManager';
-import { APP_DISPLAY_NAME, APP_NAME, APP_USER_MODEL_ID, DB_FILENAME } from './appConstants';
+import { APP_DISPLAY_NAME, APP_PROFILE_NAME, APP_USER_MODEL_ID, DB_FILENAME } from './appConstants';
 import {
   createLocalFileProtocolResponse,
   getLocalFileProtocolPath,
@@ -2204,7 +2204,7 @@ const developmentLaunchContext = resolveDevelopmentLaunchContext({
 
 const configureUserDataPath = (): void => {
   const appDataPath = app.getPath('appData');
-  const preferredUserDataPath = developmentLaunchContext.userDataDir || path.join(appDataPath, APP_NAME);
+  const preferredUserDataPath = developmentLaunchContext.userDataDir || path.join(appDataPath, APP_PROFILE_NAME);
   const currentUserDataPath = app.getPath('userData');
 
   if (currentUserDataPath !== preferredUserDataPath) {
@@ -2219,7 +2219,7 @@ try {
   startupDataMigrationRestoreResult = performPendingDataMigrationRestoreSync({
     appDataPath: app.getPath('appData'), safeStorage,
     userDataPath: app.getPath('userData'),
-    rollbackRootPath: path.join(app.getPath('appData'), `${APP_NAME}-migration-rollbacks`),
+    rollbackRootPath: path.join(app.getPath('appData'), `${APP_PROFILE_NAME}-migration-rollbacks`),
     defaultWorkingDirectory: getDefaultCoworkProjectDirectory(),
   });
 } catch (error) {

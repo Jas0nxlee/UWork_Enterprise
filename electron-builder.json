@@ -138,6 +138,8 @@
     }
   ],
   "mac": {
+    "appId": "io.github.jas0nxlee.uwork.enterprise",
+    "executableName": "UWork 企业版",
     "target": [
       "dmg"
     ],

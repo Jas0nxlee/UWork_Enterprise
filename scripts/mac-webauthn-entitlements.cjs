@@ -66,7 +66,7 @@ function configureMacWebAuthnEntitlements(config, env = process.env, platform = 
   // a profile the runtime already leaves the optional Touch ID authenticator off.
   if (!profileFile) return;
   const profilePath = path.resolve(__dirname, '..', profileFile);
-  const rights = webAuthnEntitlementsForProfile(readProfile(profilePath), config.appId, env[MacSigningEnv.TeamId]);
+  const rights = webAuthnEntitlementsForProfile(readProfile(profilePath), config.mac.appId || config.appId, env[MacSigningEnv.TeamId]);
   const source = plist.parse(fs.readFileSync(path.resolve(__dirname, '..', config.mac.entitlements), 'utf8'));
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lobster-webauthn-entitlements-'));
   config.mac.entitlements = path.join(directory, 'entitlements.plist');

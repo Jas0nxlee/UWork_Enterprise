@@ -82,8 +82,8 @@ move its name to a constant; do not migrate the rest as drive-by work.
 
 ## Data And State Locations
 
-`userData` is `<appData>/LobsterAI`: `%APPDATA%/LobsterAI` on Windows,
-`~/Library/Application Support/LobsterAI` on macOS, `~/.config/LobsterAI` on
+`userData` is `%APPDATA%/LobsterAI` on Windows,
+`~/Library/Application Support/UWork Enterprise` on macOS, and `~/.config/LobsterAI` on
 Linux. Development runs use the same directory as the installed app unless a
 dev user-data dir is passed at launch (`DevelopmentProtocolSwitch.UserDataDir`
 in `libs/developmentProtocolContext.ts`).

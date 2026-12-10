@@ -1,4 +1,5 @@
-export const APP_NAME = 'LobsterAI'; // Persistent profile and archive namespace.
+export const APP_NAME = 'LobsterAI'; // Legacy backup archive namespace.
+export const APP_PROFILE_NAME = process.platform === 'darwin' ? 'UWork Enterprise' : APP_NAME;
 export const APP_DISPLAY_NAME = 'UWork';
 export const APP_ID = 'lobsterai';
 export const APP_USER_MODEL_ID = 'com.lobsterai.app';
