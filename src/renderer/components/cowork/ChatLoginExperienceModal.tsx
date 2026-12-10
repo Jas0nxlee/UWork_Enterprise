@@ -6,15 +6,14 @@ import React, { useEffect, useId, useRef } from 'react';
 import { BrowserLoginStatus } from '../../services/browserLoginSession';
 import { i18nService } from '../../services/i18n';
 import Modal from '../common/Modal';
-import LoginShowcase from '../login/LoginShowcase';
 import { useBrowserLoginSession, useCopyLoginLink } from '../login/useBrowserLoginSession';
+import UworkBrandPanel from '../login/UworkBrandPanel';
 
 interface ChatLoginExperienceModalProps {
   loginPending: boolean;
   onClose: () => void;
   onStart: () => void;
   children?: React.ReactNode;
-  showcasePaused?: boolean;
   hideClose?: boolean;
   dismissOnBackdrop?: boolean;
   allowEscape?: boolean;
@@ -25,7 +24,6 @@ const ChatLoginExperienceModal: React.FC<ChatLoginExperienceModalProps> = ({
   onClose,
   onStart,
   children,
-  showcasePaused = false,
   hideClose = false,
   dismissOnBackdrop = true,
   allowEscape = true,
@@ -83,15 +81,14 @@ const ChatLoginExperienceModal: React.FC<ChatLoginExperienceModalProps> = ({
         className="login-introduction-content grid h-full outline-none"
         onKeyDown={handleKeyDown}
       >
-        <LoginShowcase paused={showcasePaused} />
+        <UworkBrandPanel />
         <div className={`login-introduction-welcome flex min-w-0 flex-col justify-between${children ? ' login-introduction-first-run' : ''}`}>
           {children ?? <>
             <div className="relative isolate">
-              <div className="login-introduction-glow" aria-hidden="true" />
               <h1 id={titleId} className="login-introduction-heading font-semibold leading-[1.3]">
                 <span className="block">{i18nService.t('chatLoginExperienceTitlePrefix')}</span>
                 <span className="login-introduction-brand mt-3.5 flex items-center gap-2 font-bold tracking-[-1px]">
-                  LobsterAI
+                  UWork
                   <img
                     src="logo.png"
                     alt=""
@@ -104,7 +101,7 @@ const ChatLoginExperienceModal: React.FC<ChatLoginExperienceModalProps> = ({
               </h1>
             </div>
             <div className="relative">
-              <p className="mb-4 text-[17px] font-medium leading-[1.5] text-[#ff4f36]">
+              <p className="mb-4 text-[17px] font-medium leading-[1.5] text-foreground">
                 {i18nService.t('loginIntroductionPromo')}
               </p>
               <button

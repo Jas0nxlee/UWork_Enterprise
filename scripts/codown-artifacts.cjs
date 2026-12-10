@@ -36,10 +36,10 @@ function artifactPlan(identity) {
   const { target, version, keyfrom, silent = false } = identity;
   const suffix = silent ? '-silent' : '';
   if (isWindows(target)) {
-    const artifacts = [{ kind: ArtifactKind.Installer, name: `lobsterai-${version}${suffix}.exe`, source: `LobsterAI-Setup-x64-${version}-${keyfrom}${suffix}.exe` }];
+    const artifacts = [{ kind: ArtifactKind.Installer, name: `lobsterai-${version}${suffix}.exe`, source: `UWork-Setup-x64-${version}-${keyfrom}${suffix}.exe` }];
     if (target === ReleaseTarget.WinWeb) artifacts.push(
-      { kind: ArtifactKind.WebInstaller, name: `lobsterai-${version}-web${suffix}.exe`, source: `nsis-web/LobsterAI-WebSetup-x64-${version}-${keyfrom}${suffix}.exe` },
-      { kind: ArtifactKind.Payload, name: payloadName(version, silent), source: `nsis-web/lobsterai-${version}-x64.nsis.7z` },
+      { kind: ArtifactKind.WebInstaller, name: `lobsterai-${version}-web${suffix}.exe`, source: `nsis-web/UWork-WebSetup-x64-${version}-${keyfrom}${suffix}.exe` },
+      { kind: ArtifactKind.Payload, name: payloadName(version, silent), source: `nsis-web/uwork-${version}-x64.nsis.7z` },
     );
     return artifacts;
   }
@@ -48,7 +48,7 @@ function artifactPlan(identity) {
     { kind: ArtifactKind.Installer, name: `lobsterai-${version}-amd64.deb`, extension: '.deb' },
   ];
   const arch = target.slice('mac-'.length);
-  return [{ kind: ArtifactKind.Installer, name: `lobsterai-${version}-${arch}.dmg`, source: `LobsterAI-darwin-${arch}-${version}-${keyfrom}.dmg` }];
+  return [{ kind: ArtifactKind.Installer, name: `lobsterai-${version}-${arch}.dmg`, source: `UWork-darwin-${arch}-${version}-${keyfrom}.dmg` }];
 }
 
 async function fileDigest(file) {

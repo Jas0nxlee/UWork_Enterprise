@@ -11,6 +11,7 @@ import path from 'node:path';
 import {
   addMemoryEntry,
   deleteMemoryEntry,
+  ensureDefaultIdentity,
   migrateSqliteToMemoryMd,
   parseMemoryMd,
   readMemoryFileRaw,
@@ -683,6 +684,27 @@ test('searchMemoryEntries: matches section names too', () => {
     const results = searchMemoryEntries(filePath, 'projects');
     expect(results.length).toBe(1);
     expect(results[0].text).toBe('ship the release');
+  } finally {
+    cleanupDir(dir);
+  }
+});
+
+test('upgrades the stock assistant identity and preserves employee edits', () => {
+  const dir = makeTmpDir();
+  try {
+    const file = path.join(dir, 'IDENTITY.md');
+    ensureDefaultIdentity(dir);
+    const branded = fs.readFileSync(file, 'utf8');
+    expect(branded).toContain('Your name is UWork');
+    const legacy = branded.replace('UWork, an AI assistant for enterprise workspaces',
+      'LobsterAI, a full-scenario personal assistant agent developed by NetEase Youdao');
+    fs.writeFileSync(file, legacy);
+    ensureDefaultIdentity(dir);
+    expect(fs.readFileSync(file, 'utf8')).toBe(branded);
+    const customized = legacy + '\nUse my team terminology.';
+    fs.writeFileSync(file, customized);
+    ensureDefaultIdentity(dir);
+    expect(fs.readFileSync(file, 'utf8')).toBe(customized);
   } finally {
     cleanupDir(dir);
   }

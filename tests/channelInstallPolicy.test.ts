@@ -140,7 +140,7 @@ describe('web installer build flags', () => {
       'npm run dist:win:web -- --keyfrom dictbind --silent --pkg-url <uploaded-url>',
     );
     expect(silent.stdout).toMatch(
-      /next: upload release[\\/]nsis-web[\\/]lobsterai-[^\s]+-x64\.nsis\.7z/,
+      /next: upload release[\\/]nsis-web[\\/]uwork-[^\s]+-x64\.nsis\.7z/,
     );
   });
 
@@ -188,11 +188,11 @@ describe('web installer build flags', () => {
 
     expect(plain.status).toBe(0);
     expect(plain.stdout).toContain(
-      'artifact=LobsterAI-WebSetup-${arch}-${version}-dictbind.${ext}',
+      'artifact=UWork-WebSetup-${arch}-${version}-dictbind.${ext}',
     );
     expect(silent.status).toBe(0);
     expect(silent.stdout).toContain(
-      'artifact=LobsterAI-WebSetup-${arch}-${version}-dictbind-silent.${ext}',
+      'artifact=UWork-WebSetup-${arch}-${version}-dictbind-silent.${ext}',
     );
   });
 
@@ -201,7 +201,7 @@ describe('web installer build flags', () => {
 
     expect(probe.status).toBe(0);
     expect(probe.stdout).toMatch(
-      /packageUrl=https:\/\/cdn\.example\.test\/releases\/dictbind\/lobsterai-[^/\s]+-x64\.nsis\.7z/,
+      /packageUrl=https:\/\/cdn\.example\.test\/releases\/dictbind\/uwork-[^/\s]+-x64\.nsis\.7z/,
     );
   });
 });

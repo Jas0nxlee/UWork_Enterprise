@@ -105,6 +105,7 @@ interface SidebarProps {
    * promo banner while preserving it for a smooth return after collapse. */
   hideAdBanner?: boolean;
   hideLogin?: boolean;
+  uworkAccountName?: string;
 }
 
 const DEFAULT_SIDEBAR_WIDTH = 260;
@@ -240,6 +241,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   onWidthChange,
   updateNotice,
   hideAdBanner,
+  uworkAccountName,
   hideLogin,
 }) => {
   const currentAgentId = useSelector((state: RootState) => state.agent.currentAgentId);
@@ -830,6 +832,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
         )}
+        <div className="uwork-sidebar-brand"><img src="logo.png" alt="" width={24} height={24} /><span className="uwork-wordmark" role="img" aria-label="UWork" /></div>
         {/* Keep the highlighted nav item clear of the icon row above it; Windows has no row here. */}
         <div className={`${showHeaderRow ? 'mt-2.5' : 'mt-[6px]'} space-y-0.5 px-2.5`}>
           <button
@@ -1086,6 +1089,9 @@ const Sidebar: React.FC<SidebarProps> = ({
       ) : (
         <div className="border-t border-border px-2.5 py-2">
           <div className="flex items-center justify-between gap-2">
+            {uworkAccountName && <button type="button" className="flex min-w-0 items-center gap-2 text-sm" onClick={() => onShowSettings({ initialTab: SettingsTabId.Uwork })}>
+              <img src="logo.png" width={22} height={22} alt="" /><span className="truncate">{uworkAccountName}</span>
+            </button>}
             {!hideLogin && (
               <div className="min-w-0 shrink-0">
                 <LoginButton

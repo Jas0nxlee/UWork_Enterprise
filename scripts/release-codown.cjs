@@ -55,7 +55,7 @@ function verifySignatures(outputDir, identity) {
       '$ErrorActionPreference = "Stop"; foreach ($file in (ConvertFrom-Json $env:LOBSTERAI_SIGNATURE_FILES)) { if ((Get-AuthenticodeSignature -LiteralPath $file).Status -ne "Valid") { throw "Invalid Authenticode signature: $file" } }'],
     { env: { ...withoutSvnCredentials(process.env), LOBSTERAI_SIGNATURE_FILES: JSON.stringify(files) } });
   } else if (identity.target !== ReleaseTarget.LinuxX64) {
-    const apps = fs.readdirSync(outputDir).map(name => path.join(outputDir, name, 'LobsterAI.app')).filter(file => fs.existsSync(file));
+    const apps = fs.readdirSync(outputDir).map(name => path.join(outputDir, name, 'UWork.app')).filter(file => fs.existsSync(file));
     if (apps.length !== 1) throw new Error('Expected one packaged macOS app for signature verification.');
     run('codesign', ['--verify', '--deep', '--strict', apps[0]]);
     verifyMacWebAuthnEntitlements(apps[0]);

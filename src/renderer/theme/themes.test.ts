@@ -21,17 +21,17 @@ describe('theme tokens and generated CSS', () => {
     }
   });
 
-  test('classic themes separate monochrome action buttons from blue primary accents', () => {
+  test('classic themes use UWork monochrome actions with contrasting foregrounds', () => {
     const light = themeMap.get('classic-light');
     const dark = themeMap.get('classic-dark');
 
-    expect(light?.tokens['primary']).toBe('#3B82F6');
-    expect(light?.tokens['action']).toBe('#1A1A1A');
+    expect(light?.tokens['primary']).toBe('#000000');
+    expect(light?.tokens['action']).toBe('#262626');
     expect(light?.tokens['action-foreground']).toBe('#FFFFFF');
 
-    expect(dark?.tokens['primary']).toBe('#3B82F6');
+    expect(dark?.tokens['primary']).toBe('#FFFFFF');
     expect(dark?.tokens['action']).toBe('#F4F4F5');
-    expect(dark?.tokens['action-foreground']).toBe('#0F1117');
+    expect(dark?.tokens['action-foreground']).toBe('#0F0F0F');
   });
 
   test('generated themes.css matches generateAllThemesCSS(allThemes)', () => {

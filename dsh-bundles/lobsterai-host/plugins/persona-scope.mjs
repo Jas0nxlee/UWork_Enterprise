@@ -102,7 +102,7 @@ export function apply(ctx) {
     order: -500,
     text: (assemblyCtx) => (
       isDefaultLobsterAgentPreset(resolveAssemblyAgentPresetId(ctx, assemblyCtx))
-        ? 'You are LobsterAI, a desktop AI assistant running on the LobsterAI DSH host.'
+        ? 'You are UWork, an enterprise desktop AI assistant running on the DSH host.'
         : ''
     ),
   });

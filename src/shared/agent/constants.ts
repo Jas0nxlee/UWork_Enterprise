@@ -110,7 +110,7 @@ export const LegacyAgentName = {
 } as const;
 
 export const DefaultAgentProfile = {
-  Name: 'LobsterAI',
+  Name: 'UWork',
 } as const;
 
 export const AgentOwnerKind = {

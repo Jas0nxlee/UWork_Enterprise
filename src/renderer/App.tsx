@@ -308,6 +308,7 @@ const App: React.FC = () => {
   const uworkOnboarding = useRef(false);
   const authAccessState = useSelector((state: RootState) => state.auth.accessState);
   const isEnterpriseAccount = useSelector(selectIsEnterpriseAccount);
+  const enterpriseWorkspace = Boolean(authAccessState?.verifiedUworkSession && !authIsLoggedIn);
   const isWindows = window.electron.platform === 'win32';
   const [minimizedPermissionIds, setMinimizedPermissionIds] = useState<string[]>([]);
   const isPendingPermissionMinimized = pendingPermission
@@ -2319,11 +2320,11 @@ const App: React.FC = () => {
         <LegacyHistorySyncModal onOpenTask={handleOpenLegacyTask} />
       </>}
       <LaunchAdModal
-        enabled={privacyAgreed === true && !isOverlayActive}
+        enabled={privacyAgreed === true && !isOverlayActive && !enterpriseWorkspace}
         onBlockingChange={setIsLaunchAdBlocking}
       />
       <StartupCreditCampaign
-        enabled={privacyAgreed === true && !isEnterpriseAccount}
+        enabled={privacyAgreed === true && !isEnterpriseAccount && !enterpriseWorkspace}
         deferred={isLaunchAdBlocking}
       />
       <DailyCheckInCelebrationHost />
@@ -2357,8 +2358,9 @@ const App: React.FC = () => {
           onTaskFilterChange={handleTaskFilterChange}
           onWidthChange={setSidebarWidth}
           updateNotice={!isSidebarCollapsed && !isUpdateInteractionBlocked ? updateCard : null}
-          hideAdBanner={isUpdateCardExpanded}
-          hideLogin={enterpriseConfig?.ui?.login === 'hide'}
+          hideAdBanner={isUpdateCardExpanded || enterpriseWorkspace}
+          uworkAccountName={enterpriseWorkspace ? uworkState?.account?.name : undefined}
+          hideLogin={enterpriseWorkspace || enterpriseConfig?.ui?.login === 'hide'}
         />
         <div className="flex-1 min-w-0">
           {/* The main area meets the sidebar edge to edge (no inset card

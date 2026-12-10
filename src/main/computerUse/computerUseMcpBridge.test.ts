@@ -8,7 +8,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 vi.mock('electron', () => ({
   app: {
     getAppPath: vi.fn(() => process.cwd()),
-    getName: vi.fn(() => 'LobsterAI'),
+    getName: vi.fn(() => 'UWork'),
     getPath: vi.fn(() => os.tmpdir()),
     isPackaged: false,
   },
@@ -51,7 +51,7 @@ const logPath = process.env.FAKE_CLIENT_LOG;
 const record = (method, params) => fs.appendFileSync(logPath, JSON.stringify({ method, params }) + '\n');
 const windows = [
   { app: 'Notes', id: 11, pid: 101, bundleId: 'com.apple.Notes', title: 'Groceries' },
-  { app: 'LobsterAI', id: 12, pid: ${'$'}{SELF_PID}, bundleId: 'com.lobsterai.app', title: 'LobsterAI' },
+  { app: 'UWork', id: 12, pid: ${'$'}{SELF_PID}, bundleId: 'com.lobsterai.app', title: 'UWork' },
   { app: 'Terminal', id: 13, pid: 103, bundleId: 'com.apple.Terminal', title: 'zsh' },
 ];
 export class ComputerUseClient {
@@ -149,7 +149,7 @@ function createBridgeFixture(options: { askUserUrl: string; locale?: string }): 
       LOBSTER_COMPUTER_USE_HOST_INFO_URL: new URL('/host/info', options.askUserUrl).href,
       LOBSTER_COMPUTER_USE_LOCALE: options.locale ?? 'zh',
       LOBSTER_COMPUTER_USE_PLATFORM: 'darwin',
-      LOBSTER_COMPUTER_USE_SELF_APP: 'LobsterAI',
+      LOBSTER_COMPUTER_USE_SELF_APP: 'UWork',
       LOBSTER_COMPUTER_USE_MCP_SDK_ROOT: resolvePackageRoot('@modelcontextprotocol/sdk')!,
       LOBSTER_COMPUTER_USE_ZOD_ROOT: resolvePackageRoot('zod')!,
     },
@@ -274,7 +274,7 @@ async function expectCleanExit(child: ChildProcessWithoutNullStreams): Promise<v
 const NOTES_WINDOW = { app: 'Notes', id: 11, pid: 101, bundleId: 'com.apple.Notes', title: 'Groceries' };
 
 describe('Computer Use MCP bridge (macOS behavior)', () => {
-  test('hides LobsterAI windows and asks once per app with a localized prompt', async () => {
+  test('hides UWork windows and asks once per app with a localized prompt', async () => {
     const bridge = await startBridge({ answer: 'allow' });
 
     const listed = JSON.parse(textOf(await bridge.call('list_windows'))) as Array<{ id: number }>;
@@ -284,7 +284,7 @@ describe('Computer Use MCP bridge (macOS behavior)', () => {
     await bridge.call('type_text', { window: NOTES_WINDOW, text: 'eggs' });
 
     expect(bridge.askRequests).toHaveLength(1);
-    expect(bridge.askRequests[0].questions?.[0].question).toBe('允许 LobsterAI 操作「Notes」吗？');
+    expect(bridge.askRequests[0].questions?.[0].question).toBe('允许 UWork 操作「Notes」吗？');
     expect(bridge.askRequests[0].questions?.[0].options?.map(option => option.label)).toEqual(['允许', '拒绝']);
     const click = bridge.clientCalls().find(call => call.method === 'click');
     expect(click?.params.window).toEqual({ app: 'Notes', id: 11, title: 'Groceries' });
@@ -297,11 +297,11 @@ describe('Computer Use MCP bridge (macOS behavior)', () => {
 
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain('did not allow Computer Use to operate "Notes"');
-    expect(bridge.askRequests[0].questions?.[0].question).toBe('Allow LobsterAI to use "Notes"?');
+    expect(bridge.askRequests[0].questions?.[0].question).toBe('Allow UWork to use "Notes"?');
     expect(bridge.clientCalls().some(call => call.method === 'click')).toBe(false);
   });
 
-  test('blocks sensitive apps and LobsterAI itself without prompting', async () => {
+  test('blocks sensitive apps and UWork itself without prompting', async () => {
     const bridge = await startBridge({ answer: 'allow' });
 
     const terminal = await bridge.call('get_window_state', {
@@ -314,23 +314,23 @@ describe('Computer Use MCP bridge (macOS behavior)', () => {
     expect(textOf(terminal)).toContain('blocked for safety');
     expect(launchTerminal.isError).toBe(true);
     expect(self.isError).toBe(true);
-    expect(textOf(self)).toContain('cannot operate LobsterAI itself');
+    expect(textOf(self)).toContain('cannot operate UWork itself');
     expect(bridge.askRequests).toHaveLength(0);
     expect(bridge.clientCalls().some(call => call.method === 'launch_app')).toBe(false);
     // The process id behind the "Electron" match came from one authenticated bridge lookup.
     expect(bridge.hostInfoSecrets).toEqual(['test-secret']);
   });
 
-  test('still hides LobsterAI by name when its process id is unavailable', async () => {
+  test('still hides UWork by name when its process id is unavailable', async () => {
     const bridge = await startBridge({ answer: 'allow', hostInfoAvailable: false });
 
     const listed = JSON.parse(textOf(await bridge.call('list_windows'))) as Array<{ id: number }>;
-    const self = await bridge.call('click', { window: { app: 'LobsterAI', id: 12 }, element_index: 0 });
+    const self = await bridge.call('click', { window: { app: 'UWork', id: 12 }, element_index: 0 });
 
     expect(bridge.hostInfoSecrets).toHaveLength(1);
     expect(listed.map(window => window.id)).toEqual([11, 13]);
     expect(self.isError).toBe(true);
-    expect(textOf(self)).toContain('cannot operate LobsterAI itself');
+    expect(textOf(self)).toContain('cannot operate UWork itself');
   });
 
   test('resolves launch targets before asking, and unknown apps fail without a prompt', async () => {
@@ -344,7 +344,7 @@ describe('Computer Use MCP bridge (macOS behavior)', () => {
     expect(textOf(missing)).toContain('No installed app matches');
     expect(launched.isError).toBeFalsy();
     expect(bridge.askRequests).toHaveLength(1);
-    expect(bridge.askRequests[0].questions?.[0].question).toBe('允许 LobsterAI 操作「备忘录」吗？');
+    expect(bridge.askRequests[0].questions?.[0].question).toBe('允许 UWork 操作「备忘录」吗？');
   });
 
   test('reports a physical Escape stop once, then starts a fresh turn', async () => {

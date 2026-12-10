@@ -242,6 +242,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
   const isHomeView = !currentSession;
   const sessionNavigationTargetId = useSelector(selectSessionNavigationTargetId);
   const isStreaming = useSelector(selectIsStreaming);
+  const uworkSignedIn = useSelector((state: RootState) => state.auth.accessState?.verifiedUworkSession);
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const enterpriseAccountContext = useSelector(selectEnterpriseAccountContext);
   const isEnterpriseAccount = useSelector(selectIsEnterpriseAccount);
@@ -1176,7 +1177,8 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                       </div>
                     ) : (
                       <>
-                        <div data-skin-home-copy="true" className={`${COWORK_DETAIL_CONTENT_CLASS} text-center`}>
+                        <div data-skin-home-copy="true" className={`uwork-home-brand ${COWORK_DETAIL_CONTENT_CLASS} text-center`}>
+                          <span className="uwork-wordmark uwork-wordmark-home" role="img" aria-label="UWork" />
                           <HomeSkinEmblem
                             onlyWhenCustom
                             className="mx-auto mb-4 h-12 w-12 animate-fade-in-up"
@@ -1208,7 +1210,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                               promptInputRef.current?.focus();
                             }}
                           />
-                          <CreditsResetCampaignFloat />
+                          {(!uworkSignedIn || isLoggedIn) && <CreditsResetCampaignFloat />}
                         </div>
                       </>
                     )}

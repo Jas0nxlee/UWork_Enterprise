@@ -124,7 +124,6 @@ const FirstRunLoginIntroduction: React.FC<FirstRunLoginIntroductionProps> = ({
       loginPending={session !== null}
       onStart={start}
       onClose={close}
-      showcasePaused={session !== null || (!forced && showGuest)}
       hideClose={forced || session !== null || showGuest}
       dismissOnBackdrop={false}
       allowEscape={!forced || session !== null}
@@ -153,10 +152,9 @@ const FirstRunLoginIntroduction: React.FC<FirstRunLoginIntroductionProps> = ({
       ) : (
         <div className="login-first-run-panel" data-testid={forced ? 'forced-login-welcome' : 'first-run-welcome'}>
           <div className="relative isolate">
-            <div className="login-introduction-glow" aria-hidden="true" />
             <p className="login-first-run-eyebrow">{t('chatLoginExperienceTitlePrefix')}</p>
             <h1 className="login-introduction-brand flex items-center gap-2 font-semibold tracking-[-1px]">
-              LobsterAI<img src="logo.png" alt="" width={28} height={28} className="shrink-0 rounded-lg" draggable={false} />
+              <span className="uwork-wordmark uwork-wordmark-welcome" role="img" aria-label="UWork" />
             </h1>
             <p className="login-first-run-description">{t(onUworkSignIn ? 'uworkFirstRunDescription' : 'firstRunLoginDescription')}</p>
           </div>

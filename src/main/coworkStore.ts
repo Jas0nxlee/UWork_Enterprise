@@ -602,7 +602,7 @@ export interface CoworkMessageMetadata {
     /** Local origin ownership survives history reconciliation and process reload. */
     usageContext?: { sessionId: string; ownerAccountKey: string; serverBaseUrl: string };
   };
-  /** User messages: credits and tokens the turn consumed on LobsterAI models. */
+  /** User messages: credits and tokens the turn consumed on UWork models. */
   turnUsage?: CoworkTurnUsage;
   /** Server media task IDs created by this turn; prices are read from the server. */
   turnMediaTaskIds?: string[];
@@ -2858,7 +2858,7 @@ export class CoworkStore {
       timestamp: row.created_at,
       preview: getCoworkRailPreview(
         row.preview_content,
-        row.type === 'user' ? `Turn ${index + 1}` : 'LobsterAI',
+        row.type === 'user' ? `Turn ${index + 1}` : 'UWork',
         COWORK_RAIL_TOOLTIP_PREVIEW_MAX_LENGTH,
       ),
       contentLen: row.content_len,

@@ -207,12 +207,12 @@ const askUserUrl = requireEnv('LOBSTER_COMPUTER_USE_ASKUSER_URL');
 const bridgeSecret = requireEnv('LOBSTER_MCP_BRIDGE_SECRET');
 const helperStateHome = requireEnv('LOBSTER_COMPUTER_USE_HOME');
 const locale = String(env.LOBSTER_COMPUTER_USE_LOCALE || 'zh').toLowerCase().startsWith('en') ? 'en' : 'zh';
-const selfAppName = String(env.LOBSTER_COMPUTER_USE_SELF_APP || 'LobsterAI').trim();
+const selfAppName = String(env.LOBSTER_COMPUTER_USE_SELF_APP || 'UWork').trim();
 const hostInfoUrl = String(env.LOBSTER_COMPUTER_USE_HOST_INFO_URL || '').trim();
 const HOST_INFO_TIMEOUT_MS = 3000;
 
-// LobsterAI's process id changes every launch, so it comes from the bridge instead
-// of openclaw.json. Without it, LobsterAI windows are still matched by app name.
+// UWork's process id changes every launch, so it comes from the bridge instead
+// of openclaw.json. Without it, UWork windows are still matched by app name.
 async function readSelfPid() {
   if (!hostInfoUrl) {
     return null;
@@ -229,7 +229,7 @@ async function readSelfPid() {
     const pid = Number((await response.json())?.pid);
     return Number.isInteger(pid) && pid > 0 ? pid : null;
   } catch (error) {
-    console.error('[computer-use] could not read the LobsterAI process id, matching LobsterAI by name only: '
+    console.error('[computer-use] could not read the UWork process id, matching UWork by name only: '
       + (error instanceof Error ? error.message : String(error)));
     return null;
   }
@@ -290,8 +290,8 @@ const deniedAppRe = new RegExp(deniedAppPattern, 'i');
 const STRINGS = {
   zh: {
     title: '电脑操作',
-    subtitle: 'LobsterAI 需要操作你电脑上的应用',
-    question: (app) => '允许 LobsterAI 操作「' + app + '」吗？',
+    subtitle: 'UWork 需要操作你电脑上的应用',
+    question: (app) => '允许 UWork 操作「' + app + '」吗？',
     allow: '允许',
     allowDescription: IS_MAC
       ? '本次会话中允许查看并操作该应用。无法在后台完成的步骤会短暂接管鼠标和键盘，按 Esc 可随时停止。'
@@ -301,12 +301,12 @@ const STRINGS = {
   },
   en: {
     title: 'Computer Use',
-    subtitle: 'LobsterAI wants to use an app on your computer',
-    question: (app) => 'Allow LobsterAI to use "' + app + '"?',
+    subtitle: 'UWork wants to use an app on your computer',
+    question: (app) => 'Allow UWork to use "' + app + '"?',
     allow: 'Allow',
     allowDescription: IS_MAC
-      ? 'Lets LobsterAI view and operate this app for this session. Steps that cannot run in the background briefly take over the mouse and keyboard. Press Esc to stop at any time.'
-      : 'Lets LobsterAI view and operate this app for this session. Press Esc to stop at any time.',
+      ? 'Lets UWork view and operate this app for this session. Steps that cannot run in the background briefly take over the mouse and keyboard. Press Esc to stop at any time.'
+      : 'Lets UWork view and operate this app for this session. Press Esc to stop at any time.',
     deny: 'Deny',
     denyDescription: 'Do not allow this app.',
   },
@@ -387,7 +387,7 @@ async function promptForApp(displayName) {
   try {
     response = await fetch(askUserUrl, {
       method: 'POST',
-      // A cancelled tool call drops this request, and LobsterAI then closes
+      // A cancelled tool call drops this request, and UWork then closes
       // the approval dialog instead of leaving it up until its own timeout.
       ...(signal ? { signal } : {}),
       headers: {
@@ -410,9 +410,9 @@ async function promptForApp(displayName) {
     if (signal?.aborted) {
       throw new Error('The approval prompt was withdrawn because the tool call was cancelled.');
     }
-    throw new Error('Computer Use could not show the approval prompt in LobsterAI ('
+    throw new Error('Computer Use could not show the approval prompt in UWork ('
       + (error instanceof Error ? error.message : String(error))
-      + '). Ask the user to make sure LobsterAI is open, then retry.');
+      + '). Ask the user to make sure UWork is open, then retry.');
   }
 
   if (!response.ok) {
@@ -431,7 +431,7 @@ async function ensureAppApproved(appLabel, details = {}) {
     throw new Error('Computer Use is not allowed to control "' + displayName + '". Password managers, terminals, system authentication dialogs, and similar sensitive apps are blocked for safety.');
   }
   if (isSelfApp(label, details.pid)) {
-    throw new Error('Computer Use cannot operate LobsterAI itself. Work with other apps, or ask the user to do this step in LobsterAI.');
+    throw new Error('Computer Use cannot operate UWork itself. Work with other apps, or ask the user to do this step in UWork.');
   }
   const keys = [appKey(label), bundleId ? appKey(bundleId) : ''].filter(Boolean);
   if (!keys.some(key => approvedApps.has(key))) {
@@ -838,7 +838,7 @@ registerTool('list_windows', 'List open app windows Computer Use can target, fro
   return successText(windows);
 });
 
-registerTool('check_permissions', 'Check the operating system permissions Computer Use needs (macOS: Accessibility and Screen Recording for LobsterAI).', {}, async () => {
+registerTool('check_permissions', 'Check the operating system permissions Computer Use needs (macOS: Accessibility and Screen Recording for UWork).', {}, async () => {
   const status = await client.check_permissions();
   const guided = permissionGuidance(status);
   if (guided && guided.ready === false) {
@@ -849,7 +849,7 @@ registerTool('check_permissions', 'Check the operating system permissions Comput
 });
 
 if (typeof client.request_permissions === 'function') {
-  registerTool('request_permissions', 'Show the macOS permission prompts for LobsterAI and open the matching System Settings pane for any missing Accessibility or Screen Recording permission. Tell the user which switch to turn on, then wait for them.', {
+  registerTool('request_permissions', 'Show the macOS permission prompts for UWork and open the matching System Settings pane for any missing Accessibility or Screen Recording permission. Tell the user which switch to turn on, then wait for them.', {
     open_settings: z.boolean().optional().default(true).describe('Open System Settings to the missing permission pane.'),
   }, async (args) => {
     const status = await client.request_permissions({ open_settings: args.open_settings !== false });

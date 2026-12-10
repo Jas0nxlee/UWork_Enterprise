@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LobsterAI</title>
+    <link rel="icon" href="./logo.png" />
+    <title>UWork</title>
     <style>
       /* Pre-React app-shell skeleton matching the real sidebar + main canvas
          so the window renders immediately with zero splash flash. Replaced
@@ -27,16 +28,16 @@
         background: #ffffff;
       }
       html.dark .boot-shell {
-        background: #0f1117;
+        background: #0f0f0f;
       }
       .boot-shell-sidebar {
         width: 260px;
         flex-shrink: 0;
-        background: #f9f9f9;
+        background: #f0f0f0;
         border-right: 1px solid rgba(0, 0, 0, 0.06);
       }
       html.dark .boot-shell-sidebar {
-        background: #151820;
+        background: #161616;
         border-right: 1px solid rgba(42, 46, 56, 0.6);
       }
       .boot-shell-main {
@@ -45,7 +46,7 @@
         background: #ffffff;
       }
       html.dark .boot-shell-main {
-        background: #0f1117;
+        background: #0f0f0f;
       }
     </style>
     <script>
@@ -58,7 +59,7 @@
             appearance = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
           }
           document.documentElement.classList.add(appearance);
-          document.documentElement.style.backgroundColor = appearance === 'dark' ? '#0F1117' : '#FFFFFF';
+          document.documentElement.style.backgroundColor = appearance === 'dark' ? '#0F0F0F' : '#FFFFFF';
         } catch (e) {
           console.error('Error applying theme early:', e);
         }

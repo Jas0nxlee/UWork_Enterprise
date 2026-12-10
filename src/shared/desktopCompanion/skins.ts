@@ -20,7 +20,7 @@ export interface CompanionSkin {
 }
 
 export const COMPANION_SKINS: readonly CompanionSkin[] = [
-  { id: DEFAULT_COMPANION_SKIN, nameKey: 'desktopCompanionSkinLobster', kind: CompanionSkinKind.Brand, asset: null, accent: '#F2482A' },
+  { id: DEFAULT_COMPANION_SKIN, nameKey: 'desktopCompanionSkinLobster', kind: CompanionSkinKind.Brand, asset: null, accent: '#334155' },
   { id: 'ruanruanxia', nameKey: 'desktopCompanionSkinRuanruanxia', kind: CompanionSkinKind.Image, asset: './desktop-companion/skins/ruanruanxia.webp', petManifest: './desktop-companion/pets/ruanruanxia/pet.json', accent: '#EE3B2F' },
   { id: 'xingxingxing', nameKey: 'desktopCompanionSkinXingxingxing', kind: CompanionSkinKind.Image, asset: './desktop-companion/skins/xingxingxing.webp', petManifest: './desktop-companion/pets/xingxingxing/pet.json', accent: '#F4A62A' },
   { id: 'shaee', nameKey: 'desktopCompanionSkinShaee', kind: CompanionSkinKind.Image, asset: './desktop-companion/skins/shaee.webp', petManifest: './desktop-companion/pets/shaee/pet.json', accent: '#2F8BEA' },
