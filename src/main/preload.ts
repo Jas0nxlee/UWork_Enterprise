@@ -259,6 +259,7 @@ import type {
   SkinSetBackdropVisibilityResponse,
 } from '../shared/skin/types';
 import { SubscriptionTrialIpc } from '../shared/subscriptionTrial/constants';
+import { UworkChannel } from '../shared/uwork/constants';
 import { createMessageSpeechBridge } from './conversation/messageSpeechPreload';
 import { createLanguageToolsBridge } from './desktopCompanion/languageToolsPreload';
 import { createImageEditingBridge } from './imageEditingPreload';
@@ -394,6 +395,21 @@ contextBridge.exposeInMainWorld('electron', {
     get: (key: string) => ipcRenderer.invoke('store:get', key),
     set: (key: string, value: any) => ipcRenderer.invoke('store:set', key, value),
     remove: (key: string) => ipcRenderer.invoke('store:remove', key),
+  },
+  uwork: {
+    state: () => ipcRenderer.invoke(UworkChannel.state),
+    overview: () => ipcRenderer.invoke(UworkChannel.overview),
+    onChange: (callback: () => void) => {
+      const listener = () => callback();
+      ipcRenderer.on(UworkChannel.changed, listener);
+      return () => { ipcRenderer.removeListener(UworkChannel.changed, listener); };
+    },
+    signIn: (org: string) => ipcRenderer.invoke(UworkChannel.signIn, org),
+    signOut: () => ipcRenderer.invoke(UworkChannel.signOut),
+    models: (create: boolean, generation: string) => ipcRenderer.invoke(UworkChannel.models, create, generation),
+    usage: (period: string, metric: string) => ipcRenderer.invoke(UworkChannel.usage, period, metric),
+    catalog: () => ipcRenderer.invoke(UworkChannel.catalog),
+    install: (slug: string, version: string) => ipcRenderer.invoke(UworkChannel.install, slug, version),
   },
   skills: {
     list: () => ipcRenderer.invoke('skills:list'),

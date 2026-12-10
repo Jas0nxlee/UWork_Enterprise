@@ -1,0 +1,44 @@
+import { type BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron';
+
+import { UworkChannel } from '../../../shared/uwork/constants';
+import type { UworkAccount } from '../../uwork/account';
+import type { UsageMetric, UsagePeriod } from '../../uwork/gatewayTypes';
+import { installCompanySkill, listCompanySkills } from '../../uwork/market/service';
+
+interface Deps {
+  account: UworkAccount;
+  window(): BrowserWindow | null;
+  blocked(): boolean;
+  install(zip: string, signal: AbortSignal): Promise<{ success: boolean; error?: string }>;
+}
+
+export function registerUworkHandlers(deps: Deps) {
+  const { account } = deps;
+  const checked = <T extends unknown[], R>(action: (...args: T) => R) =>
+    (event: IpcMainInvokeEvent, ...args: T) => {
+      const owner = deps.window();
+      if (!owner || owner.isDestroyed() || event.sender !== owner.webContents || event.senderFrame !== owner.webContents.mainFrame) {
+        throw new Error('UWork requires the main application window');
+      }
+      return action(...args);
+    };
+  let restore: Promise<void> | undefined;
+  ipcMain.handle(UworkChannel.state, checked(async () => {
+    restore ??= account.restore();
+    await restore;
+    return account.state();
+  }));
+  ipcMain.handle(UworkChannel.signIn, checked((org: string) => account.signIn(org, deps.window())));
+  ipcMain.handle(UworkChannel.signOut, checked(() => account.signOut()));
+  ipcMain.handle(UworkChannel.models, checked((create: boolean, generation: string) => {
+    if (typeof generation !== 'string') throw new Error('Enterprise account binding required');
+    return account.sync(create === true, generation);
+  }));
+  ipcMain.handle(UworkChannel.overview, checked(() => account.overview()));
+  ipcMain.handle(UworkChannel.usage, checked((period: UsagePeriod, metric: UsageMetric) => account.usage(period, metric)));
+  ipcMain.handle(UworkChannel.catalog, checked(listCompanySkills));
+  ipcMain.handle(UworkChannel.install, checked((slug: string, version: string) => {
+    if (deps.blocked()) throw new Error('Sign in to LobsterAI to install skills');
+    return installCompanySkill(slug, version, deps.install);
+  }));
+}

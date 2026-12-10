@@ -2,6 +2,7 @@ import { CloudIcon, ComputerDesktopIcon, KeyIcon, SparklesIcon } from '@heroicon
 import { AuthGateReason } from '@shared/auth/constants';
 import React, { useEffect, useState } from 'react';
 
+import type { UworkState } from '../../../shared/uwork/types';
 import { authService } from '../../services/auth';
 import { i18nService } from '../../services/i18n';
 import { reportOnboardingAction } from '../../services/onboardingAnalytics';
@@ -14,6 +15,8 @@ const SERVICE_TERMS_URL = 'https://c.youdao.com/dict/hardware/lobsterai/lobstera
 interface FirstRunLoginIntroductionProps {
   onContinueAsGuest?: () => Promise<void>;
   forced?: boolean;
+  uwork?: UworkState | null;
+  onUworkSignIn?: (orgId: string) => Promise<void>;
   gateReason?: AuthGateReason | null;
 }
 
@@ -25,9 +28,14 @@ interface FirstRunLoginIntroductionProps {
 const FirstRunLoginIntroduction: React.FC<FirstRunLoginIntroductionProps> = ({
   onContinueAsGuest,
   forced = false,
+  uwork,
+  onUworkSignIn,
   gateReason = AuthGateReason.FirstRun,
 }) => {
   const session = useBrowserLoginSession();
+  const [organization, setOrganization] = useState('');
+  const [signInError, setSignInError] = useState('');
+  const selectedOrg = organization || uwork?.organizations[0]?.orgId;
   const [showGuest, setShowGuest] = useState(false);
   const [continuing, setContinuing] = useState(false);
   const [continueFailed, setContinueFailed] = useState(false);
@@ -150,13 +158,31 @@ const FirstRunLoginIntroduction: React.FC<FirstRunLoginIntroductionProps> = ({
             <h1 className="login-introduction-brand flex items-center gap-2 font-semibold tracking-[-1px]">
               LobsterAI<img src="logo.png" alt="" width={28} height={28} className="shrink-0 rounded-lg" draggable={false} />
             </h1>
-            <p className="login-first-run-description">{t('firstRunLoginDescription')}</p>
+            <p className="login-first-run-description">{t(onUworkSignIn ? 'uworkFirstRunDescription' : 'firstRunLoginDescription')}</p>
           </div>
           {forcedNoticeKey && (
             <p role="status" className="login-first-run-notice">
               {t(forcedNoticeKey)}
             </p>
           )}
+          {onUworkSignIn ? <div className="login-first-run-actions">
+            <label className="flex items-center gap-2 text-sm">
+              {t('uworkOrganization')}
+              <select className="rounded-md border border-border bg-background px-2 py-1" value={selectedOrg || ''} disabled={uwork?.signInPending}
+                onChange={event => setOrganization(event.target.value)}>
+                {uwork?.organizations.map(org => <option key={org.orgId} value={org.orgId}>{org.label}</option>)}
+              </select>
+            </label>
+            <button type="button" className="login-first-run-primary" disabled={!selectedOrg || uwork?.signInPending}
+              onClick={() => {
+                if (!selectedOrg) return;
+                setSignInError('');
+                void onUworkSignIn(selectedOrg).catch(error => setSignInError(String(error)));
+              }}>{t('uworkSignIn')}</button>
+            {uwork?.signInPending && <p role="status">{t('uworkScanning')}</p>}
+            {(uwork?.message || signInError) && <p role="alert">{uwork?.message || signInError}</p>}
+            <button type="button" className="login-first-run-text" disabled={uwork?.signInPending} onClick={start}>{t('uworkYoudaoLogin')}</button>
+          </div> : <>
           <div className="login-first-run-benefits">
             <p><SparklesIcon aria-hidden="true" />{t('firstRunAccountModels')}</p>
             <p><CloudIcon aria-hidden="true" />{t('firstRunCloudResources')}</p>
@@ -165,6 +191,7 @@ const FirstRunLoginIntroduction: React.FC<FirstRunLoginIntroductionProps> = ({
             <button type="button" className="login-first-run-primary" onClick={start}>{t('firstRunLoginStart')}</button>
             <p className="login-first-run-note text-center">{t('firstRunBrowserHandoffHint')}</p>
           </div>
+          </>}
           {agreement}
         </div>
       )}

@@ -1,6 +1,7 @@
 import { ipcMain, session } from 'electron';
 
 import {
+  isCustomProviderKey,
   ModelDiscoveryErrorCode,
   ProviderDiscoveryProtocol,
   ProviderModelDiscoveryIpcChannel,
@@ -11,6 +12,7 @@ import {
   discoverProviderModels,
   type DiscoveryFetch,
 } from '../../libs/providerModelDiscovery';
+import { enrichCustomModels } from '../../uwork/discovery';
 
 export interface ProviderModelDiscoveryHandlerDeps {
   fetch?: DiscoveryFetch;
@@ -82,6 +84,9 @@ export function registerProviderModelDiscoveryHandlers(
       const safeUrl = sanitizeBaseUrlForLog(request.baseUrl);
       const result = await discoverProviderModels(request, { fetch: discoveryFetch });
       if (result.ok === true) {
+        if (isCustomProviderKey(request.provider ?? '')) {
+          result.models = await enrichCustomModels(result.models, request.baseUrl, discoveryFetch);
+        }
         console.log(
           `[ProviderModelDiscovery] fetched ${result.models.length} model(s) from ${safeUrl} (${request.apiProtocol})`,
         );

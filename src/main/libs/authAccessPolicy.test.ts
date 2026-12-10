@@ -256,6 +256,15 @@ describe('authAccessPolicy', () => {
     });
   });
 
+  test('opens the local runtime only while the enterprise identity is verified', () => {
+    const fresh = { policy: AuthAccessPolicy.LoginRequired, enterpriseLoginHidden: false,
+      hasCredentials: false, lastSessionChangeReason: null, privacyAgreed: false };
+    expect(evaluateAuthAccessState({ ...fresh, verifiedUworkSession: true })).toMatchObject({
+      verifiedUworkSession: true, blocked: false, loginRequired: true,
+    });
+    expect(evaluateAuthAccessState({ ...fresh, verifiedUworkSession: false }).blocked).toBe(true);
+  });
+
   test('builds structured AUTH_REQUIRED ipc error payloads', () => {
     expect(createAuthRequiredIpcError()).toEqual({
       success: false,

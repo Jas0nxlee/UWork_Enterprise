@@ -280,6 +280,7 @@ import type { ShellOpenFailureReason as ShellOpenFailureReasonType } from '../sh
 import { type ShellGetBrowserAppsInput, ShellIpc, ShellOpenFailureReason } from '../shared/shell/constants';
 import { CoreSkillId } from '../shared/skills/constants';
 import { isUrlOnDomain } from '../shared/url/hostname';
+import { UWORK_PROVIDER_ID, UworkChannel } from '../shared/uwork/constants';
 import { AgentManager } from './agentManager';
 import { APP_NAME, APP_USER_MODEL_ID, DB_FILENAME } from './appConstants';
 import {
@@ -409,6 +410,7 @@ import { registerSessionDiagnosticsHandlers } from './ipcHandlers/sessionDiagnos
 import { registerSiteIpcHandlers } from './ipcHandlers/site';
 import { registerSkillHandlers } from './ipcHandlers/skills';
 import { registerSubscriptionTrialIpcHandlers } from './ipcHandlers/subscriptionTrial';
+import { registerUworkHandlers } from './ipcHandlers/uwork/handlers';
 import { registerWordPanelHandlers } from './ipcHandlers/wordPanel';
 import { LibraryFileAccessError, LibraryFileAccessPolicy } from './library/libraryFileAccess';
 import { LibraryIndexService } from './library/libraryIndexService';
@@ -840,6 +842,7 @@ import {
 import { SqliteStore } from './sqliteStore';
 import { StartupProfiler } from './startupProfiler';
 import { createTray, destroyTray, updateTrayMenu, updateTrayReminder } from './trayManager';
+import { UworkAccount } from './uwork/account';
 import {
   createVideoReferenceImagePreview,
   videoConfirmationFailure,
@@ -1866,6 +1869,11 @@ const sanitizeExportFileName = (value: string): string => {
 };
 
 const resolveDefaultAgentModelRef = (): string => {
+  const saved = store?.get<{ model?: { defaultModelProvider?: string; defaultModel?: string } }>('app_config')?.model;
+  if (saved?.defaultModelProvider === UWORK_PROVIDER_ID) {
+    const model = uworkAccount.provider()?.models?.find(item => item.id === saved.defaultModel);
+    return model ? UWORK_PROVIDER_ID + '/' + model.id : '';
+  }
   const apiResolution = resolveRawApiConfig();
   const config = apiResolution.config;
   if (!config?.model?.trim()) {
@@ -1887,6 +1895,9 @@ const resolveDefaultAgentModelRef = (): string => {
 
 const buildAvailableOpenClawProviders = (): Record<string, { models: Array<{ id: string }> }> => {
   const providerMap: Record<string, { models: Array<{ id: string }> }> = {};
+  const authorized = uworkAccount.provider()?.models;
+  if (authorized?.length) providerMap[UWORK_PROVIDER_ID] = { models: authorized.map(({ id }) => ({ id })) };
+
 
   for (const provider of resolveAllEnabledProviderConfigs()) {
     for (const model of provider.models) {
@@ -2426,6 +2437,7 @@ const getAuthAccessState = (): AuthAccessState => {
     policy: resolvedAuthAccessPolicy,
     enterpriseLoginHidden: enterpriseConfig?.ui?.login === 'hide',
     hasCredentials: Boolean(store.get('auth_tokens')),
+    verifiedUworkSession: uworkAccount.hasVerifiedSession(),
     lastSessionChangeReason: lastAuthGateSessionChangeReason,
     privacyAgreed: store.get<boolean>('privacy_agreed') === true,
   });
@@ -2645,6 +2657,19 @@ const getDshBootstrap = (): DshBootstrap => {
         // Pass through third-party DSH plugin models (e.g. `our-free-model/...`)
         // verbatim without rewriting provider IDs or falling back to paid plan models.
         const rawParsed = parseRawProviderModelRef(ref);
+        if (rawParsed?.providerId === UWORK_PROVIDER_ID) {
+          await uworkSync;
+          const model = uworkAccount.provider()?.models?.find(item => item.id === rawParsed.modelId);
+          if (!model) throw new Error(t('dshPluginModelUnavailable', { model: ref }));
+          const preferred = resolveEffectiveDshReasoningEffort({
+            providerId: UWORK_PROVIDER_ID, overrideThinkingLevel: thinkingLevelOverride,
+            sessionThinkingLevel: session?.thinkingLevel, agentThinkingLevel: effectiveAgentThinkingLevel,
+            inheritAgentThinkingLevel,
+          });
+          const reasoningEffort = model.thinkingConfig?.options.find(option => option.level === preferred)?.level
+            ?? model.thinkingConfig?.defaultLevel;
+          return { provider: UWORK_PROVIDER_ID, model: model.id, reasoningEffort, isDshPluginModel: true };
+        }
         if (rawParsed && rawParsed.providerId !== OpenClawProviderId.LobsteraiServer) {
           const hostManager = getDshBootstrap().hostManager;
           const syncedIds = hostManager.getSyncedProviderIds();
@@ -3265,6 +3290,33 @@ const hasActiveGatewayWorkloads = (): boolean => {
   return false;
 };
 
+let uworkSessionActive = false;
+let uworkRoute: LobsterProviderConfig | null = null;
+let uworkSync: Promise<unknown> = Promise.resolve();
+const uworkAccount = new UworkAccount({
+  read: key => getStore().get<string>(key),
+  write: (key, value) => { if (value === null) getStore().delete(key); else getStore().set(key, value); },
+  changed: () => {
+    const active = uworkAccount.hasVerifiedSession();
+    if (active !== uworkSessionActive) {
+      uworkSessionActive = active;
+      emitAuthAccessStateChanged();
+      void authGateLifecycle?.syncState('uwork-session-changed');
+    }
+    const route = uworkAccount.provider();
+    if (route !== uworkRoute) {
+      uworkRoute = route;
+      uworkSync = uworkSync.catch((): void => undefined).then(async () => {
+        if (dshBootstrap && !isAuthGateBlocked()) {
+          const result = await syncOpenClawConfig({ reason: 'uwork-account-changed' });
+          if (!result.success) console.warn('[UWork] Model synchronization failed:', result.error);
+        }
+      });
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(UworkChannel.changed);
+  },
+});
+
 const syncOpenClawConfig = async (options: {
   reason: string;
   restartGatewayIfRunning?: boolean;
@@ -3327,6 +3379,10 @@ const syncOpenClawConfig = async (options: {
             supportsImage: model.supportsImage,
             supportsThinking: model.supportsThinking,
             reasoning: Boolean(model.supportsThinking),
+            ...(model.supportsThinking && model.thinkingConfig ? {
+              thinkingConfig: model.thinkingConfig,
+              thinkingLevelMap: Object.fromEntries(model.thinkingConfig.options.map(option => [option.level, option.level === 'off' ? 'none' : option.level])),
+            } : {}),
             contextWindow: model.contextWindow,
             maxTokens: model.maxTokens,
             ...(model.customParams && Object.keys(model.customParams).length > 0
@@ -3342,6 +3398,8 @@ const syncOpenClawConfig = async (options: {
     const proxySecret = getOpenClawLoopbackState().proxyToken;
 
     // Attach LobsterAI Plan server models under lobsterai-server if signed in.
+    const enterpriseProvider = uworkAccount.provider();
+    if (enterpriseProvider) providers[UWORK_PROVIDER_ID] = enterpriseProvider;
     const serverModels = getAllServerModelMetadata();
     if (serverModels.length > 0 && proxyUrl) {
       providers[ProviderName.LobsteraiServer] = {
@@ -11176,6 +11234,9 @@ if (!gotTheLock) {
     getService: getContextCleanupService,
   });
 
+  registerUworkHandlers({ account: uworkAccount, window: () => mainWindow, blocked: isAuthGateBlocked,
+    install: (zip, signal) => getSkillManager().downloadSkill(zip, signal),
+  });
   registerProviderModelDiscoveryHandlers();
 
   registerDshHostHandlers({

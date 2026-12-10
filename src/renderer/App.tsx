@@ -29,6 +29,8 @@ import { isCliConnectorId } from '../shared/mcp/cliConnector';
 import { OwnershipBatchScope } from '../shared/ownership/constants';
 import { ProviderName, ProviderRegistry } from '../shared/providers';
 import { CoreSkillId } from '../shared/skills/constants';
+import { UWORK_PROVIDER_ID } from '../shared/uwork/constants';
+import type { UworkState } from '../shared/uwork/types';
 import { DEFAULT_SIDEBAR_TASK_FILTER, type SidebarTaskFilter } from './components/agentSidebar/taskFilter';
 import { CoworkView } from './components/cowork';
 import {
@@ -123,6 +125,7 @@ import { scheduledTaskService } from './services/scheduledTask';
 import { getMouseButtonHistoryDirection, sessionNavigationService } from './services/sessionNavigation';
 import { isTextEditingSafeShortcut, matchesShortcut } from './services/shortcuts';
 import { themeService } from './services/theme';
+import { uworkService } from './services/uwork';
 import { watchWecomRecovery } from './services/wecomRecovery';
 import { RootState, store } from './store';
 import {
@@ -144,7 +147,7 @@ import {
   setDraftSkillIds,
 } from './store/slices/coworkSlice';
 import { setActiveKitIds } from './store/slices/kitSlice';
-import { setAvailableModels, setDshPluginModels } from './store/slices/modelSlice';
+import { setAvailableModels, setDefaultSelectedModel, setDshPluginModels, setUworkModels } from './store/slices/modelSlice';
 import { clearSelection } from './store/slices/quickActionSlice';
 import { setActiveSkillIds } from './store/slices/skillSlice';
 import type { Agent } from './types/agent';
@@ -301,6 +304,8 @@ const App: React.FC = () => {
   const authIsLoading = useSelector((state: RootState) => state.auth.isLoading);
   const authIsLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const authSessionStatus = useSelector((state: RootState) => state.auth.sessionStatus);
+  const [uworkState, setUworkState] = useState<UworkState | null>(null);
+  const uworkOnboarding = useRef(false);
   const authAccessState = useSelector((state: RootState) => state.auth.accessState);
   const isEnterpriseAccount = useSelector(selectIsEnterpriseAccount);
   const isWindows = window.electron.platform === 'win32';
@@ -1365,7 +1370,7 @@ const App: React.FC = () => {
   // Only a verified account completes browser login. Enter the existing home
   // immediately; gateway/model preparation has its own UI and lifecycle.
   useEffect(() => {
-    if (privacyAgreed !== false || (!authUser && !authIsLoggedIn)) return;
+    if (privacyAgreed !== false || (!authUser && !authIsLoggedIn && !authAccessState?.verifiedUworkSession)) return;
     coworkService.clearSession();
     setMainView(MainView.Cowork);
     setIsNewUserOnboardingDismissed(true);
@@ -1375,7 +1380,7 @@ const App: React.FC = () => {
     void acceptPrivacyAgreement().catch((error) => {
       console.error('[Onboarding] failed to persist completion after login:', error);
     });
-  }, [privacyAgreed, authUser, authIsLoggedIn, authGate.isLoginRequired, acceptPrivacyAgreement]);
+  }, [privacyAgreed, authUser, authIsLoggedIn, authAccessState?.verifiedUworkSession, authGate.isLoginRequired, acceptPrivacyAgreement]);
 
   const handleFirstRunGuest = useCallback(async () => {
     await acceptPrivacyAgreement();
@@ -1413,6 +1418,42 @@ const App: React.FC = () => {
     });
   }, [pendingPermissions]);
 
+  useEffect(() => {
+    let revision = 0;
+    const service = uworkService();
+    const refresh = async () => {
+      const current = ++revision;
+      try {
+        const next = await service.state();
+        if (current !== revision) return;
+        setUworkState(next);
+        const models = next.models.map(m => ({
+          ...m, isUworkModel: true, isDshPluginModel: true, dshPluginBadge: 'UWork', provider: 'UCAS', providerKey: UWORK_PROVIDER_ID, openClawProviderId: UWORK_PROVIDER_ID,
+        }));
+        dispatch(setUworkModels(models));
+        if (uworkOnboarding.current && next.account && !next.syncing) {
+          if (models.length) {
+            uworkOnboarding.current = false;
+            dispatch(setDefaultSelectedModel(models[0]));
+          } else if (next.keyRequired || next.message || !next.signInPending) {
+            handleShowSettings({ initialTab: SettingsTabId.Uwork });
+          }
+        }
+        if (!next.account && !next.signInPending) uworkOnboarding.current = false;
+      } catch {
+        if (current === revision) dispatch(setUworkModels([]));
+      }
+    };
+    const unsubscribe = service.onChange(() => { void refresh(); });
+    void refresh();
+    return () => { revision++; unsubscribe(); };
+  }, [dispatch, handleShowSettings]);
+
+  const startUworkOnboarding = (orgId: string) => {
+    uworkOnboarding.current = true;
+    return uworkService().signIn(orgId);
+  };
+
   const handleCloseSettings = () => {
     setShowSettings(false);
     const config = configService.getConfig();
@@ -1426,7 +1467,7 @@ const App: React.FC = () => {
       Object.entries(config.providers).forEach(([providerName, providerConfig]) => {
         if (providerConfig.enabled && providerConfig.models) {
           const openClawProviderId = ProviderRegistry.getOpenClawProviderIdForConfig(providerName, providerConfig);
-          providerConfig.models.forEach((model: { id: string; name: string; supportsImage?: boolean }) => {
+          providerConfig.models.forEach(model => {
             allModels.push({
               id: model.id,
               name: model.name,
@@ -1434,6 +1475,7 @@ const App: React.FC = () => {
               providerKey: providerName,
               openClawProviderId,
               supportsImage: model.supportsImage ?? false,
+              ...(model.supportsThinking !== false && model.thinkingConfig ? { thinkingConfig: model.thinkingConfig, supportsThinking: true } : {}),
             });
           });
         }
@@ -2228,6 +2270,8 @@ const App: React.FC = () => {
           ) : (
             <FirstRunLoginIntroduction
               forced
+              uwork={uworkState}
+              onUworkSignIn={startUworkOnboarding}
               gateReason={authGate.reason}
             />
           )}
@@ -2402,7 +2446,7 @@ const App: React.FC = () => {
           </AppUpdateInteractionOverlay>
         )}
         {shouldShowNewUserOnboarding && (
-          <FirstRunLoginIntroduction onContinueAsGuest={handleFirstRunGuest} />
+          <FirstRunLoginIntroduction uwork={uworkState} onUworkSignIn={startUworkOnboarding} onContinueAsGuest={handleFirstRunGuest} />
         )}
       </div>
 

@@ -19,6 +19,7 @@ import {
   resolveModelRuntimeProfile,
   supportsGeminiApiFormatSelection,
 } from '../../shared/providers';
+import { thinkingConfigFromLevels } from '../../shared/providers/modelThinking';
 import {
   getEffectiveApiFormat,
   type Model,
@@ -281,6 +282,7 @@ export function adoptDiscoveredModel(
 
   const discoveredSupportsImage = candidate.inputModalities?.includes(ModelDiscoveryModality.Image);
   const discoveredSupportsThinking = candidate.reasoning ?? inferReasoningFromModelId(modelId);
+  const thinkingConfig = candidate.reasoning !== false ? thinkingConfigFromLevels(candidate.reasoningLevels) : undefined;
   const resolvedMetadata = applyModelRuntimeProfileDefaults({
     supportsImage: ProviderRegistry.resolveModelSupportsImage(
       provider,
@@ -300,6 +302,7 @@ export function adoptDiscoveredModel(
   return {
     id: modelId,
     name: modelName,
+    ...(thinkingConfig ? { thinkingConfig } : {}),
     supportsImage: resolvedMetadata.supportsImage ?? false,
     ...(resolvedMetadata.supportsThinking ? { supportsThinking: true } : {}),
     ...(resolvedMetadata.supportsVideo ? { supportsVideo: true } : {}),

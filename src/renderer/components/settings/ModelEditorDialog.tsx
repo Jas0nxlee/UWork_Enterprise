@@ -36,6 +36,8 @@ export interface ModelEditorDialogProps {
   setNewModelId: (v: string) => void;
   newModelSupportsImage: boolean;
   setNewModelSupportsImage: (v: boolean) => void;
+  levels: string[];
+  setLevels: (levels: string[]) => void;
   newModelSupportsThinking: boolean;
   setNewModelSupportsThinking: (v: boolean) => void;
   newModelContextWindow: string;
@@ -82,7 +84,7 @@ const ModelEditorDialog: React.FC<ModelEditorDialogProps> = ({
   setNewModelId,
   newModelSupportsImage,
   setNewModelSupportsImage,
-  newModelSupportsThinking,
+  levels, setLevels, newModelSupportsThinking,
   setNewModelSupportsThinking,
   newModelContextWindow,
   setNewModelContextWindow,
@@ -247,6 +249,20 @@ const ModelEditorDialog: React.FC<ModelEditorDialogProps> = ({
               </p>
             </div>
 
+            {isCustomProvider(activeProvider) && newModelSupportsThinking && (
+              <fieldset>
+                <legend className="mb-1 text-xs font-medium">{i18nService.t('uworkReasoningLevels')}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {['off','minimal','low','medium','high','xhigh','max'].map(level => (
+                    <label key={level} className="inline-flex items-center gap-1 text-xs">
+                      <input type="checkbox" checked={levels.includes(level)} onChange={event =>
+                        setLevels(event.target.checked ? [...levels, level] : levels.filter(item => item !== level))} />
+                      {level}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             {/* Context Window & Max Output Tokens side-by-side */}
             <div className="grid grid-cols-2 gap-3">
               <div>

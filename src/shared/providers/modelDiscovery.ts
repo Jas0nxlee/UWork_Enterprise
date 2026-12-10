@@ -47,6 +47,7 @@ export interface DiscoveredModel {
   maxTokens?: number;
   inputModalities?: ModelDiscoveryModality[];
   reasoning?: boolean;
+  reasoningLevels?: readonly string[];
 }
 
 export interface ProviderModelDiscoveryRequest {

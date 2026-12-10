@@ -1,0 +1,90 @@
+import { EventEmitter } from 'node:events';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { UworkAccount } from './account';
+import deployment from './organizations.json';
+
+const mock = vi.hoisted(() => ({ fetch: vi.fn(), open: vi.fn() }));
+vi.mock('electron', () => ({
+  net: { fetch: mock.fetch },
+  safeStorage: { isEncryptionAvailable: () => true, encryptString: (s: string) => Buffer.from(s), decryptString: (b: Buffer) => b.toString() },
+  BrowserWindow: class extends EventEmitter {
+    webContents = Object.assign(new EventEmitter(), { setWindowOpenHandler: vi.fn(), session: { setPermissionRequestHandler: vi.fn() } });
+    loadURL(url: string) { mock.open(url, this.webContents); return Promise.resolve(); }
+    destroy() { this.emit('closed'); }
+    isDestroyed() { return false; }
+  },
+}));
+const org = deployment.organizations[0];
+const claims = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url');
+const token = 'header.' + claims + '.signature';
+const auth = { token, user: { id: 'employee', name: 'Employee', org_id: org.orgId } };
+let values: Map<string, string>;
+let account: UworkAccount;
+const create = () => new UworkAccount({
+  changed: () => {}, read: k => values.get(k), write: (k,v) => { if (v === null) values.delete(k); else values.set(k,v); },
+});
+beforeEach(() => {
+  values = new Map(); account = create();
+  mock.open.mockImplementation((raw: string, web: EventEmitter) => {
+    const login = new URL(raw);
+    const callback = new URL(login.searchParams.get('redirect_uri')!);
+    callback.searchParams.set('state', org.orgId);
+    callback.searchParams.set('code', 'temporary-code');
+    queueMicrotask(() => web.emit('will-navigate', { preventDefault: () => {} }, callback.href));
+  });
+  mock.fetch.mockImplementation((raw: string, init: RequestInit) => {
+    const url = new URL(raw);
+    const response = (o: unknown) => Promise.resolve(Response.json(o));
+    if (url.pathname === '/api/auth/handoff/start') return Promise.resolve(new Response(null, {status:404}));
+    if (url.pathname === '/api/auth/login' || url.pathname === '/api/auth/refresh') return response(auth);
+    if (url.pathname === '/api/auth/orgs') return response({ llm_base_url: 'https://llm.ucas.com.cn:15000' });
+    if (url.pathname === '/api/usage/models') return response({ models: ['ucas-glm'], unrestricted: false, hasSubscription: true });
+    if (url.pathname === '/api/keys') return response({ keys: [{ id:'primary', alias:'UWork', masked_key:'masked', status:'active' }] });
+    if (url.pathname === '/api/keys/primary/reveal') return response({key:'fixture-model-key'});
+    if (url.pathname === '/v1/models') {
+      expect(new Headers(init.headers).get('authorization')).toBe('Bearer fixture-model-key');
+      return response({data: ['ucas-glm','ucas-kimi']});
+    }
+    throw new Error('Unexpected test request');
+  });
+});
+afterEach(() => { account.signOut(); vi.clearAllMocks(); });
+
+describe('UWork account and model routing', () => {
+  it('verifies the issuer, routes only authorized models, and keeps credentials out of public state', async () => {
+    await account.signIn(org.orgId, null);
+    expect(account.state().message).toBe('');
+    expect(account.state().models.map(m => m.id)).toEqual(['ucas-glm']);
+    expect(account.provider()?.apiKey).toBe('fixture-model-key');
+    await expect(account.sync(true, 'previous-account')).rejects.toThrow('account has changed');
+    expect(JSON.stringify(account.state())).not.toContain('fixture-model-key');
+    expect(JSON.stringify(account.state())).not.toContain(token);
+    const restored = create();
+    try { await restored.restore(); expect(restored.state().account?.name).toBe('Employee'); }
+    finally { restored.signOut(); }
+    account.signOut();
+    expect(account.provider()).toBeNull();
+    expect(account.state().models).toEqual([]);
+  });
+  it('keeps the workbench locked when the issuer refuses to verify the login', async () => {
+    const normal = mock.fetch.getMockImplementation()!;
+    mock.fetch.mockImplementation((raw, init) => new URL(raw).pathname === '/api/auth/refresh'
+      ? Promise.resolve(new Response(null, { status: 401 })) : normal(raw, init));
+    await account.signIn(org.orgId, null);
+    expect(account.hasVerifiedSession()).toBe(false);
+    expect(account.state().account).toBeNull();
+    expect(account.provider()).toBeNull();
+  });
+  it('cancels an outstanding sign-in without repopulating a signed-out account', async () => {
+    let finish!: (response: Response) => void;
+    mock.fetch.mockImplementationOnce(() => new Promise(r => { finish = r; }));
+    const started = account.signIn(org.orgId, null);
+    account.signOut();
+    finish(new Response(null, {status:404}));
+    await started;
+    expect(mock.open).not.toHaveBeenCalled();
+    expect(account.state().account).toBeNull();
+  });
+});

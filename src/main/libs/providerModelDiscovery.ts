@@ -124,6 +124,9 @@ interface ListingEntry {
   reasoning?: unknown;
   thinking?: unknown;
   supports_reasoning?: unknown;
+  reasoning_levels?: unknown;
+  supported_reasoning_efforts?: unknown;
+  reasoning_effort?: unknown;
   supportsThinking?: unknown;
   supported_parameters?: unknown;
 }
@@ -556,6 +559,10 @@ export function parseOpenAIOrAnthropicListing(
     );
     const inputModalities = readInputModalities(entry);
     const reasoning = readReasoningSupport(entry);
+    const rawLevels = entry?.reasoning_levels ?? entry?.supported_reasoning_efforts ?? entry?.reasoning_effort;
+    const reasoningLevels = Array.isArray(rawLevels)
+      ? rawLevels.filter((level): level is string => typeof level === 'string' && ['off','disabled','none','minimal','low','medium','high','xhigh','max'].includes(level))
+      : undefined;
     models.push({
       id,
       name,
@@ -563,6 +570,7 @@ export function parseOpenAIOrAnthropicListing(
       ...(maxTokens === undefined ? {} : { maxTokens }),
       ...(inputModalities === undefined ? {} : { inputModalities }),
       ...(reasoning === undefined ? {} : { reasoning }),
+      ...(reasoningLevels?.length ? { reasoningLevels } : {}),
     });
   }
 

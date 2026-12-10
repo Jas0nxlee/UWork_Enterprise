@@ -5,6 +5,7 @@ import type { ModelRuntimeProfile } from '@shared/providers/modelRuntimeProfiles
 import type { ModelThinkingConfig, ModelThinkingLevel } from '@shared/providers/modelThinking';
 
 import type { ModelPresetId } from '../../../shared/modelPresets/constants';
+import { UWORK_PROVIDER_ID } from '../../../shared/uwork/constants';
 import { defaultConfig, getProviderDisplayName } from '../../config';
 import { resolveOpenClawModelRef } from '../../utils/openclawModelRef';
 import { resetAccountSessionData } from '../accountSessionBoundary';
@@ -39,6 +40,7 @@ export interface Model {
   contextWindowOptions?: number[];
   maxTokens?: number;
   isServerModel?: boolean; // 是否为服务端套餐模型
+  isUworkModel?: boolean;
   isDshPluginModel?: boolean; // 是否为 DSH 第三方插件注册的模型
   dshPluginBadge?: string; // DSH 插件模型附带标签
   serverApiFormat?: string; // 服务端模型的 API 格式 ("openai" | "anthropic")
@@ -241,7 +243,7 @@ const modelSlice = createSlice({
     setAvailableModels: (state, action: PayloadAction<Model[]>) => {
       // 保留已有的服务端模型和 DSH 插件模型，只更新用户自配模型
       const serverModels = state.availableModels.filter(m => m.isServerModel);
-      const pluginModels = state.availableModels.filter(m => m.isDshPluginModel);
+      const pluginModels = state.availableModels.filter(m => m.isDshPluginModel || m.isUworkModel);
       state.availableModels = [...serverModels, ...action.payload, ...pluginModels];
       // 更新导出的 availableModels
       availableModels = state.availableModels;
@@ -283,10 +285,20 @@ const modelSlice = createSlice({
       // 同步 per-agent 选中模型
       syncSelectedModelByAgent(state.selectedModelByAgent, state.availableModels);
     },
+    setUworkModels: (state, action: PayloadAction<Model[]>) => {
+      state.availableModels = [...state.availableModels.filter(m => !m.isUworkModel), ...action.payload];
+      availableModels = state.availableModels;
+      if (state.availableModels.length || state.defaultSelectedModel.isUworkModel) {
+        state.defaultSelectedModel = state.availableModels.length
+          ? selectPreferredAccessibleModel(state.availableModels, state.defaultSelectedModel)
+          : initialState.defaultSelectedModel;
+      }
+      syncSelectedModelByAgent(state.selectedModelByAgent, state.availableModels);
+    },
     setDshPluginModels: (state, action: PayloadAction<Model[]>) => {
       // 保留服务端模型与用户自配模型，只更新 DSH 插件模型
-      const nonPluginModels = state.availableModels.filter(m => !m.isDshPluginModel);
-      state.availableModels = [...nonPluginModels, ...action.payload];
+      const nonPluginModels = state.availableModels.filter(m => !m.isDshPluginModel || m.isUworkModel);
+      state.availableModels = [...nonPluginModels, ...action.payload.filter(m => m.openClawProviderId !== UWORK_PROVIDER_ID)];
       availableModels = state.availableModels;
       if (state.availableModels.length > 0) {
         state.defaultSelectedModel = selectPreferredAccessibleModel(
@@ -297,7 +309,7 @@ const modelSlice = createSlice({
       syncSelectedModelByAgent(state.selectedModelByAgent, state.availableModels);
     },
     clearDshPluginModels: (state) => {
-      state.availableModels = state.availableModels.filter(m => !m.isDshPluginModel);
+      state.availableModels = state.availableModels.filter(m => !m.isDshPluginModel || m.isUworkModel);
       availableModels = state.availableModels;
       if (state.defaultSelectedModel.isDshPluginModel && state.availableModels.length > 0) {
         state.defaultSelectedModel = state.availableModels.find(isModelAccessible)
@@ -317,6 +329,7 @@ export const {
   setServerModels,
   clearServerModels,
   setDshPluginModels,
+  setUworkModels,
   clearDshPluginModels,
 } = modelSlice.actions;
 export default modelSlice.reducer;

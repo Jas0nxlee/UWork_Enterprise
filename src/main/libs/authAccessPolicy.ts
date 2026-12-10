@@ -32,6 +32,7 @@ export interface EvaluateAuthAccessStateInput {
   policy: AuthAccessPolicy;
   enterpriseLoginHidden: boolean;
   hasCredentials: boolean;
+  verifiedUworkSession?: boolean;
   lastSessionChangeReason: AuthSessionChangeReason | null;
   privacyAgreed: boolean;
 }
@@ -203,12 +204,13 @@ export function evaluateAuthAccessState(
     input.policy === AuthAccessPolicy.LoginRequired
     && !input.enterpriseLoginHidden
   );
-  const blocked = loginRequired && !input.hasCredentials;
+  const blocked = loginRequired && !input.hasCredentials && !input.verifiedUworkSession;
   if (!blocked) {
     return {
       policy: input.policy,
       loginRequired,
       blocked: false,
+      ...(input.verifiedUworkSession ? { verifiedUworkSession: true } : {}),
       reason: null,
     };
   }

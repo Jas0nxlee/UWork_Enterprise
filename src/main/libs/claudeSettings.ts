@@ -65,6 +65,7 @@ type AppConfig = {
 };
 
 type ProviderModelConfig = {
+  thinkingConfig?: ModelThinkingConfig;
   id: string;
   name: string;
   supportsImage?: boolean;
@@ -77,6 +78,7 @@ type ProviderModelConfig = {
 };
 
 type ProviderModelInputConfig = {
+  thinkingConfig?: ModelThinkingConfig;
   id: string;
   name?: string;
   supportsImage?: boolean;

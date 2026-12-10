@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import {
   getModelThinkingLevels,
+  isCustomProviderKey,
   ModelRuntimeProfile,
   type ModelThinkingConfig,
   type ModelThinkingLevel as ModelThinkingLevelType,
@@ -473,6 +474,7 @@ export function canConfigureModelThinking(
     | 'busy'
     | 'agenticReady'
     | 'isDshPluginModel'
+    | 'providerKey'
     | 'isServerModel'
     | 'presetId'
     | 'requestCapabilities'
@@ -482,18 +484,18 @@ export function canConfigureModelThinking(
 ): boolean {
   return !!model?.thinkingConfig
     && !model.presetId
-    && (model.isDshPluginModel === true || supportsLobsterAIRequestOptionsV1(model.requestCapabilities))
+    && (model.isDshPluginModel === true || isCustomProviderKey(model.providerKey ?? '') || supportsLobsterAIRequestOptionsV1(model.requestCapabilities))
     && model.accessible !== false
     && model.busy !== true
     && !isModelAgenticBlocked(model);
 }
 
 export function supportsConfigurableModelThinkingProtocol(
-  model: Pick<Model, 'isDshPluginModel' | 'presetId' | 'requestCapabilities' | 'thinkingConfig'> | null | undefined,
+  model: Pick<Model, 'isDshPluginModel' | 'providerKey' | 'presetId' | 'requestCapabilities' | 'thinkingConfig'> | null | undefined,
 ): boolean {
   return !!model?.thinkingConfig
     && !model.presetId
-    && (model.isDshPluginModel === true || supportsLobsterAIRequestOptionsV1(model.requestCapabilities));
+    && (model.isDshPluginModel === true || isCustomProviderKey(model.providerKey ?? '') || supportsLobsterAIRequestOptionsV1(model.requestCapabilities));
 }
 
 /**

@@ -120,3 +120,15 @@ export const resolveProductThinkingLevel = (
 ): ModelThinkingLevel | undefined => (
   config.options.find(option => option.openclawLevel === openclawLevel)?.level
 );
+
+/** Translate explicit provider effort levels to the desktop control without inventing choices. */
+export function thinkingConfigFromLevels(levels?: readonly string[]): ModelThinkingConfig | undefined {
+  const options: ModelThinkingOption[] = [];
+  for (const value of levels ?? []) {
+    const level = parseModelThinkingLevel(value === 'none' || value === 'disabled' ? 'off' : value === 'enabled' ? 'high' : value);
+    if (level && !options.some(option => option.level === level)) {
+      options.push({ level, openclawLevel: level === 'max' ? 'xhigh' : level });
+    }
+  }
+  return options.length ? { options, defaultLevel: options[0].level } : undefined;
+}

@@ -32,6 +32,7 @@ const SETTINGS_TAB_LABEL_KEYS: Record<SettingsTab, string> = {
   [SettingsTabId.Appearance]: 'appearance',
   [SettingsTabId.DesktopCompanion]: 'desktopCompanionTitle',
   [SettingsTabId.CoworkAgentEngine]: 'coworkAgentEngine',
+  [SettingsTabId.Uwork]: 'uworkAccount',
   [SettingsTabId.Model]: 'settingsCustomModel',
   [SettingsTabId.Im]: 'imBot',
   [SettingsTabId.RemoteDevices]: 'remoteDeviceManagement',

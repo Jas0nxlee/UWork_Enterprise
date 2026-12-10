@@ -798,6 +798,7 @@ interface HtmlShareResult {
 }
 
 interface IElectronAPI {
+  uwork: import('../../shared/uwork/types').UworkApi;
   ownership: OwnershipApi;
   remote: RemoteSettingsApi;
   messageSpeech: MessageSpeechBridge;

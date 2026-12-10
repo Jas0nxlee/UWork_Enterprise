@@ -33,7 +33,9 @@ import {
   resolveCodingPlanBaseUrl,
   resolveModelRuntimeProfile,
 } from '../../shared/providers';
+import { thinkingConfigFromLevels } from '../../shared/providers/modelThinking';
 import { isUrlOnDomain } from '../../shared/url/hostname';
+import uworkMark from '../assets/uwork-mark.svg';
 import { defaultConfig, FontPreferences, getVisibleProviders, isCustomProvider, normalizeFontPreference, resolveArtifactAutoPreviewEnabled, ShortcutAction, type ShortcutConfig } from '../config';
 import { OPEN_SOURCE_ENTERPRISE_UI_KEY } from '../constants/openSource';
 import { useSkin } from '../providers/SkinProvider';
@@ -162,6 +164,7 @@ import UnsavedChangesConfirmDialog from './settings/UnsavedChangesConfirmDialog'
 import { useDataMigration } from './settings/useDataMigration';
 import { useModelDiscovery } from './settings/useModelDiscovery';
 import { useProviderTransfer } from './settings/useProviderTransfer';
+import { UworkSettings } from './settings/UworkSettings';
 import EmailSkillConfig from './skills/EmailSkillConfig';
 import SkinPresentationScope from './skin/SkinPresentationScope';
 import SkinSettingsSection from './skin/SkinSettingsSection';
@@ -1384,6 +1387,7 @@ const Settings: React.FC<SettingsProps> = ({
   const [newModelName, setNewModelName] = useState('');
   const [newModelId, setNewModelId] = useState('');
   const [newModelSupportsImage, setNewModelSupportsImage] = useState(false);
+  const [newModelLevels, setNewModelLevels] = useState<string[]>([]);
   const [newModelSupportsThinking, setNewModelSupportsThinking] = useState(false);
   const [newModelContextWindow, setNewModelContextWindow] = useState<string>('');
   const [newModelMaxTokens, setNewModelMaxTokens] = useState<string>('');
@@ -3512,6 +3516,7 @@ const Settings: React.FC<SettingsProps> = ({
     setEditingModelId(null);
     setNewModelName(prefill);
     setNewModelId(prefill);
+    setNewModelLevels([]);
     setNewModelSupportsImage(false);
     setNewModelSupportsThinking(false);
     setNewModelContextWindow('');
@@ -3557,6 +3562,7 @@ const Settings: React.FC<SettingsProps> = ({
     setNewModelId(modelId);
     setNewModelSupportsImage(!!supportsImage);
     setNewModelSupportsThinking(!!supportsThinking);
+    setNewModelLevels(providerConfig?.models?.find(model => model.id === modelId)?.thinkingConfig?.options.map(option => option.level) ?? []);
     setNewModelContextWindow(contextWindow !== undefined ? String(contextWindow) : '');
     setNewModelMaxTokens(effectiveMaxTokens !== undefined ? String(effectiveMaxTokens) : '');
     setNewModelCustomParams(
@@ -3718,7 +3724,10 @@ const Settings: React.FC<SettingsProps> = ({
       id: modelId,
       name: modelName,
       supportsImage: resolvedProfileMetadata.supportsImage ?? false,
-      ...(resolvedProfileMetadata.supportsThinking ? { supportsThinking: true } : {}),
+      ...(resolvedProfileMetadata.supportsThinking ? {
+        supportsThinking: true,
+        ...(isCustomProviderKey(activeProvider) && newModelLevels.length ? { thinkingConfig: thinkingConfigFromLevels(newModelLevels) } : {}),
+      } : {}),
       ...(resolvedProfileMetadata.contextWindow !== undefined
         ? { contextWindow: resolvedProfileMetadata.contextWindow }
         : {}),
@@ -4087,6 +4096,7 @@ const Settings: React.FC<SettingsProps> = ({
       { key: SettingsTabId.Plugins,          label: i18nService.t('pluginsTab'),            icon: <PlugIcon className="h-5 w-5" /> },
       { key: SettingsTabId.DataPrivacy,      label: i18nService.t('dataPrivacyTab'),        icon: <ShieldCheckIcon className="h-5 w-5" /> },
       { key: SettingsTabId.Experimental,     label: i18nService.t('experimentalTab'),       icon: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3v6.4c0 .35-.09.68-.27.98l-4.4 7.34A2 2 0 0 0 6.8 20.75h10.4a2 2 0 0 0 1.72-3.03l-4.4-7.34a1.9 1.9 0 0 1-.27-.98V3M8.25 3h7.5M7.5 14.25h9" /></svg> },
+      { key: SettingsTabId.Uwork, label: 'UWork', icon: <img src={uworkMark} alt="" className="h-5 w-5" /> },
       { key: SettingsTabId.Help,             label: i18nService.t('helpAndFeedback'),       icon: <QuestionMarkCircleIcon className="h-5 w-5" /> },
       { key: SettingsTabId.About,            label: i18nService.t('about'),                 icon: <InformationCircleIcon className="h-5 w-5" /> },
     ];
@@ -4529,6 +4539,8 @@ const Settings: React.FC<SettingsProps> = ({
 
   const renderTabContent = () => {
     switch(activeTab) {
+      case SettingsTabId.Uwork:
+        return <UworkSettings />;
       case SettingsTabId.RemoteDevices:
         return <RemoteDeviceSettings onLogin={onShowLogin} loginAllowed={enterpriseConfig?.ui?.login !== 'hide'} />;
       case SettingsTabId.Experimental:
@@ -5496,6 +5508,8 @@ const Settings: React.FC<SettingsProps> = ({
             setNewModelId={setNewModelId}
             newModelSupportsImage={newModelSupportsImage}
             setNewModelSupportsImage={setNewModelSupportsImage}
+            levels={newModelLevels}
+            setLevels={setNewModelLevels}
             newModelSupportsThinking={newModelSupportsThinking}
             setNewModelSupportsThinking={setNewModelSupportsThinking}
             newModelContextWindow={newModelContextWindow}

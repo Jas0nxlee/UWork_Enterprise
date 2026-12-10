@@ -19,6 +19,7 @@ export interface AvailableModelEntry {
   providerKey?: string;
   openClawProviderId?: string;
   supportsImage?: boolean;
+  thinkingConfig?: import('../../../shared/providers/modelThinking').ModelThinkingConfig;
 }
 
 export const normalizeProvidersForSettingsSave = (providers: ProvidersConfig): ProvidersConfig => (
@@ -67,6 +68,7 @@ export const buildAvailableModelsFromProviders = (
           providerKey: providerName,
           openClawProviderId,
           supportsImage: resolveModelSupportsImageForProvider(providerName, model),
+          ...(model.supportsThinking !== false && model.thinkingConfig ? { thinkingConfig: model.thinkingConfig, supportsThinking: true } : {}),
         });
       });
     }

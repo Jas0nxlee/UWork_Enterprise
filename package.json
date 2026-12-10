@@ -307,6 +307,7 @@
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@types/sql.js": "^1.4.9",
+    "@types/yauzl": "2.10.3",
     "@types/yazl": "^3.3.0",
     "@typescript-eslint/eslint-plugin": "^8.57.1",
     "@typescript-eslint/parser": "^8.57.1",
@@ -407,6 +408,7 @@
     "vitest": "^4.1.0",
     "wait-on": "^7.2.0",
     "xlsx": "^0.18.5",
+    "yauzl": "3.4.0",
     "yazl": "^3.3.1"
   }
 }

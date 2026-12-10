@@ -175,6 +175,7 @@ export const AuthGateErrorCode = {
 export type AuthGateErrorCode = typeof AuthGateErrorCode[keyof typeof AuthGateErrorCode];
 
 export interface AuthAccessState {
+  verifiedUworkSession?: boolean;
   policy: AuthAccessPolicy;
   loginRequired: boolean;
   blocked: boolean;

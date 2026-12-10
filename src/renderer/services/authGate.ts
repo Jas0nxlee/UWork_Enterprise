@@ -60,6 +60,10 @@ export function resolveRendererAuthGateState(
     && input.accessState.loginRequired
   );
 
+  if (input.accessState.verifiedUworkSession && !input.accessState.blocked) {
+    return { isLoginRequired, mode: RendererAuthGateMode.Open, reason: null };
+  }
+
   if (isLoginRequired) {
     if (input.authIsLoading) {
       return {

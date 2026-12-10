@@ -52,6 +52,17 @@ describe('resolveRendererAuthGateState', () => {
     });
   });
 
+  test('accepts verified UWork access on first launch without a Youdao user', () => {
+    const result = resolveRendererAuthGateState({
+      accessState: { policy: AuthAccessPolicy.LoginRequired, loginRequired: true,
+        verifiedUworkSession: true, blocked: false, reason: null },
+      authIsLoading: false, authIsLoggedIn: false, authHasUser: false,
+      authSessionStatus: AuthSessionStatus.Unauthenticated, enterpriseLoginHidden: false,
+      privacyAgreed: false, isNewUserOnboardingDismissed: false, isUpdateInteractionBlocked: false,
+    });
+    expect(result.mode).toBe(RendererAuthGateMode.Open);
+  });
+
   test('blocks unauthenticated login_required users on first run, logout, and session expiry', () => {
     expect(resolveRendererAuthGateState({
       accessState: {
