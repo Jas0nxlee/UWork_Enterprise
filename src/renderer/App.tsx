@@ -17,7 +17,7 @@ import { AuthAccessPolicy } from '../shared/auth/constants';
 import { BrowserPasskeyUiEvent } from '../shared/browserWebAccess/passkeys';
 import { OpenClawQuestion } from '../shared/cowork/openclawQuestion';
 import { DesktopCompanionMainPage } from '../shared/desktopCompanion/constants';
-import { ENABLE_EXPERT_PLAZA_UI, ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../shared/featureFlags';
+import { ENABLE_DESKTOP_COMPANION, ENABLE_EXPERT_PLAZA_UI, ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../shared/featureFlags';
 import { FeedbackUiEvent } from '../shared/feedback/constants';
 import { ImageCreation } from '../shared/imageCreation/constants';
 import type { LibrarySessionRef } from '../shared/library/types';
@@ -168,7 +168,7 @@ const SETTINGS_TAB_SHORTCUT_ACTIONS: Array<{
 }> = [
   { action: ShortcutAction.OpenSettingsGeneral, initialTab: SettingsTabId.General },
   { action: ShortcutAction.OpenSettingsAppearance, initialTab: SettingsTabId.Appearance },
-  { action: ShortcutAction.OpenSettingsDesktopCompanion, initialTab: OpenSettingsTab.DesktopCompanion },
+  ...(ENABLE_DESKTOP_COMPANION ? [{ action: ShortcutAction.OpenSettingsDesktopCompanion, initialTab: OpenSettingsTab.DesktopCompanion }] : []),
   { action: ShortcutAction.OpenSettingsModel, initialTab: SettingsTabId.Model },
   { action: ShortcutAction.OpenSettingsIm, initialTab: SettingsTabId.Im },
   { action: ShortcutAction.OpenSettingsBrowser, initialTab: SettingsTabId.BrowserWebAccess },
@@ -1851,7 +1851,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const companion = window.electron.desktopCompanion;
-    if (!isInitialized || isAuthGateRestricted || !companion?.consumeMainPage) return;
+    if (!ENABLE_DESKTOP_COMPANION || !isInitialized || isAuthGateRestricted || !companion?.consumeMainPage) return;
     const openRequestedPage = () => {
       void companion.consumeMainPage().then(page => {
         if (page === DesktopCompanionMainPage.Kits || page === DesktopCompanionMainPage.Skills) {

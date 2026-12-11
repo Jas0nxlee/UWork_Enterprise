@@ -17,3 +17,6 @@ export const ENABLE_EXPERT_PLAZA_UI = true;
 
 /** Release switch for account cloud sync and phone access, including saved opt-ins. */
 export const ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC = true;
+
+/** Enterprise builds disable the floating orb, its global shortcut and selection hooks. */
+export const ENABLE_DESKTOP_COMPANION = false;

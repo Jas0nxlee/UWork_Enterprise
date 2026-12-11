@@ -1359,7 +1359,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     shortcutConflict: '快捷键 "{0}" 已被 "{1}" 使用',
     shortcutSearchPlaceholder: '搜索快捷键',
     shortcutScopeHint:
-      '快捷面板快捷键全局生效；其他快捷键仅在 UWork 窗口获得焦点时生效。快捷键可留空或清除。',
+      '以下快捷键在 UWork 窗口获得焦点时生效。快捷键可留空或清除。',
     shortcutNoResults: '没有匹配的快捷键',
     shortcutClear: '清除快捷键',
     shortcutEditCommand: '更改 {command} 的快捷键',
@@ -7605,7 +7605,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     shortcutConflict: 'Shortcut "{0}" is already used by "{1}"',
     shortcutSearchPlaceholder: 'Search shortcuts',
     shortcutScopeHint:
-      'The quick panel shortcut works globally; other shortcuts require a focused UWork window. Shortcuts can be left unset or cleared.',
+      'These shortcuts apply when a UWork window has focus. Shortcuts can be left unset or cleared.',
     shortcutNoResults: 'No matching shortcuts',
     shortcutClear: 'Clear shortcut',
     shortcutEditCommand: 'Change {command} shortcut',

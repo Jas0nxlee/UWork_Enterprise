@@ -15,7 +15,7 @@ describe('app deep links', () => {
     });
     expect(parseAppDeepLink(' lobsterai://settings/desktopCompanion/ ')).toEqual({
       kind: 'settings',
-      tab: SettingsTabId.DesktopCompanion,
+      tab: SettingsTabId.General,
     });
     expect(parseAppDeepLink('lobsterai://view/scheduledTasks')).toEqual({ kind: 'view', view: 'scheduledTasks' });
     expect(parseAppDeepLink('lobsterai://view/skills')).toEqual({ kind: 'view', view: 'skills' });

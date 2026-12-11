@@ -2,6 +2,7 @@ import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron';
 import path from 'path';
 
 import { AppIpcChannel } from '../shared/app/constants';
+import { ENABLE_DESKTOP_COMPANION } from '../shared/featureFlags';
 import { APP_DISPLAY_NAME } from './appConstants';
 import { t } from './i18n';
 
@@ -116,7 +117,7 @@ function buildContextMenu(getWindow: () => BrowserWindow | null): Menu {
       },
     },
     { type: 'separator' },
-    ...(companionActions ? [
+    ...(ENABLE_DESKTOP_COMPANION && companionActions ? [
       { label: t('desktopCompanionOpenPanel'), click: () => companionActions?.openPanel() },
       {
         label: t('desktopCompanionEnable'),

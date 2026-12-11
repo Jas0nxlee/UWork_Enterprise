@@ -21,7 +21,6 @@ describe('settings tab normalization', () => {
     const activeTabs: SettingsTab[] = [
       SettingsTabId.General,
       SettingsTabId.Appearance,
-      SettingsTabId.DesktopCompanion,
       SettingsTabId.Shortcuts,
       SettingsTabId.Model,
       SettingsTabId.Uwork,
@@ -44,6 +43,7 @@ describe('settings tab normalization', () => {
     expect(normalizeSettingsTab(SettingsTabId.RemoteDevices)).toBe(
       ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC ? SettingsTabId.RemoteDevices : SettingsTabId.General,
     );
+    expect(normalizeSettingsTab(SettingsTabId.DesktopCompanion)).toBe(SettingsTabId.General);
     expect(normalizeSettingsTab(SettingsTabId.Help)).toBe(SettingsTabId.General);
     expect(normalizeSettingsTab(undefined)).toBe(SettingsTabId.General);
     expect(normalizeSettingsTab(SettingsTabId.CoworkAgentEngine)).toBe(SettingsTabId.General);
@@ -70,7 +70,6 @@ describe('settings sidebar tab order', () => {
     expect(visibleTabs.map((tab) => tab.key)).toEqual([
       SettingsTabId.General,
       SettingsTabId.Appearance,
-      SettingsTabId.DesktopCompanion,
       SettingsTabId.Model,
       SettingsTabId.Uwork,
       ...(ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC ? [SettingsTabId.RemoteDevices] : []),

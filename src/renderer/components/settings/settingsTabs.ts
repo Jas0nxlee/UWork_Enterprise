@@ -1,4 +1,4 @@
-import { ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../../../shared/featureFlags';
+import { ENABLE_DESKTOP_COMPANION, ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../../../shared/featureFlags';
 export const SettingsTabId = {
   General: 'general',
   Appearance: 'appearance',
@@ -26,7 +26,7 @@ export type SettingsTab = (typeof SettingsTabId)[keyof typeof SettingsTabId];
 export const SETTINGS_TAB_ORDER: readonly SettingsTab[] = [
   SettingsTabId.General,
   SettingsTabId.Appearance,
-  SettingsTabId.DesktopCompanion,
+  ...(ENABLE_DESKTOP_COMPANION ? [SettingsTabId.DesktopCompanion] : []),
   SettingsTabId.Model,
   SettingsTabId.Uwork,
   SettingsTabId.Im,
@@ -48,6 +48,7 @@ export const RETIRED_SETTINGS_TABS: ReadonlySet<SettingsTab> = new Set<SettingsT
   SettingsTabId.CoworkAgentEngine,
   SettingsTabId.CoworkDreaming,
   SettingsTabId.Help,
+  ...(ENABLE_DESKTOP_COMPANION ? [] : [SettingsTabId.DesktopCompanion]),
 ]);
 
 export const normalizeSettingsTab = (tab?: SettingsTab): SettingsTab => (

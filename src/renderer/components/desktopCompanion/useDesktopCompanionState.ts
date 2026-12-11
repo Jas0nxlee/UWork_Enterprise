@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 
 import type { DesktopCompanionState } from '../../../shared/desktopCompanion/constants';
+import { ENABLE_DESKTOP_COMPANION } from '../../../shared/featureFlags';
 
 export function useDesktopCompanionState() {
   const [state, setState] = useState<DesktopCompanionState | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
+    if (!ENABLE_DESKTOP_COMPANION) return;
     let active = true;
     const accept = (next: DesktopCompanionState) => {
       if (active) setState(previous => !previous || next.revision >= previous.revision ? next : previous);

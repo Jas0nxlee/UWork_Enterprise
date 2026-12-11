@@ -14,7 +14,7 @@ import {
 } from '../../shared/browserWebAccess/constants';
 import { CoworkTempDirKind } from '../../shared/cowork/constants';
 import { DEFAULT_DESKTOP_COMPANION_PREFERENCES } from '../../shared/desktopCompanion/constants';
-import { ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../../shared/featureFlags';
+import { ENABLE_DESKTOP_COMPANION, ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../../shared/featureFlags';
 import {
   normalizeNotificationSettings,
   TaskCompletionNotificationMode,
@@ -652,7 +652,7 @@ const AGENT_TASK_SLOT_COMMANDS: ShortcutCommandDefinition[] = [
 const SETTINGS_TAB_SHORTCUT_COMMANDS: ShortcutCommandDefinition[] = [
   { key: ShortcutAction.OpenSettingsGeneral, tabLabelKey: 'general' },
   { key: ShortcutAction.OpenSettingsAppearance, tabLabelKey: 'appearance' },
-  { key: ShortcutAction.OpenSettingsDesktopCompanion, tabLabelKey: 'desktopCompanionTitle' },
+  ...(ENABLE_DESKTOP_COMPANION ? [{ key: ShortcutAction.OpenSettingsDesktopCompanion, tabLabelKey: 'desktopCompanionTitle' }] : []),
   { key: ShortcutAction.OpenSettingsModel, tabLabelKey: 'settingsCustomModel' },
   { key: ShortcutAction.OpenSettingsIm, tabLabelKey: 'imBot' },
   { key: ShortcutAction.OpenSettingsBrowser, tabLabelKey: 'browserWebAccessTab' },
@@ -703,7 +703,7 @@ const SHORTCUT_COMMAND_GROUPS: Array<{
   {
     titleKey: 'shortcutGroupApp',
     commands: [
-      { key: SettingsShortcutAction.QuickPanel, labelKey: 'shortcutQuickPanel', descriptionKey: 'shortcutDescQuickPanel' },
+      ...(ENABLE_DESKTOP_COMPANION ? [{ key: SettingsShortcutAction.QuickPanel, labelKey: 'shortcutQuickPanel', descriptionKey: 'shortcutDescQuickPanel' }] : []),
       { key: ShortcutAction.Settings, labelKey: 'openSettings', descriptionKey: 'shortcutDescSettings' },
       { key: ShortcutAction.ShowShortcuts, labelKey: 'shortcutShowShortcuts', descriptionKey: 'shortcutDescShowShortcuts' },
     ],
@@ -3359,7 +3359,7 @@ const Settings: React.FC<SettingsProps> = ({
     const normalizedSignature = getShortcutConflictSignature(normalizedValue, { isMac: isMacPlatform });
     const conflictKey = normalizedSignature
       ? Object.values(SettingsShortcutAction).find((action) => {
-          if (action === key) return false;
+          if (action === key || (!ENABLE_DESKTOP_COMPANION && action === ShortcutAction.OpenSettingsDesktopCompanion)) return false;
           return getShortcutConflictSignature(shortcutBindings[action], { isMac: isMacPlatform }) === normalizedSignature;
         })
       : undefined;

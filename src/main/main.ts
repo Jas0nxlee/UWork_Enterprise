@@ -179,7 +179,7 @@ import {
   EnterpriseQuotaMessageMetadataKey,
 } from '../shared/enterpriseAccount/constants';
 import { resolveEnterpriseQuotaError } from '../shared/enterpriseAccount/quotaError';
-import { ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../shared/featureFlags';
+import { ENABLE_DESKTOP_COMPANION, ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../shared/featureFlags';
 import {
   HtmlShareAccessMode,
   type HtmlShareAccessMode as HtmlShareAccessModeValue, type HtmlShareConfigurableStatus,
@@ -15596,11 +15596,6 @@ if (!gotTheLock) {
     createRealtimeAsrSession(asrDeps, options);
   registerAsrIpcHandlers(asrDeps);
 
-  const desktopLanguageClient = new CompanionLanguageClient({
-    reportAnalytics: event => getMainLogReporter().report(event),
-    fetchWithAuth, fetchAnonymous: (url, options) => net.fetch(url, options),
-    getInstallationId: getOrCreateInstallationId, getServerApiBaseUrl, getSessionKey: getAuthSessionKey,
-  });
   messageSpeechController = new MessageSpeechController({
     getMainWindow: () => mainWindow,
     beforeStart: () => desktopCompanionManager?.stopSpeech(),
@@ -17405,48 +17400,54 @@ if (!gotTheLock) {
     console.log('[Main] initApp: creating window');
     createWindow();
     profiler.measure('createWindow');
-    desktopCompanionManager = new DesktopCompanionManager({
-      enginePhase: getDshBootstrap().getEngineStatus().phase,
-      authGateBlocked: isAuthGateBlocked(),
-      reportAnalytics: event => getMainLogReporter().report(event),
-      getAnalyticsOwner: () => getStore().get<AppConfigSettings>('app_config')?.usageAnalyticsEnabled === false ? null : getAuthSessionKey() ?? '',
-      getTaskInfo: sessionId => {
-        if (!canViewCoworkSession(sessionId)) return null;
-        const task = getCoworkStore().getSession(sessionId, 1);
-        return task ? { ...task, preview: getCompanionTaskPreview(task.messages.at(-1)) } : null;
-      },
-      services: {
-        languageClient: desktopLanguageClient,
-        beforeSpeech: () => messageSpeechController?.stop(),
-        quickAnswer: new CompanionQuickAnswerService({ getSessionKey: getAuthSessionKey,
-          getProxyToken: () => getOpenClawLoopbackState().proxyToken,
-          getProxyBaseUrl: getModelAuthProxyUrl,
-          resolvePreset: (presetId, signal) => modelPresetClient.resolve(crypto.randomUUID(), presetId, false, signal),
-          reportAnalytics: event => getMainLogReporter().report(event) }),
-      },
-      store: getStore(),
-      preloadPath: PRELOAD_PATH,
-      rendererDirectory: path.join(__dirname, '../dist'),
-      devServerUrl: isDev ? DEV_SERVER_URL : undefined,
-      getMainWindow: () => mainWindow,
-      onPreferencesChanged: () => updateTrayMenu(() => isQuitting ? null : mainWindow),
-      openMain: sessionId => {
-        if (sessionId && !canViewCoworkSession(sessionId)) return;
-        if (sessionId) pendingOpenSessionFromNotificationId = sessionId;
-        focusMainWindowForReason('desktop companion');
-        flushOpenSessionFromNotification();
-      },
-      relaunch: () => {
-        console.log('[Main] Desktop companion requested a relaunch to apply a permission');
-        relaunchApp();
-        quitAppWithoutConfirmation('desktop-companion:permission');
-      },
-      openSettings: () => {
-        focusMainWindowForReason('desktop companion settings');
-        const request: OpenSettingsRequest = { tab: OpenSettingsTab.DesktopCompanion };
-        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(AppIpcChannel.OpenSettings, request);
-      },
-    });
+    if (ENABLE_DESKTOP_COMPANION) {
+      desktopCompanionManager = new DesktopCompanionManager({
+        enginePhase: getDshBootstrap().getEngineStatus().phase,
+        authGateBlocked: isAuthGateBlocked(),
+        reportAnalytics: event => getMainLogReporter().report(event),
+        getAnalyticsOwner: () => getStore().get<AppConfigSettings>('app_config')?.usageAnalyticsEnabled === false ? null : getAuthSessionKey() ?? '',
+        getTaskInfo: sessionId => {
+          if (!canViewCoworkSession(sessionId)) return null;
+          const task = getCoworkStore().getSession(sessionId, 1);
+          return task ? { ...task, preview: getCompanionTaskPreview(task.messages.at(-1)) } : null;
+        },
+        services: {
+          languageClient: new CompanionLanguageClient({
+            reportAnalytics: event => getMainLogReporter().report(event),
+            fetchWithAuth, fetchAnonymous: (url, options) => net.fetch(url, options),
+            getInstallationId: getOrCreateInstallationId, getServerApiBaseUrl, getSessionKey: getAuthSessionKey,
+          }),
+          beforeSpeech: () => messageSpeechController?.stop(),
+          quickAnswer: new CompanionQuickAnswerService({ getSessionKey: getAuthSessionKey,
+            getProxyToken: () => getOpenClawLoopbackState().proxyToken,
+            getProxyBaseUrl: getModelAuthProxyUrl,
+            resolvePreset: (presetId, signal) => modelPresetClient.resolve(crypto.randomUUID(), presetId, false, signal),
+            reportAnalytics: event => getMainLogReporter().report(event) }),
+        },
+        store: getStore(),
+        preloadPath: PRELOAD_PATH,
+        rendererDirectory: path.join(__dirname, '../dist'),
+        devServerUrl: isDev ? DEV_SERVER_URL : undefined,
+        getMainWindow: () => mainWindow,
+        onPreferencesChanged: () => updateTrayMenu(() => isQuitting ? null : mainWindow),
+        openMain: sessionId => {
+          if (sessionId && !canViewCoworkSession(sessionId)) return;
+          if (sessionId) pendingOpenSessionFromNotificationId = sessionId;
+          focusMainWindowForReason('desktop companion');
+          flushOpenSessionFromNotification();
+        },
+        relaunch: () => {
+          console.log('[Main] Desktop companion requested a relaunch to apply a permission');
+          relaunchApp();
+          quitAppWithoutConfirmation('desktop-companion:permission');
+        },
+        openSettings: () => {
+          focusMainWindowForReason('desktop companion settings');
+          const request: OpenSettingsRequest = { tab: OpenSettingsTab.DesktopCompanion };
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(AppIpcChannel.OpenSettings, request);
+        },
+      });
+    }
     console.log('[Main] initApp: window created');
 
     // Run legacy experimental DSH model cleanup (stripping obsolete `lobsterai-*`
