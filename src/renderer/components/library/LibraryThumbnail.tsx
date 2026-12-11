@@ -1,13 +1,11 @@
 import {
   ArrowPathIcon,
-  DocumentIcon,
-  GlobeAltIcon,
+  DocumentIcon
 } from '@heroicons/react/24/outline';
 import React, { useEffect, useRef, useState } from 'react';
 
 import {
-  LibraryCategory,
-  LibraryItemKind,
+  LibraryCategory
 } from '../../../shared/library/constants';
 import {
   LibraryThumbnailRequestPriority,
@@ -16,10 +14,6 @@ import {
 import type { LibraryItem } from '../../../shared/library/types';
 import { i18nService } from '../../services/i18n';
 import FileTypeIcon from '../icons/fileTypes/FileTypeIcon';
-import {
-  getLibraryDisplayFileName,
-  isLibraryWebsiteItem,
-} from './libraryItemPresentation';
 import {
   cacheLibraryThumbnail,
   createLibraryThumbnailCacheKey,
@@ -43,17 +37,14 @@ const LibraryThumbnailFallback: React.FC<{
   state?: LibraryThumbnailLoadState;
   onRetry: () => void;
 }> = ({ item, state, onRetry }) => {
-  const isWebsite = isLibraryWebsiteItem(item);
   const loading = state ? LoadingStatuses.has(state.status) : false;
   const failed = state?.status === LibraryThumbnailLoadStatus.Failed;
   const unsupported = state?.status === LibraryThumbnailLoadStatus.Unsupported;
   return (
     <div className="relative flex h-full w-full items-center justify-center bg-surface-raised text-secondary">
-      {isWebsite ? (
-        <GlobeAltIcon className="h-6 w-6 text-primary" aria-hidden="true" />
-      ) : item.category === LibraryCategory.Web ? (
+      {item.category === LibraryCategory.Web ? (
         <FileTypeIcon
-          fileName={getLibraryDisplayFileName(item)}
+          fileName={item.title}
           className="h-6 w-6"
         />
       ) : (
@@ -97,8 +88,7 @@ const LibraryThumbnailFallback: React.FC<{
 };
 
 const LibraryThumbnail: React.FC<{ item: LibraryItem }> = ({ item }) => {
-  const localItem = item.itemKind === LibraryItemKind.LocalArtifact
-    && item.availability === 'available' ? item : undefined;
+  const localItem = item.availability === 'available' ? item : undefined;
   const cacheKey = localItem
     ? createLibraryThumbnailCacheKey(
         localItem.filePath,

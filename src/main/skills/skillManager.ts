@@ -344,6 +344,7 @@ export type SkillRecord = {
   name: string;
   description: string;
   enabled: boolean;
+  marketSlug?: string;
   connectorInstalled?: boolean;
   isOfficial: boolean;
   isBuiltIn: boolean;
@@ -358,19 +359,20 @@ export type SkillRecord = {
 };
 
 export type SkillDownloadOptions = {
+  marketSlug?: string;
   skipSecurityScan?: boolean;
   expectedSha256?: string;
 };
 
-type SkillStateMap = Record<string, { enabled: boolean; connectorInstalled?: boolean }>;
+type SkillStateMap = Record<string, { enabled: boolean; connectorInstalled?: boolean; marketSlug?: string }>;
 
 function nextSkillState(id: string, enabled: boolean, previous?: SkillStateMap[string], disconnectConnector = false): SkillStateMap[string] {
   // Enabled connectors are already installed. Remember membership when paused,
   // while leaving untouched bundled skills and explicitly disconnected ones out.
   if (!enabled && !disconnectConnector && isCliConnectorId(id) && (previous?.enabled || previous?.connectorInstalled)) {
-    return { enabled, connectorInstalled: true };
+    return { ...previous, enabled, connectorInstalled: true };
   }
-  return { enabled };
+  return previous?.marketSlug ? { enabled, marketSlug: previous.marketSlug } : { enabled };
 }
 
 type EmailConnectivityCheckCode = 'imap_connection' | 'smtp_connection';
@@ -560,6 +562,7 @@ type InstallFolderNameHints = {
   extractionRoots: string[];
   /** Name taken from the source itself: zip file, URL, npm package or ClawHub slug. */
   sourceName?: string;
+  marketSlug?: string;
 };
 
 const isTempExtractionRoot = (skillDir: string, extractionRoots: readonly string[]): boolean => {
@@ -1925,6 +1928,13 @@ export class SkillManager {
     }
   }
 
+  private rememberMarketOrigin(ids: string[], marketSlug?: string): void {
+    if (!marketSlug) return;
+    const state = this.loadSkillStateMap();
+    for (const id of ids) state[id] = { ...state[id], enabled: state[id]?.enabled ?? this.isSkillEnabled(id), marketSlug };
+    this.saveSkillStateMap(state);
+  }
+
   isSkillEnabled(id: string): boolean {
     if (this.isAlwaysEnabledSkillId(id)) {
       return true;
@@ -2100,6 +2110,7 @@ export class SkillManager {
             installNameHints = {
               extractionRoots: [tempRoot],
               sourceName: path.basename(localSource, path.extname(localSource)),
+              marketSlug: options?.marketSlug,
             };
             localSource = tempRoot;
             cleanupPath = tempRoot;
@@ -2271,6 +2282,7 @@ export class SkillManager {
       console.log(`[SkillManager] Installing skill directly`);
       const installedIds = installSkillDirs(root, skillDirs, installNameHints, this.listBuiltInSkillIds());
 
+      this.rememberMarketOrigin(installedIds, installNameHints.marketSlug);
       cleanupPathSafely(cleanupPath);
       cleanupPath = null;
 
@@ -2556,6 +2568,7 @@ export class SkillManager {
     }
 
     this.startWatching();
+    this.rememberMarketOrigin(installedIds, pending.installNameHints?.marketSlug);
     this.notifySkillsChanged(createSkillChangeBatch(SkillChangeSource.ConfirmInstall));
     return { success: true, installedIds, skills: this.listSkills() };
   }
@@ -2750,6 +2763,7 @@ export class SkillManager {
         updatedAt,
         prompt,
         skillPath: skillFile,
+        ...(state[id]?.marketSlug && { marketSlug: state[id].marketSlug }),
         version,
         loadIssue,
       };

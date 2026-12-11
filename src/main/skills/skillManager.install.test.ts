@@ -142,6 +142,17 @@ describe('installing a skill whose SKILL.md sits at the archive root', () => {
     expect(installedSkillDirs()).toEqual(['skill-vetter', 'skill-vetter-1']);
   });
 
+  test.each([false, true])('tracks the catalog slug for local names and removes it on uninstall (review=%s)', async review => {
+    const zip = await writeZip('team--audit.zip', rootLevelSkillFiles());
+    if (review) scannerMocks.mergeReports.mockReturnValue(riskyReport);
+    const receipt = await manager.downloadSkill(zip, undefined, { marketSlug: 'team--audit' });
+    if (review) expect(manager.confirmPendingInstall(receipt.pendingInstallId!, 'installDisabled').success).toBe(true);
+    expect(manager.listSkills().find(skill => skill.id === 'skill-vetter')?.marketSlug).toBe('team--audit');
+    expect(manager.setSkillEnabled('skill-vetter', false).find(skill => skill.id === 'skill-vetter')).toMatchObject({ enabled: false, marketSlug: 'team--audit' });
+    await manager.deleteSkill('skill-vetter');
+    expect(manager.listSkills().some(skill => skill.marketSlug === 'team--audit')).toBe(false);
+  });
+
   test('an install confirmed after a security review uses the same name', async () => {
     scannerMocks.mergeReports.mockReturnValue(riskyReport);
 

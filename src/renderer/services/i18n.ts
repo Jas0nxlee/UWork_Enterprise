@@ -18,8 +18,8 @@ export type LanguageType = 'zh' | 'en';
 // 语言文本映射
 const translations: Record<LanguageType, Record<string, string>> = {
   zh: {
+    uworkTermsPending: '待完善',
     uworkFirstRunDescription: "选择所属组织，用企业微信扫码，即可使用企业已开通的 UCAS 模型。",
-    uworkYoudaoLogin: "使用有道账号登录",
     uworkReasoningLevels: "模型支持的推理强度",
     uworkOverview: "查看订阅和密钥概览",
     uworkAccount: "企业账户",
@@ -42,9 +42,17 @@ const translations: Record<LanguageType, Record<string, string>> = {
     uworkCost: "费用（网关单位）",
     uworkReadUsage: "查询用量",
     uworkSuccess: "成功率",
-    uworkMarket: "公司技能市场",
-    uworkLoadCatalog: "加载目录",
-    uworkSearch: "搜索公司技能",
+    internalModels: "内部模型",
+    uworkUsageTrend: "用量趋势",
+    uworkUsageByModel: "按模型统计",
+    uworkUsageDate: "日期",
+    uworkUsageModel: "模型",
+    uworkUsageEmpty: "当前周期暂无用量记录",
+    uworkUsageDaily: "每日明细",
+    uworkTotalTokens: "Token 总量",
+    uworkMarket: "内部技能市场",
+    uworkLoadCatalog: "刷新目录",
+    uworkSearch: "搜索内部技能",
     uworkInstall: "安装",
     uworkNoSkills: "目录中没有技能",
     uworkInstalled: "已安装，可在技能管理中启停或卸载。",
@@ -400,8 +408,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     remoteQuotaSlotAvailable: '连接名额已释放，正在尝试连接；连接后将恢复同步。',
     remoteConnectionInstance: '实例 {id}',
     remoteDevicesBannerTitle: '手机连接电脑，随时继续任务',
-    remoteDevicesBannerDownloadDescription: '扫码打开或下载 LobsterAI 手机 App，登录同一账号即可连接',
-    remoteDevicesBannerWebsiteDescription: '扫码访问 LobsterAI 官网了解移动端，登录同一账号即可连接',
     remoteDevicesBannerBenefits: '查看进度 · 继续对话 · 查看文件',
     remoteWaitingForConnection: '等待连接',
     remoteConnectionRemoved: '已移除',
@@ -434,8 +440,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     remoteConnectionUpgradeWarning: '该电脑需升级 UWork 后才能重新连接手机。',
     remoteResumeRequested: '正在尝试重新连接',
     remoteDeviceManagementDescription: '查看当前电脑的连接状态，重命名设备或重新连接。',
-    remoteQrOfficialSite: '扫码访问 LobsterAI 官网',
-    remoteQrAppDownload: '扫码打开或下载 LobsterAI 手机 App',
     remoteQrAppDownloadHint: '手机与电脑登录同一账号，即可连接',
     remoteQrUnavailable: '二维码暂不可用',
     remoteEntryLink: '官网链接',
@@ -506,7 +510,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     remoteLoginFailed: '未能打开登录页面，请重试。',
     remoteScreenLocked: '屏幕已锁定',
     remoteRenameDevice: '重命名设备',
-    remoteRenameHint: '用于在 LobsterAI 手机端和设备列表中识别此电脑，不会修改电脑系统名称，最多 100 个字符。',
+    remoteRenameHint: '用于在设备列表中识别此电脑，不会修改电脑系统名称，最多 100 个字符。',
     remoteNameInvalid: '请输入 1–100 个字符，不能包含换行或控制字符。',
     remoteNameSaved: '设备名称已更新',
     remoteSavedPending: '已保存，联网后同步',
@@ -969,7 +973,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     aboutContactEmail: '联系邮箱',
     aboutUserManual: '用户手册',
     aboutUserCommunity: '官方社群',
-    aboutServiceTerms: '服务条款',
     aboutExportLogs: '导出日志',
     aboutExportingLogs: '导出中...',
     aboutExportLogsFailed: '导出日志失败',
@@ -1192,7 +1195,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imageVisionHint:
       '当前模型无法直接读图，建议切换到支持识图的模型。',
     copied: '已复制',
-    copyrightHolder: '网易有道 版权所有',
     noModelsAvailable: '暂无可用模型',
     addFirstModel: '添加第一个模型',
     testConnection: '测试连接',
@@ -1435,9 +1437,9 @@ const translations: Record<LanguageType, Record<string, string>> = {
     sidebarTaskOpenFailed: '打开任务失败，请重试',
     sidebarCarouselPrevious: '上一项',
     sidebarCarouselNext: '下一项',
-    sidebarLoginPromoBadge: '新用户专享',
-    sidebarLoginPromoFreeCredits: '登录免费领300积分',
-    sidebarLoginPromoPennyOffer: '¥0.01解锁1000积分',
+    sidebarLoginPromoBadge: '企业账户',
+    sidebarLoginPromoFreeCredits: '使用组织授权的模型',
+    sidebarLoginPromoPennyOffer: '可在内部模型查看用量',
     sidebarLoginNow: '立即登录',
     dailyCheckInRewardPerDay: '每日可领 {credits} 积分',
     dailyCheckInProgress: '本期已领 {claimed}/{total} · 累计 {credits} 积分',
@@ -1497,12 +1499,11 @@ const translations: Record<LanguageType, Record<string, string>> = {
     authLoginRequired: '请先登录后再开始对话。',
     authLoginRequiredBtn: '登录',
     chatLoginExperienceTitlePrefix: '欢迎使用',
-    loginIntroductionPromo: '新用户登录即送百万Token',
+    loginIntroductionPromo: '登录企业微信以使用组织授权的 UCAS 模型',
     loginIntroductionSkip: '跳过登录',
     firstRunLoginDescription: '登录，让第一件事更容易开始。',
     firstRunLoginStart: '登录并开始',
     firstRunAccountModels: '使用账号模型与积分',
-    firstRunCloudResources: '管理账号的云端资源',
     firstRunBrowserHandoffHint: '将在浏览器中登录，完成后自动进入客户端。',
     firstRunConnectingAccount: '正在连接你的账号',
     firstRunWaitingHint: '登录成功后，这里会自动进入首页。',
@@ -1584,12 +1585,12 @@ const translations: Record<LanguageType, Record<string, string>> = {
     loginShowcaseScheduleCategory: '定时任务',
     loginShowcaseScheduleDescription: '定时汇总数据、生成简报，让日常工作有序进行。',
     loginShowcaseScheduleResult: '每日工作简报.md',
-    chatLoginExperiencePromoLine1: '新朋友限时送百万Token，',
-    chatLoginExperiencePromoLine2: '登录后，获取积分可使用套餐模型。',
+    chatLoginExperiencePromoLine1: '使用企业微信登录，',
+    chatLoginExperiencePromoLine2: '即可使用企业授权的模型。',
     chatLoginExperienceStart: '开始体验',
     chatLoginExperienceStarting: '正在打开...',
     authQuotaExhausted:
-      '今日免费额度已用完。您可以登录有道账户中心 购买套餐或积分包继续使用，或在设置中配置自己的 API Key。',
+      '今日可用额度已用完。请检查可用额度或切换模型。',
     authTopUpLink: '充值',
     authSettingsLink: '设置',
     authLoginToChat: '登录后即可开始聊天',
@@ -2053,7 +2054,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
       '普通用户累计最多创建 {limit} 个{resource}。关闭或过期不会释放名额。',
     publishingQuotaUsage: '当前用量',
     publishingQuotaUsageValue: '{used} / {limit}',
-    publishingQuotaManage: '去处理',
     nodeDeploymentLoginRequiredTitle: '登录后即可部署网站',
     nodeDeploymentLoginRequiredMessage: '请先登录。登录用户可按当前账号额度部署网站。',
     nodeDeploymentSubscriptionRequiredTitle: '开通订阅后即可部署网站',
@@ -3890,13 +3890,13 @@ const translations: Record<LanguageType, Record<string, string>> = {
     // Cowork 错误消息
     coworkErrorAuthInvalid: 'API 密钥无效或已过期，请在设置中检查并更新您的 API 密钥。',
     coworkErrorEnterpriseMembershipRevoked: '你已被移出当前团队，已退出登录。请重新登录并选择可用身份。',
-    coworkErrorLobsterAILoginExpired: '登录状态已过期，请重新登录后继续使用有道套餐模型。',
+    coworkErrorLobsterAILoginExpired: '模型服务的登录状态已过期，请检查账户设置。',
     coworkErrorOAuthInvalid: 'OAuth 授权已失效或权限不足，请重新授权后重试。',
     coworkErrorModelAccessDenied: '当前账号无权访问该模型，请切换模型或检查服务商账号权限。',
     coworkErrorQuotaExhausted:
-      '积分额度已用完，请升级套餐后继续使用。[立即升级/充值](https://lobsterai.youdao.com/portal#/pricing)',
+      '模型服务额度已用完。请检查可用额度或切换模型。',
     coworkErrorFreeQuotaExhausted:
-      '积分额度已用完，请升级套餐后继续使用。[立即升级/充值](https://lobsterai.youdao.com/portal#/pricing)',
+      '模型服务额度已用完。请检查可用额度或切换模型。',
     coworkErrorInsufficientBalance: 'API 余额不足，请充值后重试。',
     coworkErrorModelServiceUnavailable: '该模型服务暂不可用，请切换模型或稍后重试。',
     coworkErrorProviderCooldown: '模型凭据暂时处于冷却期，请稍后重试或切换其他服务商。',
@@ -3958,7 +3958,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     coworkErrorUnknown: '任务执行出错，请重试。如果问题持续出现，请检查模型配置。',
     coworkErrorTechnicalDetails: '技术详情',
     coworkErrorModelLabel: '模型',
-    coworkErrorModelSourceLobsterAIPlan: '有道套餐',
+    coworkErrorModelSourceLobsterAIPlan: '订阅模型',
     coworkErrorModelSourceCustomModel: '自定义模型',
 
     // Media Generation
@@ -3998,6 +3998,9 @@ const translations: Record<LanguageType, Record<string, string>> = {
     skills: '技能',
     skillsAndConnectors: '套件·技能·连接器',
     sidebarMorePlugins: '更多插件',
+    expertLocalPresets: '本地预置',
+    expertOnline: '联网获取',
+    expertComingSoon: '待开发',
     expertPlaza: '专家广场',
     expertSearch: '搜索专家、场景或标签',
     expertSearchPlaceholder: '搜索专家',
@@ -4279,11 +4282,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     // 资料库
     librarySidebarTitle: '我的文件',
     libraryTitle: '资料库',
-    librarySource_all: '全部资料',
     librarySource_local: '本地产物',
-    librarySource_cloud: '云端',
-    librarySource_shared: '分享文件',
-    librarySource_site: '部署网站',
     libraryCategory_all: '全部',
     libraryCategory_web: '网页',
     libraryCategory_slides: '幻灯片',
@@ -4298,8 +4297,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     libraryFilterTypeLabel: '类型',
     libraryFilterStatusLabel: '状态',
     libraryLocalArtifact: '本地产物',
-    librarySharedFile: '分享文件',
-    libraryDeployedSite: '部署网站',
     libraryAvailability_available: '本机可用',
     libraryAvailability_missing: '文件已缺失',
     libraryAvailability_permission_denied: '无权访问',
@@ -4330,7 +4327,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     libraryTime_yesterday: '昨天',
     libraryTime_earlier: '更早',
     libraryUnlinkedSession: '未关联任务',
-    libraryCloudGroup: '云端资料',
     libraryViewSession: '查看任务',
     libraryRelatedSessions: '相关任务',
     libraryRelatedSessionsUnavailable: '暂时无法加载相关任务',
@@ -4345,110 +4341,28 @@ const translations: Record<LanguageType, Record<string, string>> = {
     libraryUnknownSize: '未知',
     libraryPreview: '预览',
     libraryPreviewUnavailable: '当前文件无法预览，可以尝试使用系统应用打开。',
-    libraryCloudPreviewDescription: '此资料保存在云端，请通过链接查看最新内容。',
     libraryOpenWithApp: '用系统应用打开',
     libraryOpenFile: '打开文件',
     libraryOpenLink: '打开链接',
     libraryRevealFile: '在文件夹中显示',
-    libraryCopyLink: '复制链接',
-    libraryManageSite: '管理网站',
     libraryCreateByChat: '通过任务创建',
     libraryAddFiles: '添加本地文件',
     librarySelectFiles: '选择要加入资料库的文件',
     libraryPreviewableFiles: '支持预览的文件',
-    libraryCloudUnavailable: '云端资料暂时不可用，本地产物不受影响。',
-    libraryLoginForCloud: '登录后可管理当前账号的云端资源。',
     libraryEmptyTitle: '没有符合条件的本地产物',
     libraryEmptyDescription: '尝试更换关键词或调整筛选条件。',
     libraryLocalEmptyTitle: '还没有本地产物',
     libraryLocalEmptyDescription: '任务中生成的可预览文件会自动出现在这里。',
     libraryClearSearch: '清空搜索',
     libraryLoadMore: '加载更多',
-    librarySharedStatus_all: '全部',
-    librarySharedStatus_live: '已打开',
-    librarySharedStatus_disabled: '已关闭',
-    librarySearchSharedPlaceholder: '搜索分享文件',
-    librarySearchCloudPlaceholder: '搜索云端资源',
-    libraryCloudAvailabilityFilter: '状态筛选',
-    libraryCloudAvailability_all: '全部',
-    libraryCloudAvailability_available: '可访问',
-    libraryCloudAvailability_unavailable: '不可访问',
-    libraryAccessExpiryHours: '有效期：剩余 {hours} 小时',
-    libraryAccessExpiryHoursMinutes: '有效期：剩余 {hours} 小时 {minutes} 分钟',
-    libraryAccessExpiryMinutes: '有效期：剩余 {minutes} 分钟',
-    libraryAccessExpiryLessThanMinute: '有效期：不足 1 分钟',
-    libraryAccessExpiryExpired: '有效期：已过期',
-    libraryCloudEmptyTitle: '没有符合条件的云端资源',
-    libraryCloudEmptyDescription: '调整类型、状态或搜索条件后重试。',
-    libraryCloudColumnResource: '云端资源',
-    libraryShareSettings: '分享设置',
-    libraryBackToSharedFiles: '返回',
+    sitesResourceAccessible: '可访问',
+    sitesResourceUnavailable: '不可访问',
     libraryShareAccessSetting: '访问设置',
-    libraryShareAccessSettingHint: '设置访问者是否需要分享码。',
-    libraryShareAccessSettingDescription: '统一管理访问地址、访问权限和资源状态。',
     libraryShareAccessAddress: '访问地址',
-    libraryShareStatusSetting: '分享状态',
-    libraryShareStatusSettingHint: '关闭后，其他人将无法通过链接访问。',
-    libraryShareResumeLocked: '该分享由系统策略关闭，当前无法重新打开。',
-    libraryShareOverview: '概览',
     libraryShareBasicInfo: '基本信息',
-    libraryShareBasicInfoHint: '文件信息仅用于识别当前云端资源。',
-    libraryShareDeleteDescription:
-      '永久删除云端分享文件和访问数据，删除后无法恢复。本地原文件与相关任务不受影响。',
-    libraryShareDeleteRequiresStopped: '请先停止访问并保存设置，然后再删除。',
-    libraryShareDeleteAction: '删除分享文件',
-    libraryShareDeleteConfirmTitle: '永久删除“{name}”？',
-    libraryShareDeleteConfirmDescription:
-      '云端文件、原分享链接和访问分析将无法恢复。本地原文件及相关任务不会被删除。',
-    libraryShareDeleteQuotaNotice: '本次删除不会释放免费分享额度，历史分享数量仍会保留。',
-    libraryShareDeleteConfirmInputLabel: '请输入文件名“{name}”确认删除',
-    libraryShareDeletePermanently: '永久删除',
-    libraryShareDeleting: '正在删除…',
-    libraryShareDeleteFailed: '分享文件删除失败，请稍后重试。',
-    libraryShareDeleteConflict: '分享状态已变化，请刷新后重试。',
-    libraryShareDeleteUnsupported: '当前服务端暂不支持删除分享文件，请升级服务后重试。',
-    libraryShareAnalytics: '数据分析',
-    librarySharePerformance: '分享表现',
-    libraryShareAnalyticsDateRange: '分析日期范围',
-    libraryShareAnalyticsPast7Days: '过去 7 天',
-    libraryShareAnalyticsPast30Days: '过去 30 天',
-    libraryShareAnalyticsUniqueVisitors: '独立访客',
-    libraryShareAnalyticsAccesses: '访问次数',
-    libraryShareAnalyticsTrend: '访问趋势',
-    libraryShareAnalyticsDaily: '按日统计',
-    libraryShareAnalyticsVisitorHint: '独立访客按匿名 IP 标识估算，不代表已登录用户数。',
-    libraryShareAnalyticsLoadFailed: '暂时无法加载分享数据，请稍后重试。',
     libraryResourceName: '资源名称',
     libraryResourceType: '资源类型',
-    librarySharePermissionHint: '选择新的访问权限后，需要保存才会生效。',
-    librarySharePermissionStoppedHint: '暂停外部访问，链接和内容继续保留。',
-    librarySharePendingChanges: '有尚未保存的修改',
-    libraryShareNoPendingChanges: '当前设置已保存',
-    libraryShareCancelChanges: '取消修改',
     libraryShareSaveChanges: '保存更改',
-    libraryShareCopyUnavailableWhileStopped: '恢复访问并保存设置后，才可打开或复制分享信息。',
-    libraryShareConfirmPublicTitle: '确认改为公开访问？',
-    libraryShareConfirmPublicMessage: '改为公开访问后，知道链接的人无需分享码即可查看此文件。',
-    libraryShareConfirmPublicAction: '改为公开访问',
-    libraryShareConfirmCodeTitle: '确认改为分享码访问？',
-    libraryShareConfirmCodeMessage: '保存后，访问者需要输入分享码才能查看此文件。',
-    libraryShareConfirmCodeAction: '改为分享码访问',
-    libraryShareConfirmStopTitle: '确认停止访问？',
-    libraryShareConfirmStopMessage: '停止后其他人将无法访问，文件和原链接仍会保留，之后可以恢复。',
-    libraryShareConfirmStopAction: '停止访问',
-    libraryShareConfirmResumeTitle: '确认恢复访问？',
-    libraryShareConfirmResumeMessage: '恢复后，原链接将按照当前选择的访问方式重新可用。',
-    libraryShareConfirmResumeAction: '恢复访问',
-    libraryShareDiscardTitle: '放弃未保存的修改？',
-    libraryShareDiscardMessage: '离开后，本次尚未保存的访问权限修改将丢失。',
-    libraryShareDiscardAction: '放弃修改',
-    libraryShareCreatedAt: '分享时间',
-    librarySharedEmptyTitle: '没有符合条件的分享文件',
-    librarySharedEmptyDescription: '调整状态、类型或搜索条件后重试。',
-    librarySharedColumnFile: '文件',
-    librarySharedColumnStatus: '状态',
-    librarySharedColumnAccess: '访问权限',
-    librarySharedColumnActions: '操作',
     more: '更多',
 
     sitesTitle: '网站',
@@ -6165,12 +6079,9 @@ const translations: Record<LanguageType, Record<string, string>> = {
 
     // 首次启动欢迎页（协议 + 登录合并）
     welcomeTitle: '登录到 UWork',
-    welcomePromo: '登录即送百万Token',
+    welcomePromo: '使用企业微信登录',
     welcomeLogin: '登录',
     welcomeCustomModel: '自定义模型',
-    welcomeAgreementNotice: '继续即表示您已阅读并同意{link}',
-    welcomeAgreementLinkText: '《网易有道LobsterAI服务协议》',
-    welcomeCopyright: '© {year} 网易有道',
     welcomeLoginWaiting: '请在浏览器中完成登录',
     welcomeLoginFailed: '登录发起失败，请重试',
     githubCopilotAuth: 'GitHub 账号认证',
@@ -6316,8 +6227,8 @@ const translations: Record<LanguageType, Record<string, string>> = {
     workspaceDiffIncomplete: '部分文件超出读取限额，行数统计不完整。',
   },
   en: {
+    uworkTermsPending: 'Pending',
     uworkFirstRunDescription: "Choose your organization and scan with WeCom to use your authorized UCAS models.",
-    uworkYoudaoLogin: "Sign in with a Youdao account",
     uworkReasoningLevels: "Supported reasoning levels",
     uworkOverview: "View subscriptions and masked keys",
     uworkAccount: "Enterprise account",
@@ -6340,7 +6251,15 @@ const translations: Record<LanguageType, Record<string, string>> = {
     uworkCost: "Cost (gateway units)",
     uworkReadUsage: "Load usage",
     uworkSuccess: "Success rate",
-    uworkMarket: "Company skills",
+    internalModels: "Internal models",
+    uworkUsageTrend: "Usage trend",
+    uworkUsageByModel: "Usage by model",
+    uworkUsageDate: "Date",
+    uworkUsageModel: "Model",
+    uworkUsageEmpty: "No usage recorded in this period",
+    uworkUsageDaily: "Daily breakdown",
+    uworkTotalTokens: "Total tokens",
+    uworkMarket: "Internal skill market",
     uworkLoadCatalog: "Load catalog",
     uworkSearch: "Search company skills",
     uworkInstall: "Install",
@@ -6698,8 +6617,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     remoteQuotaSlotAvailable: 'A connection slot is available. Trying to connect and resume syncing.',
     remoteConnectionInstance: 'Instance {id}',
     remoteDevicesBannerTitle: 'Connect your phone and continue your tasks',
-    remoteDevicesBannerDownloadDescription: 'Scan to open or download the LobsterAI app, then sign in to the same account.',
-    remoteDevicesBannerWebsiteDescription: 'Scan to visit the LobsterAI website, then sign in to the same account.',
     remoteDevicesBannerBenefits: 'Follow progress · Continue conversations · View files',
     remoteWaitingForConnection: 'Waiting to connect',
     remoteConnectionRemoved: 'Removed',
@@ -6732,8 +6649,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     remoteConnectionUpgradeWarning: 'That computer must upgrade UWork before it can reconnect to your phone.',
     remoteResumeRequested: 'Connection access restored. Trying to connect.',
     remoteDeviceManagementDescription: 'View this computer’s connection status, rename it, or reconnect.',
-    remoteQrOfficialSite: 'Scan to visit the LobsterAI website',
-    remoteQrAppDownload: 'Scan to open or download the LobsterAI mobile app',
     remoteQrAppDownloadHint: 'Sign in to the same account on your phone and computer to connect',
     remoteQrUnavailable: 'QR code is temporarily unavailable',
     remoteEntryLink: 'Website link',
@@ -6804,7 +6719,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     remoteLoginFailed: 'Could not open the sign-in page. Please retry.',
     remoteScreenLocked: 'Screen locked',
     remoteRenameDevice: 'Rename device',
-    remoteRenameHint: 'Used to identify this computer on your phone and in the LobsterAI device list. Does not change your computer’s system name. Up to 100 characters.',
+    remoteRenameHint: 'Used to identify this computer in your device list. Does not change your computer’s system name. Up to 100 characters.',
     remoteNameInvalid: 'Enter 1–100 characters without line breaks or control characters.',
     remoteNameSaved: 'Device name updated',
     remoteSavedPending: 'Saved. Will sync when connected.',
@@ -7267,7 +7182,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     aboutContactEmail: 'Contact Email',
     aboutUserManual: 'User Manual',
     aboutUserCommunity: 'Official Community',
-    aboutServiceTerms: 'Terms of Service',
     aboutExportLogs: 'Export Logs',
     aboutExportingLogs: 'Exporting...',
     aboutExportLogsFailed: 'Failed to export logs',
@@ -7496,7 +7410,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imageVisionHint:
       'This model can’t read images directly. Try switching to a vision model.',
     copied: 'Copied',
-    copyrightHolder: 'NetEase Youdao. All rights reserved.',
     noModelsAvailable: 'No models available',
     addFirstModel: 'Add First Model',
     testConnection: 'Test Connection',
@@ -7770,9 +7683,9 @@ const translations: Record<LanguageType, Record<string, string>> = {
     sidebarTaskOpenFailed: 'Failed to open the task. Please try again.',
     sidebarCarouselPrevious: 'Previous item',
     sidebarCarouselNext: 'Next item',
-    sidebarLoginPromoBadge: 'New users',
-    sidebarLoginPromoFreeCredits: 'Log in for 300 credits',
-    sidebarLoginPromoPennyOffer: '¥0.01 for 1,000 credits',
+    sidebarLoginPromoBadge: 'Enterprise account',
+    sidebarLoginPromoFreeCredits: 'Use your organization’s authorized models',
+    sidebarLoginPromoPennyOffer: 'View usage in Internal Models',
     sidebarLoginNow: 'Log in now',
     dailyCheckInRewardPerDay: 'Claim {credits} credits daily',
     dailyCheckInProgress: '{claimed}/{total} claimed · {credits} credits in total',
@@ -7832,12 +7745,11 @@ const translations: Record<LanguageType, Record<string, string>> = {
     authLoginRequired: 'Please log in to start a conversation.',
     authLoginRequiredBtn: 'Log In',
     chatLoginExperienceTitlePrefix: 'Welcome to',
-    loginIntroductionPromo: 'Sign in and get 1M free tokens',
+    loginIntroductionPromo: 'Sign in with WeCom to access your organization’s UCAS models',
     loginIntroductionSkip: 'Skip sign-in',
     firstRunLoginDescription: 'Sign in to get your first task started.',
     firstRunLoginStart: 'Sign in and get started',
     firstRunAccountModels: 'Use your account models and credits',
-    firstRunCloudResources: 'Manage your cloud resources',
     firstRunBrowserHandoffHint: 'Sign in in your browser. This app will continue automatically.',
     firstRunConnectingAccount: 'Connecting your account',
     firstRunWaitingHint: 'Once signed in, you will go straight to the app home.',
@@ -7919,12 +7831,12 @@ const translations: Record<LanguageType, Record<string, string>> = {
     loginShowcaseScheduleCategory: 'Scheduled tasks',
     loginShowcaseScheduleDescription: 'Gather data and prepare briefings on a recurring schedule.',
     loginShowcaseScheduleResult: 'Daily-briefing.md',
-    chatLoginExperiencePromoLine1: 'New users get 1M tokens for a limited time.',
-    chatLoginExperiencePromoLine2: 'Sign in to earn credits and use plan models.',
+    chatLoginExperiencePromoLine1: 'Sign in with WeCom.',
+    chatLoginExperiencePromoLine2: 'Use models authorized by your organization.',
     chatLoginExperienceStart: 'Start',
     chatLoginExperienceStarting: 'Opening...',
     authQuotaExhausted:
-      'Daily free quota exhausted. Visit the Youdao account portal to purchase a plan or credits, or configure your own API Key in Settings.',
+      'Your daily allowance is exhausted. Check your available quota or switch models.',
     authTopUpLink: 'Top Up',
     authSettingsLink: 'Settings',
     authLoginToChat: 'Log in to start chatting',
@@ -8410,7 +8322,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
       'Free accounts can create up to {limit} {resource}s in total. Closing or expiration does not release a slot.',
     publishingQuotaUsage: 'Current usage',
     publishingQuotaUsageValue: '{used} / {limit}',
-    publishingQuotaManage: 'Manage items',
     nodeDeploymentLoginRequiredTitle: 'Log in to deploy a website',
     nodeDeploymentLoginRequiredMessage:
       'Log in first. Signed-in users can deploy websites within their account quota.',
@@ -10327,15 +10238,15 @@ const translations: Record<LanguageType, Record<string, string>> = {
     coworkErrorEnterpriseMembershipRevoked:
       'You have been removed from the current team and signed out. Sign in again to choose an available identity.',
     coworkErrorLobsterAILoginExpired:
-      'Your login session has expired. Sign in again to continue using Youdao plan models.',
+      'Your model service session has expired. Check your account settings.',
     coworkErrorOAuthInvalid:
       'OAuth authorization is invalid or missing required access. Re-authenticate and try again.',
     coworkErrorModelAccessDenied:
       'This account is not allowed to access the selected model. Switch models or check provider account permissions.',
     coworkErrorQuotaExhausted:
-      'Your credits have been used up. Upgrade your plan to continue.\n\n[Upgrade or recharge](https://lobsterai.youdao.com/portal#/pricing)',
+      'Your model allowance is exhausted. Check your available quota or switch models.',
     coworkErrorFreeQuotaExhausted:
-      'Your credits have been used up. Upgrade your plan to continue.\n\n[Upgrade or recharge](https://lobsterai.youdao.com/portal#/pricing)',
+      'Your model allowance is exhausted. Check your available quota or switch models.',
     coworkErrorInsufficientBalance: 'Insufficient API balance. Please top up and try again.',
     coworkErrorModelServiceUnavailable: 'This model service is temporarily unavailable. Switch models or try again later.',
     coworkErrorProviderCooldown: 'The model credentials are temporarily in cooldown. Try again later or switch providers.',
@@ -10409,7 +10320,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
       'Task failed due to an unexpected error. Please retry. If the issue persists, check your model configuration.',
     coworkErrorTechnicalDetails: 'Technical details',
     coworkErrorModelLabel: 'Model',
-    coworkErrorModelSourceLobsterAIPlan: 'Youdao plan',
+    coworkErrorModelSourceLobsterAIPlan: 'Subscription model',
     coworkErrorModelSourceCustomModel: 'Custom model',
 
     // Media Generation
@@ -10450,6 +10361,9 @@ const translations: Record<LanguageType, Record<string, string>> = {
     skills: 'Skills',
     skillsAndConnectors: 'Kits · Skills · Connectors',
     sidebarMorePlugins: 'More plugins',
+    expertLocalPresets: 'Local presets',
+    expertOnline: 'Online',
+    expertComingSoon: 'Coming soon',
     expertPlaza: 'Expert Plaza',
     expertSearch: 'Search experts, tasks or tags',
     expertSearchPlaceholder: 'Search experts',
@@ -10733,11 +10647,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     // Library
     librarySidebarTitle: 'Library',
     libraryTitle: 'Library',
-    librarySource_all: 'All',
     librarySource_local: 'Local',
-    librarySource_cloud: 'Cloud',
-    librarySource_shared: 'Shared',
-    librarySource_site: 'Sites',
     libraryCategory_all: 'All',
     libraryCategory_web: 'Web',
     libraryCategory_slides: 'Slides',
@@ -10752,8 +10662,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     libraryFilterTypeLabel: 'Type',
     libraryFilterStatusLabel: 'Status',
     libraryLocalArtifact: 'Local artifact',
-    librarySharedFile: 'Shared file',
-    libraryDeployedSite: 'Deployed site',
     libraryAvailability_available: 'Available locally',
     libraryAvailability_missing: 'File missing',
     libraryAvailability_permission_denied: 'Permission denied',
@@ -10784,7 +10692,6 @@ const translations: Record<LanguageType, Record<string, string>> = {
     libraryTime_yesterday: 'Yesterday',
     libraryTime_earlier: 'Earlier',
     libraryUnlinkedSession: 'No related session',
-    libraryCloudGroup: 'Cloud items',
     libraryViewSession: 'View session',
     libraryRelatedSessions: 'Related sessions',
     libraryRelatedSessionsUnavailable: 'Related sessions are temporarily unavailable',
@@ -10799,121 +10706,28 @@ const translations: Record<LanguageType, Record<string, string>> = {
     libraryUnknownSize: 'Unknown',
     libraryPreview: 'Preview',
     libraryPreviewUnavailable: 'This file cannot be previewed right now. Try opening it with a system app.',
-    libraryCloudPreviewDescription: 'This item is stored in the cloud. Open its link to view the latest content.',
     libraryOpenWithApp: 'Open with app',
     libraryOpenFile: 'Open file',
     libraryOpenLink: 'Open link',
     libraryRevealFile: 'Show in folder',
-    libraryCopyLink: 'Copy link',
-    libraryManageSite: 'Manage site',
     libraryCreateByChat: 'Create in a session',
     libraryAddFiles: 'Add local files',
     librarySelectFiles: 'Choose files to add to Library',
     libraryPreviewableFiles: 'Previewable files',
-    libraryCloudUnavailable: 'Cloud items are temporarily unavailable. Local artifacts are unaffected.',
-    libraryLoginForCloud: 'Sign in to manage cloud resources for this account.',
     libraryEmptyTitle: 'No matching local artifacts',
     libraryEmptyDescription: 'Try another keyword or adjust the filters.',
     libraryLocalEmptyTitle: 'No local artifacts yet',
     libraryLocalEmptyDescription: 'Previewable files created in tasks will appear here automatically.',
     libraryClearSearch: 'Clear search',
     libraryLoadMore: 'Load more',
-    librarySharedStatus_all: 'All',
-    librarySharedStatus_live: 'Open',
-    librarySharedStatus_disabled: 'Closed',
-    librarySearchSharedPlaceholder: 'Search shared files',
-    librarySearchCloudPlaceholder: 'Search cloud resources',
-    libraryCloudAvailabilityFilter: 'Status filter',
-    libraryCloudAvailability_all: 'All',
-    libraryCloudAvailability_available: 'Accessible',
-    libraryCloudAvailability_unavailable: 'Unavailable',
-    libraryAccessExpiryHours: 'Expires in {hours}h',
-    libraryAccessExpiryHoursMinutes: 'Expires in {hours}h {minutes}m',
-    libraryAccessExpiryMinutes: 'Expires in {minutes}m',
-    libraryAccessExpiryLessThanMinute: 'Expires in less than 1m',
-    libraryAccessExpiryExpired: 'Expired',
-    libraryCloudEmptyTitle: 'No matching cloud resources',
-    libraryCloudEmptyDescription: 'Try changing the type, status, or search.',
-    libraryCloudColumnResource: 'Cloud resource',
-    libraryShareSettings: 'Share settings',
-    libraryBackToSharedFiles: 'Back',
+    sitesResourceAccessible: 'Accessible',
+    sitesResourceUnavailable: 'Unavailable',
     libraryShareAccessSetting: 'Access setting',
-    libraryShareAccessSettingHint: 'Choose whether visitors need a share code.',
-    libraryShareAccessSettingDescription:
-      'Manage the access address, access permissions, and resource status together.',
     libraryShareAccessAddress: 'Access address',
-    libraryShareStatusSetting: 'Share status',
-    libraryShareStatusSettingHint: 'When closed, other people cannot access the link.',
-    libraryShareResumeLocked: 'This share was closed by policy and cannot be reopened here.',
-    libraryShareOverview: 'Overview',
     libraryShareBasicInfo: 'Basic information',
-    libraryShareBasicInfoHint: 'File information is shown only to identify this cloud resource.',
-    libraryShareDeleteDescription:
-      'Permanently delete the cloud file and its analytics. This cannot be undone. The local file and related tasks are unaffected.',
-    libraryShareDeleteRequiresStopped:
-      'Stop access and save the setting before deleting the shared file.',
-    libraryShareDeleteAction: 'Delete shared file',
-    libraryShareDeleteConfirmTitle: 'Permanently delete “{name}”?',
-    libraryShareDeleteConfirmDescription:
-      'The cloud file, original share link, and analytics cannot be recovered. The local file and related tasks will not be deleted.',
-    libraryShareDeleteQuotaNotice:
-      'Deleting this file does not free up the free sharing quota. Its historical share count is retained.',
-    libraryShareDeleteConfirmInputLabel: 'Enter the file name “{name}” to confirm',
-    libraryShareDeletePermanently: 'Delete permanently',
-    libraryShareDeleting: 'Deleting…',
-    libraryShareDeleteFailed: 'The shared file could not be deleted. Try again later.',
-    libraryShareDeleteConflict: 'The share status changed. Refresh and try again.',
-    libraryShareDeleteUnsupported:
-      'The current server does not support shared-file deletion yet. Upgrade it and try again.',
-    libraryShareAnalytics: 'Analytics',
-    librarySharePerformance: 'Share performance',
-    libraryShareAnalyticsDateRange: 'Analytics date range',
-    libraryShareAnalyticsPast7Days: 'Past 7 days',
-    libraryShareAnalyticsPast30Days: 'Past 30 days',
-    libraryShareAnalyticsUniqueVisitors: 'Unique visitors',
-    libraryShareAnalyticsAccesses: 'Visits',
-    libraryShareAnalyticsTrend: 'Visit trend',
-    libraryShareAnalyticsDaily: 'Daily',
-    libraryShareAnalyticsVisitorHint:
-      'Unique visitors are estimated from anonymized IP identifiers, not signed-in users.',
-    libraryShareAnalyticsLoadFailed: 'Share analytics are temporarily unavailable. Try again later.',
     libraryResourceName: 'Resource name',
     libraryResourceType: 'Resource type',
-    librarySharePermissionHint: 'Choose an access permission, then save to apply it.',
-    librarySharePermissionStoppedHint: 'Pause external access while keeping the link and content.',
-    librarySharePendingChanges: 'You have unsaved changes',
-    libraryShareNoPendingChanges: 'Current settings are saved',
-    libraryShareCancelChanges: 'Cancel changes',
     libraryShareSaveChanges: 'Save changes',
-    libraryShareCopyUnavailableWhileStopped:
-      'Restore access and save the setting before opening or copying share information.',
-    libraryShareConfirmPublicTitle: 'Make this share public?',
-    libraryShareConfirmPublicMessage:
-      'Anyone with the link will be able to view this file without a share code.',
-    libraryShareConfirmPublicAction: 'Make public',
-    libraryShareConfirmCodeTitle: 'Require a share code?',
-    libraryShareConfirmCodeMessage:
-      'Viewers will need to enter the share code before they can view this file.',
-    libraryShareConfirmCodeAction: 'Require share code',
-    libraryShareConfirmStopTitle: 'Stop access?',
-    libraryShareConfirmStopMessage:
-      'Other people will no longer be able to access it. The file and existing link will be kept and can be restored later.',
-    libraryShareConfirmStopAction: 'Stop access',
-    libraryShareConfirmResumeTitle: 'Restore access?',
-    libraryShareConfirmResumeMessage:
-      'The existing link will become accessible again with the selected access permission.',
-    libraryShareConfirmResumeAction: 'Restore access',
-    libraryShareDiscardTitle: 'Discard unsaved changes?',
-    libraryShareDiscardMessage:
-      'Your unsaved access-permission changes will be lost when you leave this page.',
-    libraryShareDiscardAction: 'Discard changes',
-    libraryShareCreatedAt: 'Shared at',
-    librarySharedEmptyTitle: 'No matching shared files',
-    librarySharedEmptyDescription: 'Try changing the status, file type, or search.',
-    librarySharedColumnFile: 'File',
-    librarySharedColumnStatus: 'Status',
-    librarySharedColumnAccess: 'Access',
-    librarySharedColumnActions: 'Actions',
     more: 'More',
 
     sitesTitle: 'Sites',
@@ -12704,12 +12518,9 @@ const translations: Record<LanguageType, Record<string, string>> = {
 
     // First-launch welcome screen (terms + login merged)
     welcomeTitle: 'Log in to UWork',
-    welcomePromo: 'Log in for 1M free tokens',
+    welcomePromo: 'Sign in with WeCom',
     welcomeLogin: 'Log in',
     welcomeCustomModel: 'Custom Model',
-    welcomeAgreementNotice: 'By continuing, you agree to the {link}',
-    welcomeAgreementLinkText: 'NetEase Youdao LobsterAI Terms of Service',
-    welcomeCopyright: '© {year} NetEase Youdao',
     welcomeLoginWaiting: 'Complete the sign-in in your browser',
     welcomeLoginFailed: 'Could not start sign-in. Please try again.',
     githubCopilotAuth: 'GitHub Account Authentication',
@@ -12868,7 +12679,7 @@ const readLanguageHint = (): LanguageType => {
     if (hint === 'zh' || hint === 'en') {
       return hint;
     }
-    return navigator.language === 'zh-CN' ? 'zh' : 'en';
+    return 'zh';
   } catch {
     return 'zh';
   }
@@ -12886,92 +12697,21 @@ class I18nService {
   // 初始化语言设置
   async initialize(): Promise<void> {
     const initializeGeneration = ++this.initializeGeneration;
-    let nextLanguage: LanguageType = 'en';
-    let configUpdate: { language?: LanguageType; language_initialized?: boolean } | undefined;
-
-    try {
-      const config = configService.getConfig();
-
-      // 检查是否已经初始化过语言设置
-      const languageInitialized = config.language_initialized;
-
-      if (languageInitialized !== true) {
-        // 可能是首次启动或旧版本用户升级
-        // 为了保护旧用户的语言设置,检查是否有非默认的语言配置
-        const hasCustomLanguage = config.language && config.language !== 'zh';
-
-        if (hasCustomLanguage) {
-          // 旧用户已手动设置过语言(非默认值),保留他们的设置
-          console.log(`[i18n] Legacy user detected with custom language: ${config.language}`);
-          nextLanguage = config.language;
-          configUpdate = {
-            language_initialized: true,
-          };
-        } else {
-          // 新用户或使用默认中文的旧用户:检测系统语言
-          try {
-            const systemLocale = await window.electron.appInfo.getSystemLocale();
-            const defaultLanguage = this.inferLanguageFromLocale(systemLocale);
-
-            console.log(
-              `[i18n] First run detected. System locale: ${systemLocale}, default language: ${defaultLanguage}`,
-            );
-
-            nextLanguage = defaultLanguage;
-
-            // 保存语言配置和初始化标记
-            configUpdate = {
-              language: defaultLanguage,
-              language_initialized: true,
-            };
-          } catch (error) {
-            console.error('[i18n] Failed to get system locale:', error);
-            // 如果获取系统语言失败,默认使用英文
-            nextLanguage = 'en';
-            configUpdate = {
-              language: 'en',
-              language_initialized: true,
-            };
-          }
-        }
-      } else {
-        // 非首次启动:使用已保存的语言配置
-        if (config.language && (config.language === 'zh' || config.language === 'en')) {
-          nextLanguage = config.language;
-        } else {
-          // 如果配置无效,fallback 到英文
-          nextLanguage = 'en';
-          configUpdate = {
-            language: 'en',
-          };
-        }
-      }
-    } catch (error) {
-      console.error('[i18n] Failed to initialize language:', error);
-      // 默认使用英文
-      nextLanguage = 'en';
-    }
-
-    // App may start a fresh attempt after timing out an IPC call. Only the
-    // newest invocation may change language, persistence, or the splash hint.
-    if (initializeGeneration !== this.initializeGeneration) {
-      return;
-    }
-
-    this.applyLanguage(nextLanguage);
-    this.persistLanguageHint(nextLanguage);
-    if (configUpdate) {
-      try {
-        await configService.updateConfig(configUpdate);
-      } catch (error) {
-        console.error('[i18n] Failed to persist initialized language:', error);
-      }
-    }
+    const config = configService.getConfig();
+    const language = config.language === 'en' ? 'en' : 'zh';
+    this.applyLanguage(language);
+    this.persistLanguageHint(language);
+    if (config.language_initialized === true && config.language === language) return;
+    // Allow an explicit language choice or a newer startup attempt to take precedence.
+    await Promise.resolve();
+    if (initializeGeneration !== this.initializeGeneration) return;
+    await configService.updateConfig({ language, language_initialized: true });
   }
 
   private applyLanguage(language: LanguageType): void {
     const hasChanged = this.currentLanguage !== language;
     this.currentLanguage = language;
+    if (typeof document !== 'undefined') document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
     if (hasChanged) {
       this.listeners.forEach(listener => listener());
     }
@@ -12984,15 +12724,6 @@ class I18nService {
     } catch {
       /* storage unavailable */
     }
-  }
-
-  // 根据系统语言推断应用语言
-  private inferLanguageFromLocale(systemLocale: string): LanguageType {
-    // 只有 zh-CN (简体中文) 才使用中文,其他所有情况都使用英文
-    if (systemLocale === 'zh-CN') {
-      return 'zh';
-    }
-    return 'en'; // 默认英文 (包括 zh-TW, zh-HK, en-*, 以及其他所有语言)
   }
 
   // 设置语言

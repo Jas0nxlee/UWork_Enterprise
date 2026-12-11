@@ -124,8 +124,6 @@ export type PublishingRecoveryAnalyticsInteractionType =
 export const PublishingRecoveryAnalyticsSurface = {
   TaskFileShareDialog: 'task_file_share_dialog',
   TaskSiteDeploymentDialog: 'task_site_deployment_dialog',
-  LibraryCloudList: 'library_cloud_list',
-  LibraryFileDetail: 'library_file_detail',
   LibrarySiteDetail: 'library_site_detail',
 } as const;
 

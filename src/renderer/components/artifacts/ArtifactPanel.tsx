@@ -39,7 +39,6 @@ import {
   HtmlShareStatus,
   type HtmlShareStatus as HtmlShareStatusValue,
 } from '@shared/htmlShare/constants';
-import { LibraryNavigationEvent } from '@shared/library/constants';
 import type { LocalWebService } from '@shared/localWebServices/constants';
 import {
   type PublishingQuotaErrorData,
@@ -5805,10 +5804,6 @@ const ArtifactPanel: React.FC<ArtifactPanelProps> = ({
               ? publishingAnalyticsAttemptRef.current
               : null
           }
-          onManage={() => {
-            closePublishingQuotaDialog();
-            window.dispatchEvent(new Event(LibraryNavigationEvent.OpenCloud));
-          }}
         />
       )}
       {nodeDeploymentTrialNotice && (

@@ -2,6 +2,7 @@ import type { SkillLoadIssue } from '../../shared/skills/constants';
 
 // Skill type definition
 export interface Skill {
+  marketSlug?: string;
   id: string;
   name: string;
   description: string;

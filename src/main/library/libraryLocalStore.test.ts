@@ -327,7 +327,6 @@ describe('LibraryLocalStore', () => {
     expect(page.list[0].itemId).toBe(recent.itemId);
     expect(page.list[0].latestSession).toMatchObject({ createdAt: 150.75, updatedAt: 200.5 });
     expect(store.list({ pageSize: 1, cursor: page.nextCursor }).list[0].itemId).toBe(old.itemId);
-    expect(store.resolveCloudSession('newer')).toMatchObject({ createdAt: 150.75, updatedAt: 200.5 });
   });
 
   test('preserves relation priority but allows activity to change an owner when relation times tie', () => {
@@ -428,7 +427,6 @@ describe('LibraryLocalStore', () => {
     db.prepare('UPDATE library_local_artifacts SET sort_time_ms = 100').run();
     db.prepare('UPDATE cowork_sessions SET created_at = ?').run(Infinity);
     expect(() => store.list()).toThrow(expect.objectContaining({ code: LibraryErrorCode.InvalidLocalData }));
-    expect(() => store.resolveCloudSession('session-1')).toThrow(expect.objectContaining({ code: LibraryErrorCode.InvalidLocalData }));
   });
 
   test('round trips fractional cursor keys and rejects legacy, corrupted, oversized and out-of-range cursors', () => {

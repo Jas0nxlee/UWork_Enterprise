@@ -42,6 +42,7 @@ import {
   getMarketplaceSkillAnalyticsParams,
   reportSkillAction,
 } from './analytics';
+import CompanySkillMarket from './CompanySkillMarket';
 import SkillIconTile from './SkillIconTile';
 import { SKILL_LOAD_ISSUE_I18N_KEYS } from './skillLoadIssue';
 import {
@@ -105,6 +106,7 @@ const SkillsManager: React.FC<SkillsManagerProps> = ({ readOnly, onCreateByChat,
   const dispatch = useDispatch();
   const skills = useSelector((state: RootState) => state.skill.skills);
 
+  const [localSkillsReady, setLocalSkillsReady] = useState(false);
   const [skillSearchQuery, setSkillSearchQuery] = useState('');
   const [dshPluginSkills, setDshPluginSkills] = useState<DshPluginSkillEntry[]>([]);
 
@@ -186,6 +188,7 @@ const SkillsManager: React.FC<SkillsManagerProps> = ({ readOnly, onCreateByChat,
       const loadedSkills = await skillService.loadSkills();
       if (!isActive) return;
       dispatch(setSkills(loadedSkills));
+      setLocalSkillsReady(true);
     };
     loadSkills();
 
@@ -337,7 +340,7 @@ const SkillsManager: React.FC<SkillsManagerProps> = ({ readOnly, onCreateByChat,
 
   useEffect(() => {
     const query = skillSearchQuery.trim();
-    if (!query) return undefined;
+    if (!query || activeTab === SkillTab.Company) return undefined;
     const timer = window.setTimeout(() => {
       reportSkillAction('search', {
         source: 'skills_manager',
@@ -1458,6 +1461,8 @@ const SkillsManager: React.FC<SkillsManagerProps> = ({ readOnly, onCreateByChat,
       </div>
 
       <div>
+      {activeTab === SkillTab.Company && <CompanySkillMarket installedSkills={skills} localSkillsReady={localSkillsReady}
+        onInstalled={async () => { dispatch(setSkills(await skillService.loadSkills())); }} query={skillSearchQuery} readOnly={readOnly} />}
       {/* Search spans both installed groups, so hits from the other tab stay reachable. */}
       {installedSkillsLayout.showSearchEmptyState && (
         <div className="text-center py-8 text-sm text-secondary">

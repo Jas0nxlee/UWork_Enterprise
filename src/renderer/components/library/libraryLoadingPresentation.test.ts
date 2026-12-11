@@ -14,12 +14,10 @@ import { LibraryLoadPhase } from './libraryLocalQueryState';
 const makeQuery = (
   overrides: Partial<LibraryQueryIdentity> = {},
 ): LibraryQueryIdentity => ({
-  source: 'local',
   scopeKey: 'account-a',
   category: 'all',
   keyword: '',
   favoritesOnly: false,
-  availability: 'all',
   ...overrides,
 });
 
@@ -28,8 +26,6 @@ describe('library loading presentation', () => {
     const base = makeQuery();
 
     expect(getLibraryQueryLoadCause(undefined, base)).toBe(LibraryLoadCause.Initial);
-    expect(getLibraryQueryLoadCause(base, makeQuery({ source: 'cloud' })))
-      .toBe(LibraryLoadCause.SourceSwitch);
     expect(getLibraryQueryLoadCause(base, makeQuery({ scopeKey: 'account-b' })))
       .toBe(LibraryLoadCause.AccountSwitch);
     expect(getLibraryQueryLoadCause(base, makeQuery({ keyword: 'budget' })))
@@ -103,7 +99,6 @@ describe('library loading presentation', () => {
     expect(beforeDelay.initialPending).toBe(true);
     expect(beforeDelay.showInitialSkeleton).toBe(false);
     expect(afterDelay.showInitialSkeleton).toBe(true);
-    expect(afterDelay.showSourceActivity).toBe(false);
   });
 
   test('maps each warm operation to only its contextual indicator', () => {
@@ -130,7 +125,6 @@ describe('library loading presentation', () => {
   test('resets scroll only when a new result set commits', () => {
     expect(shouldResetLibraryScrollOnCommit(LibraryLoadCause.Search)).toBe(true);
     expect(shouldResetLibraryScrollOnCommit(LibraryLoadCause.Filter)).toBe(true);
-    expect(shouldResetLibraryScrollOnCommit(LibraryLoadCause.SourceSwitch)).toBe(true);
     expect(shouldResetLibraryScrollOnCommit(LibraryLoadCause.AccountSwitch)).toBe(true);
     expect(shouldResetLibraryScrollOnCommit(LibraryLoadCause.ManualRefresh)).toBe(false);
     expect(shouldResetLibraryScrollOnCommit(LibraryLoadCause.BackgroundRefresh)).toBe(false);

@@ -1,16 +1,13 @@
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import type { LegacyOwnershipSummary } from '@shared/ownership/types';
-import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
 import { REMOTE_DEVICE_RETIRED_CODE, type RemoteConfigureRequest, RemoteConnectionReason } from '../../../shared/remote/constants';
 import { RemoteTelemetryUiAction, RemoteTelemetryUiStage, RemoteTelemetryUiSurface } from '../../../shared/remote/telemetryUi';
-import { getMobileAppEntry, MobileAppEntryKind } from '../../services/endpoints';
 import { i18nService } from '../../services/i18n';
 import { EnableRemoteCloudSyncOutcome, ownershipBatchService } from '../../services/ownershipBatch';
 import { remoteSettingsService } from '../../services/remoteSettings';
-import { showToast } from '../../utils/localFileActions';
 import {
   isCloudSyncEnabled,
   isMobileRemoteOnline,
@@ -66,16 +63,6 @@ export const getRemotePopoverPosition = (
   };
 };
 
-class MobileEntryQrBoundary extends React.Component<{ children: React.ReactNode; fallback: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError(): { failed: boolean } { return { failed: true }; }
-  render(): React.ReactNode {
-    return this.state.failed
-      ? this.props.fallback
-      : this.props.children;
-  }
-}
-
 export function RemoteControlPopover({ anchorRef, onClose, onLogin, loginAllowed, onOpenDeviceManagement }: RemoteControlPopoverProps): React.ReactElement {
   const { state, busy, error } = useSyncExternalStore(
     remoteSettingsService.subscribe, remoteSettingsService.getSnapshot, remoteSettingsService.getSnapshot,
@@ -105,8 +92,6 @@ export function RemoteControlPopover({ anchorRef, onClose, onLogin, loginAllowed
   inlineConfirmRef.current = Boolean(inlineConfirm);
   const busyRef = useRef(false);
   busyRef.current = busy;
-  const entry = getMobileAppEntry();
-  const isDownload = entry.kind === MobileAppEntryKind.AppDownload;
   const signInRequired = needsRemoteSignIn(state);
   const retired = Boolean(!state?.initializationFailure && state?.errorCode === REMOTE_DEVICE_RETIRED_CODE);
   const cloudSyncOn = isCloudSyncEnabled(state);
@@ -320,12 +305,6 @@ export function RemoteControlPopover({ anchorRef, onClose, onLogin, loginAllowed
     void submit({ [setting]: !checked }, setting);
   };
 
-  const openEntry = async () => {
-    try {
-      const result = await window.electron.shell.openExternal(entry.url);
-      if (!result.success) showToast(t('remoteOpenLinkFailed'));
-    } catch { showToast(t('remoteOpenLinkFailed')); }
-  };
   const status: { key: string; tone: StatusTone } | null = !state
     ? (displayedError ? null : { key: 'remoteLoading', tone: StatusTone.Pending })
     : !state.owner ? { key: 'remoteSignedOut', tone: StatusTone.Idle }
@@ -417,38 +396,7 @@ export function RemoteControlPopover({ anchorRef, onClose, onLogin, loginAllowed
           <div className="remote-control-popover-hero px-5 pb-5 pt-4">
             {renderHeader()}
 
-            <div className="mt-4 flex flex-col items-center text-center">
-              <div className="rounded-2xl bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_10px_24px_-8px_rgba(15,23,42,0.16)] ring-1 ring-black/[0.05] dark:ring-white/10">
-                <MobileEntryQrBoundary fallback={
-                  <div className="flex h-40 w-40 max-w-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-gray-600">
-                    <p role="status">{t('remoteQrUnavailable')}</p>
-                    <a
-                      href={entry.url}
-                      className={`${ACTION_CLASS} break-all`}
-                      aria-label={`${t(isDownload ? 'remoteEntryDownloadLink' : 'remoteEntryLink')}: ${entry.url}`}
-                      onClick={event => { event.preventDefault(); void openEntry(); }}
-                    >
-                      {entry.url}
-                    </a>
-                  </div>
-                }>
-                  <QRCodeSVG
-                    value={entry.url}
-                    size={160}
-                    marginSize={4}
-                    bgColor="#FFFFFF"
-                    fgColor="#000000"
-                    title={`${t(isDownload ? 'remoteQrAppDownload' : 'remoteQrOfficialSite')}: ${entry.url}`}
-                  />
-                </MobileEntryQrBoundary>
-              </div>
-              <p className="mt-3.5 text-[13px] font-medium leading-5 text-foreground">
-                {t('remoteQrAppDownload')}
-              </p>
-              <p className="mt-0.5 text-xs leading-4 text-secondary">
-                {t(isDownload ? 'remoteQrAppDownloadHint' : 'remoteDevicesBannerBenefits')}
-              </p>
-            </div>
+
           </div>
 
           <div className="divide-y divide-border border-t border-border px-5 py-1">

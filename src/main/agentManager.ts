@@ -17,6 +17,7 @@ export class AgentManager {
     private readonly store: CoworkStore,
     private readonly loadCatalog: () => Promise<ExpertCatalog>,
     private readonly getOwner: () => RemoteOwner | null = () => null,
+    private readonly loadFeaturePresets?: () => Promise<ExpertCatalog>,
   ) {}
 
   captureOwner(): RemoteOwner | null {
@@ -181,7 +182,9 @@ export class AgentManager {
       return reuse(existing);
     }
 
-    const preset = (await this.getAllPresetAgents()).find(item => item.id === presetId);
+    // Dedicated creation tools can still request their own non-plaza preset by ID.
+    const local = (await this.getAllPresetAgents()).find(item => item.id === presetId);
+    const preset = local ?? (await this.loadFeaturePresets?.())?.experts.find(item => item.id === presetId);
     this.assertCurrentOwner(owner);
     if (!preset) return null;
     // Concurrent catalog requests may have installed this owner's preset already.

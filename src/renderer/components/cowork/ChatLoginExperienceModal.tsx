@@ -11,7 +11,7 @@ import UworkBrandPanel from '../login/UworkBrandPanel';
 
 interface ChatLoginExperienceModalProps {
   loginPending: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   onStart: () => void;
   children?: React.ReactNode;
   hideClose?: boolean;
@@ -66,7 +66,7 @@ const ChatLoginExperienceModal: React.FC<ChatLoginExperienceModalProps> = ({
 
   return (
     <Modal
-      onClose={() => { if (dismissOnBackdrop) onClose(); }}
+      onClose={() => { if (dismissOnBackdrop) onClose?.(); }}
       onEscape={allowEscape ? onClose : undefined}
       overlayClassName="login-introduction-overlay draggable fixed inset-0 z-[10050] flex items-center justify-center pt-6"
       className="login-introduction-card non-draggable relative overflow-hidden rounded-2xl bg-white text-[#1c1b19]"

@@ -9,7 +9,7 @@ interface Deps {
   account: UworkAccount;
   window(): BrowserWindow | null;
   blocked(): boolean;
-  install(zip: string, signal: AbortSignal): Promise<{ success: boolean; error?: string }>;
+  install(zip: string, signal: AbortSignal, marketSlug: string): Promise<{ success: boolean; error?: string }>;
 }
 
 export function registerUworkHandlers(deps: Deps) {
@@ -39,6 +39,6 @@ export function registerUworkHandlers(deps: Deps) {
   ipcMain.handle(UworkChannel.catalog, checked(listCompanySkills));
   ipcMain.handle(UworkChannel.install, checked((slug: string, version: string) => {
     if (deps.blocked()) throw new Error('Sign in to LobsterAI to install skills');
-    return installCompanySkill(slug, version, deps.install);
+    return installCompanySkill(slug, version, (zip, signal) => deps.install(zip, signal, slug));
   }));
 }

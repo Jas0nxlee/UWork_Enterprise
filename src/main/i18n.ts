@@ -261,13 +261,13 @@ const translations: Record<LanguageType, Record<string, string>> = {
     coworkErrorSubagentSummaryFailed: '子任务已完成，但主 Agent 未能恢复汇总。请继续对话以重试汇总。',
     coworkSessionModelOverrideUnavailable:
       '此对话选择的模型 {model} 已不可用（服务商或模型已被移除或停用），已切换回 Agent 默认模型。',
-    coworkErrorLobsterAILoginExpired: '登录状态已过期，请重新登录后继续使用有道套餐模型。',
+    coworkErrorLobsterAILoginExpired: '模型服务的登录状态已过期，请检查账户设置。',
     coworkErrorOAuthInvalid: 'OAuth 授权已失效或权限不足，请重新授权后重试。',
     coworkErrorModelAccessDenied: '当前账号无权访问该模型，请切换模型或检查服务商账号权限。',
     coworkErrorQuotaExhausted:
-      '积分额度已用完，请升级套餐后继续使用。[立即升级/充值](https://lobsterai.youdao.com/portal#/pricing)',
+      '模型服务额度已用完。请检查可用额度或切换模型。',
     coworkErrorFreeQuotaExhausted:
-      '积分额度已用完，请升级套餐后继续使用。[立即升级/充值](https://lobsterai.youdao.com/portal#/pricing)',
+      '模型服务额度已用完。请检查可用额度或切换模型。',
     coworkErrorEnterpriseMemberQuotaExhausted: '当前团队成员周期额度已用完。',
     coworkErrorEnterprisePoolExhausted: '当前团队积分池已用完。',
     coworkErrorEnterpriseCreditBatchesExpired: '当前团队积分批次已全部过期。',
@@ -888,13 +888,13 @@ const translations: Record<LanguageType, Record<string, string>> = {
     coworkSessionModelOverrideUnavailable:
       "The model {model} selected for this conversation is no longer available because its provider or model was removed or disabled. Switched back to the agent's default model.",
     coworkErrorLobsterAILoginExpired:
-      'Your login session has expired. Sign in again to continue using Youdao plan models.',
+      'Your model service session has expired. Check your account settings.',
     coworkErrorOAuthInvalid: 'OAuth authorization is invalid or missing required access. Re-authenticate and try again.',
     coworkErrorModelAccessDenied: 'This account is not allowed to access the selected model. Switch models or check provider account permissions.',
     coworkErrorQuotaExhausted:
-      'Your credits have been used up. Upgrade your plan to continue.\n\n[Upgrade or recharge](https://lobsterai.youdao.com/portal#/pricing)',
+      'Your model allowance is exhausted. Check your available quota or switch models.',
     coworkErrorFreeQuotaExhausted:
-      'Your credits have been used up. Upgrade your plan to continue.\n\n[Upgrade or recharge](https://lobsterai.youdao.com/portal#/pricing)',
+      'Your model allowance is exhausted. Check your available quota or switch models.',
     coworkErrorEnterpriseMemberQuotaExhausted: 'The current team member period quota has been used up.',
     coworkErrorEnterprisePoolExhausted: 'The current team credit pool has been used up.',
     coworkErrorEnterpriseCreditBatchesExpired: 'All credit batches for the current team have expired.',

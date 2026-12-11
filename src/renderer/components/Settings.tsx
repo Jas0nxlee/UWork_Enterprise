@@ -1,4 +1,4 @@
-import { ArchiveBoxIcon, ArrowPathIcon, ArrowPathRoundedSquareIcon, ChatBubbleLeftIcon, CheckCircleIcon, CpuChipIcon, CubeIcon, EnvelopeIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, MagnifyingGlassIcon, QuestionMarkCircleIcon, ShieldCheckIcon, SignalIcon, SunIcon, TrashIcon, WrenchScrewdriverIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ArchiveBoxIcon, ArrowPathIcon, ArrowPathRoundedSquareIcon, ChatBubbleLeftIcon, CheckCircleIcon, CpuChipIcon, CubeIcon, EnvelopeIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, MagnifyingGlassIcon, ShieldCheckIcon, SignalIcon, SunIcon, TrashIcon, WrenchScrewdriverIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -35,7 +35,6 @@ import {
 } from '../../shared/providers';
 import { thinkingConfigFromLevels } from '../../shared/providers/modelThinking';
 import { isUrlOnDomain } from '../../shared/url/hostname';
-import uworkMark from '../assets/uwork-mark.svg';
 import { defaultConfig, FontPreferences, getVisibleProviders, isCustomProvider, normalizeFontPreference, resolveArtifactAutoPreviewEnabled, ShortcutAction, type ShortcutConfig } from '../config';
 import { OPEN_SOURCE_ENTERPRISE_UI_KEY } from '../constants/openSource';
 import { useSkin } from '../providers/SkinProvider';
@@ -71,7 +70,6 @@ import { companionShortcutFromKeys } from './desktopCompanion/shortcut';
 import { useDesktopCompanionState } from './desktopCompanion/useDesktopCompanionState';
 import { DshPluginEcosystemView } from './dsh/DshPluginEcosystemView';
 import ErrorMessage from './ErrorMessage';
-import FeedbackDialog from './feedback/FeedbackDialog';
 import BrainIcon from './icons/BrainIcon';
 import EditIcon from './icons/EditIcon';
 import MessageCopyIcon from './icons/MessageCopyIcon';
@@ -93,7 +91,6 @@ import DataMigrationRestoreReportCard from './settings/DataMigrationRestoreRepor
 import DataPrivacySettingsSection from './settings/DataPrivacySettingsSection';
 import FontSizeSettingRow from './settings/FontSizeSettingRow';
 import GeneralSettingsSection from './settings/GeneralSettingsSection';
-import HelpFeedbackSettings from './settings/HelpFeedbackSettings';
 import ManualDataMigrationAction from './settings/ManualDataMigrationAction';
 import MemorySettings from './settings/MemorySettings';
 import ModelDiscoveryDialog from './settings/ModelDiscoveryDialog';
@@ -812,10 +809,6 @@ type ProviderConnectionTestResult = {
   provider: ProviderType;
 };
 
-const ABOUT_CONTACT_EMAIL = 'lobsterai.project@rd.netease.com';
-const ABOUT_USER_MANUAL_URL = 'https://lobsterai.youdao.com/#/docs/lobsterai_user_manual';
-const ABOUT_USER_COMMUNITY_URL = 'https://lobsterai.youdao.com/#/about';
-const ABOUT_SERVICE_TERMS_URL = 'https://c.youdao.com/dict/hardware/lobsterai/lobsterai_service.html';
 
 // MiniMax Portal OAuth constants
 const MINIMAX_OAUTH_CLIENT_ID = '78257093-7e40-4613-99e0-527b14b39113';
@@ -1143,7 +1136,6 @@ const Settings: React.FC<SettingsProps> = ({
   } = useSkin();
   // 状态
   const [activeTab, setActiveTab] = useState<TabType>(() => normalizeSettingsTab(initialTab));
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
   const [themeId, setThemeId] = useState<string>(themeService.getDefaultThemeId());
   const [uiFontSize, setUiFontSize] = useState<number>(FontPreferences.UiFontSizeDefault);
@@ -1360,7 +1352,6 @@ const Settings: React.FC<SettingsProps> = ({
   // 创建引用来确保内容区域的滚动
   const contentRef = useRef<HTMLDivElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
-  const emailCopiedTimerRef = useRef<number | null>(null);
   const openClawGatewayCopiedTimerRef = useRef<number | null>(null);
   const updateCheckTimerRef = useRef<number | null>(null);
 
@@ -1396,7 +1387,6 @@ const Settings: React.FC<SettingsProps> = ({
 
   // About tab
   const [appVersion, setAppVersion] = useState('');
-  const [emailCopied, setEmailCopied] = useState(false);
   const [isExportingLogs, setIsExportingLogs] = useState(false);
   const [testMode, setTestMode] = useState(false);
   const [logoClickCount, setLogoClickCount] = useState(0);
@@ -1448,21 +1438,6 @@ const Settings: React.FC<SettingsProps> = ({
       mounted = false;
       unsubscribe();
     };
-  }, []);
-
-  const handleCopyContactEmail = useCallback(async () => {
-    const copied = await copyTextToClipboard(ABOUT_CONTACT_EMAIL);
-    reportAboutAction('copy_contact_email', copied ? 'success' : 'failed');
-    if (copied) {
-      setEmailCopied(true);
-      if (emailCopiedTimerRef.current != null) {
-        window.clearTimeout(emailCopiedTimerRef.current);
-      }
-      emailCopiedTimerRef.current = window.setTimeout(() => {
-        setEmailCopied(false);
-        emailCopiedTimerRef.current = null;
-      }, 1200);
-    }
   }, []);
 
   const authUser = useSelector((state: RootState) => state.auth.user);
@@ -1533,21 +1508,6 @@ const Settings: React.FC<SettingsProps> = ({
     if (updateCheckStatus === 'error') return i18nService.t('updateCheckFailed');
     return i18nService.t('checkForUpdate');
   })();
-
-  const handleOpenUserManual = useCallback(() => {
-    reportAboutAction('open_user_manual', 'success');
-    void window.electron.shell.openExternal(ABOUT_USER_MANUAL_URL);
-  }, []);
-
-  const handleOpenUserCommunity = useCallback(() => {
-    reportAboutAction('open_user_community', 'success');
-    void window.electron.shell.openExternal(ABOUT_USER_COMMUNITY_URL);
-  }, []);
-
-  const handleOpenServiceTerms = useCallback(() => {
-    reportAboutAction('open_service_terms', 'success');
-    void window.electron.shell.openExternal(ABOUT_SERVICE_TERMS_URL);
-  }, []);
 
   const handleExportLogs = useCallback(async () => {
     if (isExportingLogs) {
@@ -1731,9 +1691,6 @@ const Settings: React.FC<SettingsProps> = ({
   }, [isCleaningTempStorage, refreshTempStorageUsage, tempCleanSelectedDirs]);
 
   useEffect(() => () => {
-    if (emailCopiedTimerRef.current != null) {
-      window.clearTimeout(emailCopiedTimerRef.current);
-    }
     if (openClawGatewayCopiedTimerRef.current != null) {
       window.clearTimeout(openClawGatewayCopiedTimerRef.current);
     }
@@ -4096,8 +4053,7 @@ const Settings: React.FC<SettingsProps> = ({
       { key: SettingsTabId.Plugins,          label: i18nService.t('pluginsTab'),            icon: <PlugIcon className="h-5 w-5" /> },
       { key: SettingsTabId.DataPrivacy,      label: i18nService.t('dataPrivacyTab'),        icon: <ShieldCheckIcon className="h-5 w-5" /> },
       { key: SettingsTabId.Experimental,     label: i18nService.t('experimentalTab'),       icon: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3v6.4c0 .35-.09.68-.27.98l-4.4 7.34A2 2 0 0 0 6.8 20.75h10.4a2 2 0 0 0 1.72-3.03l-4.4-7.34a1.9 1.9 0 0 1-.27-.98V3M8.25 3h7.5M7.5 14.25h9" /></svg> },
-      { key: SettingsTabId.Uwork, label: 'UWork', icon: <img src={uworkMark} alt="" className="h-5 w-5" /> },
-      { key: SettingsTabId.Help,             label: i18nService.t('helpAndFeedback'),       icon: <QuestionMarkCircleIcon className="h-5 w-5" /> },
+      { key: SettingsTabId.Uwork, label: i18nService.t('internalModels'), icon: <CpuChipIcon className="h-5 w-5" /> },
       { key: SettingsTabId.About,            label: i18nService.t('about'),                 icon: <InformationCircleIcon className="h-5 w-5" /> },
     ];
     const tabsByKey = new Map(allTabs.map((tab) => [tab.key, tab]));
@@ -5185,20 +5141,6 @@ const Settings: React.FC<SettingsProps> = ({
       case 'plugins':
         return <DshPluginEcosystemView />;
 
-      case 'help':
-        return (
-          <HelpFeedbackSettings
-            contactEmail={ABOUT_CONTACT_EMAIL}
-            userManualUrl={ABOUT_USER_MANUAL_URL}
-            userCommunityUrl={ABOUT_USER_COMMUNITY_URL}
-            emailCopied={emailCopied}
-            onOpenFeedback={() => setFeedbackOpen(true)}
-            onCopyContactEmail={handleCopyContactEmail}
-            onOpenUserManual={handleOpenUserManual}
-            onOpenUserCommunity={handleOpenUserCommunity}
-          />
-        );
-
       case 'about':
         return (
           <div className="flex min-h-full flex-col items-center pt-6 pb-3">
@@ -5274,16 +5216,7 @@ const Settings: React.FC<SettingsProps> = ({
             {/* Footer */}
             <div className="mt-auto w-full pt-14 pb-2 flex flex-col items-center">
               <div className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-2 ${SETTINGS_DESCRIPTION_TEXT} text-secondary`}>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenServiceTerms();
-                  }}
-                  className="bg-transparent border-none appearance-none px-1.5 py-0.5 -mx-1.5 -my-0.5 rounded-md cursor-pointer hover:text-foreground transition-colors"
-                >
-                  {i18nService.t('aboutServiceTerms')}
-                </button>
+                <span>{i18nService.t('uworkTermsPending')}</span>
                 <span className="text-xs opacity-40">|</span>
                 <button
                   type="button"
@@ -5303,10 +5236,7 @@ const Settings: React.FC<SettingsProps> = ({
               )}
 
               <p className={`${showOpenSourceEntries ? 'mt-4' : 'mt-5'} text-center text-xs text-secondary`}>
-                {i18nService.t('copyrightHolder')}
-              </p>
-              <p className="mt-1 text-center text-xs text-secondary">
-                Copyright &copy; {new Date().getFullYear()} NetEase Youdao. All Rights Reserved.
+                UWork
               </p>
             </div>
           </div>
@@ -5710,7 +5640,6 @@ const Settings: React.FC<SettingsProps> = ({
             formatSize={formatBackupSize}
           />
 
-          {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
       </SkinPresentationScope>
     </Modal>
   );

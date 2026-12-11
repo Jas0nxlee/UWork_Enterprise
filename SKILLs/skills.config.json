@@ -9,6 +9,8 @@
     "pdf": { "order": 40, "enabled": true, "alwaysEnabled": true },
     "lobsterai-image-processing": { "order": 45, "enabled": true, "alwaysEnabled": true },
     "frontend-design": { "order": 100, "enabled": true, "alwaysEnabled": true },
+    "create-plan": { "order": 110, "enabled": true },
+    "playwright": { "order": 120, "enabled": true },
     "imap-smtp-email": { "order": 211, "enabled": true, "alwaysEnabled": true },
     "connector-wecom": { "enabled": false },
     "connector-feishu": { "enabled": false },

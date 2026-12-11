@@ -1,10 +1,8 @@
-import { QRCodeSVG } from 'qrcode.react';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { REMOTE_DEVICE_RETIRED_CODE, RemoteConnectionReason, RemoteConnectionStatus, type RemoteSettingsState, RemoteSyncHealthStatus, RemoteSyncStatus } from '../../../shared/remote/constants';
-import * as endpoints from '../../services/endpoints';
 import { i18nService } from '../../services/i18n';
 import { getRemotePopoverPosition, RemoteControlPopover } from './RemoteControlPopover';
 
@@ -85,31 +83,8 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('mobile connection popover', () => {
-  test('encodes exactly the public entry with a four-module QR quiet zone', () => {
-    const entry = endpoints.getMobileAppEntry();
-    const { html } = render();
-    const qr = renderToStaticMarkup(React.createElement(QRCodeSVG, {
-      value: entry.url, size: 160, marginSize: 4, bgColor: '#FFFFFF', fgColor: '#000000',
-      title: `${i18nService.t('remoteQrAppDownload')}: ${entry.url}`,
-    }));
-    expect(html).toContain(qr);
-    expect(html).not.toContain('<a ');
-    expect(html).not.toContain(i18nService.t('remoteCopyLink'));
-    expect(html).not.toContain(i18nService.t('remoteRenameDevice'));
-    expect(html).not.toContain(i18nService.t('remoteHowItWorks'));
-    expect(html).not.toContain(i18nService.t('remoteAllowDescription'));
-    expect(html).not.toContain(i18nService.t('remoteKeepAwakeDescription'));
-    expect(html).toContain(i18nService.t('remoteQrAppDownloadHint'));
-  });
-
-  test('one entry configuration switches both formal download copy and QR target', () => {
-    vi.spyOn(endpoints, 'getMobileAppEntry').mockReturnValue({
-      kind: endpoints.MobileAppEntryKind.AppDownload, url: 'https://download.example.com/',
-    });
-    const { html } = render();
-    expect(html).toContain('https://download.example.com/');
-    expect(html).toContain(i18nService.t('remoteQrAppDownload'));
-    expect(html).toContain(i18nService.t('remoteQrAppDownloadHint'));
+  test('does not offer the upstream mobile app in UWork', () => {
+    expect(render().html).not.toContain('youdao.com');
   });
 
   test('signed-out switches initiate login without writing a preference or exposing the old alias', () => {

@@ -16,10 +16,6 @@ import {
 import type { CoworkLocalInput } from '../../../shared/cowork/inputAttachments';
 import type { CoworkSelectedTextSnippet } from '../../../shared/cowork/selectedText';
 import { DEFAULT_DSH_AGENT_PRESET_ID } from '../../../shared/dshEngine/hostConstants';
-import {
-  HOME_SHOWCASE_EXPLORE_MORE_ID,
-  type HomeShowcasePrimaryEntryId,
-} from '../../../shared/homeShowcase/constants';
 import { OpenClawEnginePhase } from '../../../shared/openclawEngine/constants';
 import startupCreditEntryGiftUrl from '../../assets/startup-credit-entry-gift.svg';
 import { EnterpriseQuotaPrompt } from '../../features/enterpriseAccount/components/EnterpriseQuotaPrompt';
@@ -42,7 +38,6 @@ import {
   loadDshAgentPresetSettings,
 } from '../../services/dshHost';
 import { i18nService } from '../../services/i18n';
-import { quickActionService } from '../../services/quickAction';
 import { RootState, store } from '../../store';
 import {
   selectCurrentSession,
@@ -51,8 +46,8 @@ import {
 } from '../../store/selectors/coworkSelectors';
 import { addMessage, setCurrentSession, setDraftCollaborationMode, setDraftKitIds, setDraftSkillIds, setStreaming, updateSessionGoal, updateSessionStatus } from '../../store/slices/coworkSlice';
 import { clearActiveKits } from '../../store/slices/kitSlice';
-import { clearSelection, selectAction, setActions } from '../../store/slices/quickActionSlice';
-import { clearActiveSkills, setActiveSkillIds } from '../../store/slices/skillSlice';
+import { clearSelection } from '../../store/slices/quickActionSlice';
+import { clearActiveSkills } from '../../store/slices/skillSlice';
 import {
   CoworkCollaborationMode,
   type CoworkCollaborationMode as CoworkCollaborationModeType,
@@ -71,9 +66,7 @@ import { ArtifactNewTabContent, ArtifactPanel } from '../artifacts';
 import { ArtifactFileShareProvider } from '../artifacts/ArtifactFileShareController';
 import ImageStudioHost from '../artifacts/imageEditor/ImageStudioHost';
 import CreditsResetCampaignFloat from '../CreditsResetCampaignFloat';
-import { DailyCheckInHeaderEntry } from '../DailyCheckInActivity';
 import HomeCreditsBadge from '../HomeCreditsBadge';
-import HomeShowcaseHub from '../homeShowcase/HomeShowcaseHub';
 import ComposeIcon from '../icons/ComposeIcon';
 import SidebarToggleIcon from '../icons/SidebarToggleIcon';
 import { ModelAccessPromptKind, ModelAccessPromptModal } from '../ModelSelector';
@@ -111,7 +104,6 @@ import {
   COWORK_DETAIL_CONTENT_CLASS,
   COWORK_DETAIL_GUTTER_CLASS,
 } from './messageDisplayUtils';
-import { reportPromptTemplateAction } from './promptAnalytics';
 import SessionSwipeNavigator from './SessionSwipeNavigator';
 import { buildCoworkContinuationSystemPrompt } from './skillSystemPrompt';
 import { useHomeArtifactPanel } from './useHomeArtifactPanel';
@@ -283,13 +275,8 @@ const CoworkView: React.FC<CoworkViewProps> = ({
   const activeKitIds = useSelector((state: RootState) => state.kit.activeKitIds);
   const installedKits = useSelector((state: RootState) => state.kit.installedKits);
   const marketplaceKits = useSelector((state: RootState) => state.kit.marketplaceKits);
-  const quickActions = useSelector((state: RootState) => state.quickAction.actions);
-  const selectedActionId = useSelector((state: RootState) => state.quickAction.selectedActionId);
   const startupCreditEntry = useStartupCreditCampaignEntry();
   const shouldPresentConversation = Boolean(currentSession || sessionNavigationTargetId);
-  const homeDraftCollaborationMode = useSelector((state: RootState) => (
-    state.cowork.draftCollaborationModes.__home__ || CoworkCollaborationMode.Default
-  ));
   const mediaSelection = useSelector((state: RootState) => {
     const key = currentSession?.id || '__home__';
     return state.cowork.mediaSelection[key];
@@ -377,17 +364,6 @@ const CoworkView: React.FC<CoworkViewProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    quickActionService.initialize();
-    void quickActionService.getLocalizedActions()
-      .then((actions) => {
-        if (!cancelled) {
-          dispatch(setActions(actions));
-        }
-      })
-      .catch((error) => {
-        console.error('[CoworkView] failed to load quick actions:', error);
-      });
-
     const init = async () => {
       try {
         await coworkService.init();
@@ -423,22 +399,11 @@ const CoworkView: React.FC<CoworkViewProps> = ({
       setOpenClawStatus(status);
     });
 
-    // Subscribe to language changes to reload quick actions
-    const unsubscribe = quickActionService.subscribe(async () => {
-      try {
-        const actions = await quickActionService.getLocalizedActions();
-        dispatch(setActions(actions));
-      } catch (error) {
-        console.error('Failed to reload quick actions:', error);
-      }
-    });
-
     return () => {
       cancelled = true;
-      unsubscribe();
       unsubscribeOpenClawStatus();
     };
-  }, [dispatch]);
+  }, []);
 
   const handleStartSession = async (
     prompt: string,
@@ -834,60 +799,6 @@ const CoworkView: React.FC<CoworkViewProps> = ({
     await coworkService.stopSession(currentSession.id);
   }, [currentSession]);
 
-  const handleHomeCategorySelect = (entryId: HomeShowcasePrimaryEntryId | null) => {
-    const previousAction = quickActions.find(a => a.id === selectedActionId);
-    if (!entryId || entryId === selectedActionId) {
-      dispatch(clearSelection());
-      if (previousAction && activeSkillIds.includes(previousAction.skillMapping)) {
-        dispatch(setActiveSkillIds(activeSkillIds.filter(id => id !== previousAction.skillMapping)));
-      }
-      return;
-    }
-
-    dispatch(selectAction(entryId));
-    const action = entryId === HOME_SHOWCASE_EXPLORE_MORE_ID
-      ? undefined
-      : quickActions.find(a => a.id === entryId);
-    const targetSkill = action ? skills.find(s => s.id === action.skillMapping) : undefined;
-    console.debug(`[CoworkView] reporting prompt template analytics: template_card_click ${entryId}`);
-    reportPromptTemplateAction({
-      templateActionType: 'template_card_click',
-      templateId: entryId,
-      templateName: action?.label ?? entryId,
-      templateIndex: quickActions.findIndex(item => item.id === entryId),
-      mappedSkillId: action?.skillMapping,
-      mappedSkillName: targetSkill?.name,
-      hasAutoEnabledSkill: Boolean(targetSkill),
-      params: {
-        promptCount: action?.prompts.length ?? 0,
-        modelId: currentAgentSelectedModel?.id,
-        modelName: currentAgentSelectedModel?.name,
-        agentId: currentAgentId,
-        isMainAgent: currentAgentId === 'main',
-        isPlanMode: homeDraftCollaborationMode === CoworkCollaborationMode.Plan,
-      },
-    });
-    if (targetSkill) {
-      dispatch(setActiveSkillIds([targetSkill.id]));
-    } else if (previousAction && activeSkillIds.includes(previousAction.skillMapping)) {
-      dispatch(setActiveSkillIds(activeSkillIds.filter(id => id !== previousAction.skillMapping)));
-    }
-  };
-
-  // When the mapped skill is deactivated from input area, restore the home category grid.
-  // Only applies when the mapped skill exists (and thus was auto-enabled on select);
-  // otherwise a missing skill would make the showcase gallery impossible to open.
-  useEffect(() => {
-    if (!selectedActionId) return;
-    const action = quickActions.find(a => a.id === selectedActionId);
-    if (action) {
-      const mappedSkillExists = skills.some(s => s.id === action.skillMapping);
-      if (mappedSkillExists && !activeSkillIds.includes(action.skillMapping)) {
-        dispatch(clearSelection());
-      }
-    }
-  }, [activeSkillIds, dispatch, quickActions, selectedActionId, skills]);
-
   useEffect(() => {
     const handleNewSession = () => {
       // Only clear when already on home (no session) — preserve __home__ draft when returning from a session
@@ -991,11 +902,6 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                 </span>
               </button>
             )}
-            <DailyCheckInHeaderEntry
-              enabled={!isEnterpriseAccount}
-              suppressed={!startupCreditEntry.resolved
-                || startupCreditEntry.available}
-            />
             <HomeCreditsBadge />
           </div>
         </div>
@@ -1088,7 +994,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
     </div>
   ) : null;
 
-  const isAgentHome = !isDefaultAgentId(currentAgentId) && Boolean(currentAgent) && !selectedActionId;
+  const isAgentHome = !isDefaultAgentId(currentAgentId) && Boolean(currentAgent);
 
   return (
     <div data-skin-cowork="true" className="relative flex-1 flex flex-col bg-background h-full overflow-hidden">
@@ -1133,25 +1039,12 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                 className="relative flex-1 flex flex-col h-full min-w-0"
                 style={{ minWidth: homePanel.isArtifactPanelExpanded ? 0 : COWORK_DETAIL_MIN_WIDTH }}
               >
-                {/* Upper scrollable canvas: editorial headline, quick-action cards, and expanded galleries */}
                 <div
                   data-session-swipe-area="true"
                   className="relative z-10 min-h-0 flex-1 overflow-y-auto scrollbar-hidden"
                 >
                   <div className={`relative flex min-h-full w-full min-w-[320px] flex-col items-center pb-4 pt-4 ${COWORK_DETAIL_GUTTER_CLASS}`}>
-                    {/* Flexible spacers center the agent hero vertically above the bottom-docked
-                        composer, seat the default headline/cards gently toward it, and tighten
-                        smoothly when a cover gallery opens below. */}
-                    <div
-                      aria-hidden="true"
-                      className={
-                        selectedActionId
-                          ? 'w-full min-h-[12px] flex-[0.4_0_0px]'
-                          : isAgentHome
-                            ? 'w-full min-h-[24px] flex-1'
-                            : 'w-full min-h-[28px] flex-[3_0_0px]'
-                      }
-                    />
+                    <div aria-hidden="true" className="w-full min-h-6 flex-1" />
 
                     {isAgentHome && currentAgent ? (
                       <div className={`${COWORK_DETAIL_CONTENT_CLASS} flex flex-col items-center`}>
@@ -1184,9 +1077,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                             className="mx-auto mb-4 h-12 w-12 animate-fade-in-up"
                           />
                           <h2
-                            className={`font-medium leading-[1.3] tracking-[-0.015em] text-foreground transition-all duration-200 animate-fade-in-up ${
-                              selectedActionId ? 'text-[22px] sm:text-[24px]' : 'text-[30px] sm:text-[32px]'
-                            }`}
+                            className="animate-fade-in-up text-[30px] font-medium leading-[1.3] tracking-[-0.015em] text-foreground sm:text-[32px]"
                             style={{
                               fontFamily: HOME_HEADLINE_FONT_FAMILY,
                               fontFeatureSettings: '"palt" 1',
@@ -1198,33 +1089,11 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                           </h2>
                         </div>
 
-                        <div
-                          className={`relative z-0 flex flex-col items-center animate-fade-in-up ${selectedActionId ? 'mt-5' : 'mt-8'} ${COWORK_DETAIL_CONTENT_CLASS}`}
-                          style={{ animationDelay: '100ms', animationFillMode: 'both' }}
-                        >
-                          <HomeShowcaseHub
-                            selectedCategoryId={selectedActionId}
-                            onCategorySelect={handleHomeCategorySelect}
-                            onDraftReady={prompt => {
-                              promptInputRef.current?.setValue(prompt, 'template');
-                              promptInputRef.current?.focus();
-                            }}
-                          />
-                          {(!uworkSignedIn || isLoggedIn) && <CreditsResetCampaignFloat />}
-                        </div>
+                        {(!uworkSignedIn || isLoggedIn) && <CreditsResetCampaignFloat />}
                       </>
                     )}
 
-                    <div
-                      aria-hidden="true"
-                      className={
-                        selectedActionId
-                          ? 'w-full min-h-[12px] flex-[0.5_0_0px]'
-                          : isAgentHome
-                            ? 'w-full min-h-[24px] flex-1'
-                            : 'w-full min-h-[16px] flex-[1.5_0_0px]'
-                      }
-                    />
+                    <div aria-hidden="true" className="w-full min-h-6 flex-1" />
                   </div>
                 </div>
 

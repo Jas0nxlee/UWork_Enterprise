@@ -632,6 +632,10 @@ class AuthService {
    * Initiate login (opens system browser).
    */
   async login(): Promise<AuthLoginResult> {
+    if (window.electron.uwork) {
+      // Secondary login prompts send the user to the enterprise organization picker.
+      return window.electron.auth.login();
+    }
     const replacesAttempt = browserLoginSession.getSnapshot() !== null || browserLoginSession.isCancelled();
     const attemptId = ++this.loginAttemptSequence;
     writeAuthRendererLog('info', `login attempt ${attemptId} started`);

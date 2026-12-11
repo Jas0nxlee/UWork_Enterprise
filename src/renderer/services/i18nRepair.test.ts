@@ -22,41 +22,26 @@ test('repair language application refreshes the splash hint without rewriting co
   expect(setItem).toHaveBeenCalledWith('lobster-language', 'en');
 });
 
-test('a late older initialization cannot replace the newest locale result', async () => {
-  let resolveFirstLocale: ((locale: string) => void) | undefined;
-  const firstLocale = new Promise<string>((resolve) => { resolveFirstLocale = resolve; });
-  const getSystemLocale = vi.fn()
-    .mockImplementationOnce(() => firstLocale)
-    .mockResolvedValueOnce('zh-CN');
+test.each([
+  [undefined, 'zh'],
+  ['zh', 'zh'],
+  ['en', 'en'],
+])('initializes language %s independently of the macOS locale', async (stored, expected) => {
   const updateConfig = vi.fn(async () => undefined);
-  const setItem = vi.fn();
-  vi.stubGlobal('localStorage', { getItem: vi.fn(() => null), setItem });
-  vi.stubGlobal('navigator', { language: 'zh-CN' });
-  vi.stubGlobal('window', {
-    electron: { appInfo: { getSystemLocale } },
-  });
+  const getSystemLocale = vi.fn(async () => 'en-US');
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() });
+  vi.stubGlobal('navigator', { language: 'en-US' });
+  vi.stubGlobal('window', { electron: { appInfo: { getSystemLocale } } });
   vi.doMock('./config', () => ({
-    configService: {
-      getConfig: vi.fn(() => ({ language: 'zh', language_initialized: false })),
-      updateConfig,
-    },
+    configService: { getConfig: () => ({ language: stored }), updateConfig },
   }));
   const { i18nService } = await import('./i18n');
-
-  const olderInitialization = i18nService.initialize();
-  await i18nService.initialize();
-  resolveFirstLocale?.('en-US');
-  await olderInitialization;
-
   expect(i18nService.getLanguage()).toBe('zh');
-  expect(updateConfig).toHaveBeenCalledTimes(1);
-  expect(updateConfig).toHaveBeenCalledWith({
-    language: 'zh',
-    language_initialized: true,
-  });
-  expect(setItem).toHaveBeenLastCalledWith('lobster-language', 'zh');
+  await i18nService.initialize();
+  expect(i18nService.getLanguage()).toBe(expected);
+  expect(getSystemLocale).not.toHaveBeenCalled();
+  expect(updateConfig).toHaveBeenCalledWith({ language: expected, language_initialized: true });
 });
-
 test('repair language wins over a locale lookup that completes late', async () => {
   let resolveLocale: ((locale: string) => void) | undefined;
   const locale = new Promise<string>((resolve) => { resolveLocale = resolve; });

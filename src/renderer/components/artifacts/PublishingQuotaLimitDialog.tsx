@@ -24,7 +24,6 @@ import PublishingRestrictionDialogShell from './PublishingRestrictionDialogShell
 interface PublishingQuotaLimitDialogProps {
   quota: PublishingQuotaErrorData;
   onClose: () => void;
-  onManage: () => void;
   onSubscribe: () => void;
   onLearnBenefits?: () => void;
   analyticsAttempt?: PublishingAnalyticsAttemptContext | null;
@@ -35,7 +34,6 @@ const t = (key: string): string => i18nService.t(key);
 const PublishingQuotaLimitDialog: React.FC<PublishingQuotaLimitDialogProps> = ({
   quota,
   onClose,
-  onManage,
   onSubscribe,
   onLearnBenefits = onSubscribe,
   analyticsAttempt,
@@ -180,25 +178,11 @@ const PublishingQuotaLimitDialog: React.FC<PublishingQuotaLimitDialogProps> = ({
         <div className="mt-6 flex justify-end gap-3">
           <button
             type="button"
+            ref={initialButtonRef}
             onClick={handleClose}
             className="h-9 rounded-lg border border-border px-4 text-sm text-secondary hover:bg-surface"
           >
             {t('cancel')}
-          </button>
-          <button
-            ref={initialButtonRef}
-            type="button"
-            onClick={() => {
-              reportAction(
-                PublishingAnalyticsActionType.Click,
-                PublishingAnalyticsCtaId.Primary,
-                PublishingAnalyticsTarget.ManageCloud,
-              );
-              onManage();
-            }}
-            className="h-9 rounded-lg bg-action px-5 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
-          >
-            {t('publishingQuotaManage')}
           </button>
         </div>
       </div>

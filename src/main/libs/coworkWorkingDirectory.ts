@@ -33,8 +33,10 @@ export interface CoworkWorkingDirectoryCheckOptions {
 const MISSING_PATH_ERROR_CODES = new Set(['ENOENT', 'ENOTDIR']);
 const WINDOWS_DRIVE_ROOT_PATTERN = /^[a-zA-Z]:\\?$/;
 
-export const getDefaultCoworkProjectDirectory = (): string =>
-  path.join(os.homedir(), 'lobsterai', 'project');
+export function getDefaultCoworkProjectDirectory(home = os.homedir(), platform = process.platform): string {
+  const pathApi = platform === 'win32' ? path.win32 : path.posix;
+  return pathApi.join(home, 'UWork', 'project');
+}
 
 const isMissingPathError = (error: unknown): boolean => {
   const code = (error as NodeJS.ErrnoException | null)?.code;

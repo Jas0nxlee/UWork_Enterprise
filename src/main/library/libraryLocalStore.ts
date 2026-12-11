@@ -416,50 +416,6 @@ export class LibraryLocalStore {
     return row?.cwd ?? null;
   }
 
-  resolveCloudSession(
-    sessionId?: string,
-    clientSourceKey?: string,
-    actor?: RemoteOwner | null,
-  ): LibrarySessionRef | undefined {
-    const access = scopedSessionVisibilitySql(this.db, actor);
-    if (sessionId) {
-      const session = this.db.prepare(`
-        SELECT id, title, agent_id, created_at, updated_at FROM cowork_sessions s WHERE id = ? AND (${access.sql})
-      `).get(sessionId, ...access.parameters) as {
-        id: string;
-        title: string;
-        agent_id: string | null;
-        created_at: number;
-        updated_at: number;
-      } | undefined;
-      if (session) {
-        requireTimestamp(session.created_at);
-        requireTimestamp(session.updated_at);
-        if (!isLibraryIdentifier(session.id)) {
-          throw new LibraryLocalDataError(LibraryErrorCode.InvalidLocalData, 'Invalid local library session identifier.');
-        }
-        return {
-          sessionId: session.id,
-          title: session.title,
-          agentId: session.agent_id ?? 'main',
-          createdAt: session.created_at,
-          updatedAt: session.updated_at,
-          lastRelatedAt: session.updated_at,
-        };
-      }
-    }
-    if (!clientSourceKey) return undefined;
-    const artifact = this.db.prepare(`
-      SELECT id FROM library_local_artifacts
-      WHERE client_source_key = ?
-      ORDER BY sort_time_ms DESC, id DESC
-      LIMIT 1
-    `).get(clientSourceKey) as { id: string } | undefined;
-    if (!artifact) return undefined;
-    const relation = this.readRelations([artifact.id], actor)[0];
-    return relation ? this.toSessionRef(relation) : undefined;
-  }
-
   upsertFile(
     file: LibraryIndexedFile,
     candidate: LibraryArtifactCandidate,
@@ -607,16 +563,6 @@ export class LibraryLocalStore {
       DELETE FROM library_favorites
       WHERE owner_scope = ? AND item_kind = ? AND item_id = ?
     `).run(input.ownerScope, input.itemKind, input.itemId);
-  }
-
-  getFavoriteIds(ownerScope: string, itemKinds: string[]): Set<string> {
-    if (itemKinds.length === 0) return new Set();
-    const placeholders = itemKinds.map(() => '?').join(',');
-    const rows = this.db.prepare(`
-      SELECT item_kind, item_id FROM library_favorites
-      WHERE owner_scope = ? AND item_kind IN (${placeholders})
-    `).all(ownerScope, ...itemKinds) as Array<{ item_kind: string; item_id: string }>;
-    return new Set(rows.map(row => `${row.item_kind}:${row.item_id}`));
   }
 
   deletePermanently(itemId: string): boolean {

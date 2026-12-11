@@ -15,6 +15,7 @@ import { KitStoreKey } from '../../shared/kit/constants';
 import { CoreSkillId, EMAIL_SKILL_CONFIG_DIR_NAME } from '../../shared/skills/constants';
 import { SkinPackKitId, SkinPackSkillId } from '../../shared/skin/kit';
 import type { SqliteStore } from '../sqliteStore';
+import expertCatalog from '../uwork/engineering-experts.json';
 import { RETIRED_BUNDLED_SKILL_IDS, RetiredBundledSkillId } from './retiredBundledSkills';
 import { SkillManager } from './skillManager';
 
@@ -79,7 +80,12 @@ test('ships always-enabled core skills and opt-in connector skills and excludes 
   const config = JSON.parse(fs.readFileSync(path.join(root, 'skills.config.json'), 'utf8'));
   const expectedCoreIds = Object.values(CoreSkillId).sort();
   const connectorIds = ['baidu-drive', 'connector-dingtalk', 'connector-feishu', 'connector-github', 'connector-wecom', 'pkulaw'];
-  expect(Object.keys(config.defaults).sort()).toEqual([...expectedCoreIds, ...connectorIds].sort());
+  const expertSkills = new Set(expertCatalog.experts.flatMap(expert => expert.skillIds));
+  expect(Object.keys(config.defaults).sort()).toEqual([...new Set([...expectedCoreIds, ...connectorIds, ...expertSkills])].sort());
+  for (const id of expertSkills) {
+    expect(config.defaults[id].enabled).toBe(true);
+    expect(fs.existsSync(path.join(root, id, 'SKILL.md'))).toBe(true);
+  }
 
   for (const id of expectedCoreIds) {
     expect(config.defaults[id]).toMatchObject({ enabled: true, alwaysEnabled: true });

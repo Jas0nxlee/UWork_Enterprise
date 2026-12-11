@@ -73,7 +73,7 @@ function validateContent(manifest: ExpertStoreManifest, content: string): Expert
   return catalog;
 }
 
-function remoteAvatarKeys(catalog: ExpertCatalog): Map<string, string> {
+export function remoteAvatarKeys(catalog: ExpertCatalog): Map<string, string> {
   const keys = new Map<string, string>();
   for (const expert of catalog.experts) {
     const url = parseAgentAvatarImageUrl(expert.icon);

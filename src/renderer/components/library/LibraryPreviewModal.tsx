@@ -1,21 +1,16 @@
 import {
   ArrowTopRightOnSquareIcon,
   ChatBubbleLeftRightIcon,
-  ChevronRightIcon,
-  ClipboardDocumentIcon,
-  EllipsisHorizontalIcon,
-  FolderIcon,
-  GlobeAltIcon,
-  InformationCircleIcon,
+  ChevronRightIcon, EllipsisHorizontalIcon,
+  FolderIcon, InformationCircleIcon,
   StarIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { StarIcon as StarSolidIcon } from '@heroicons/react/24/solid';
 import React, { useEffect, useRef, useState } from 'react';
 
 import {
-  LibraryAvailability,
-  LibraryItemKind,
+  LibraryAvailability
 } from '../../../shared/library/constants';
 import type {
   LibraryItem,
@@ -64,9 +59,7 @@ import {
   type LibraryItemAction as LibraryItemActionValue,
 } from './libraryItemActionPolicy';
 import {
-  formatLibraryTime,
-  getLibraryDisplayFileName,
-  isLibraryWebsiteItem,
+  formatLibraryTime
 } from './libraryItemPresentation';
 
 interface LibraryPreviewModalProps {
@@ -78,10 +71,7 @@ interface LibraryPreviewModalProps {
   onToggleFavorite: () => void;
   onOpenWithApp: () => void;
   onReveal: () => void;
-  onOpenLink: () => void;
-  onCopyLink: () => void;
   onOpenSession: (session: LibrarySessionRef) => void;
-  onShowSites: () => void;
 }
 
 /** The artifact read for a preview key; null when its file could not be read. */
@@ -91,17 +81,12 @@ interface LoadedLibraryPreview {
 }
 
 const HeaderIcon: React.FC<{ item: LibraryItem }> = ({ item }) => {
-  const isWebsite = isLibraryWebsiteItem(item);
   return (
     <div className="flex h-8 w-8 shrink-0 items-center justify-center">
-      {isWebsite ? (
-        <GlobeAltIcon className="h-[18px] w-[18px] text-primary" aria-hidden="true" />
-      ) : (
-        <FileTypeIcon
-          fileName={getLibraryDisplayFileName(item)}
+      <FileTypeIcon
+          fileName={item.title}
           className="h-[18px] w-[18px]"
         />
-      )}
     </div>
   );
 };
@@ -116,17 +101,15 @@ const ActionIcon: React.FC<{
       : <StarIcon className="h-4 w-4" />;
   }
   if (action === LibraryItemAction.RevealLocal) return <FolderIcon className="h-4 w-4" />;
-  if (action === LibraryItemAction.CopyLink) {
-    return <ClipboardDocumentIcon className="h-4 w-4" />;
-  }
+
   if (action === LibraryItemAction.ShareLocal) return <ShareUploadIcon className="h-4 w-4" />;
   if (action === LibraryItemAction.RelatedSessions) {
     return <ChatBubbleLeftRightIcon className="h-4 w-4" />;
   }
-  if (action === LibraryItemAction.OpenWithApp || action === LibraryItemAction.OpenLink) {
+  if (action === LibraryItemAction.OpenWithApp) {
     return <ArrowTopRightOnSquareIcon className="h-4 w-4" />;
   }
-  if (action === LibraryItemAction.ManageSite) return <GlobeAltIcon className="h-4 w-4" />;
+
   return <InformationCircleIcon className="h-4 w-4" />;
 };
 
@@ -137,9 +120,9 @@ const getActionLabel = (item: LibraryItem, action: LibraryItemActionValue): stri
       : i18nService.t('libraryAddFavorite');
   }
   if (action === LibraryItemAction.RevealLocal) return i18nService.t('libraryRevealFile');
-  if (action === LibraryItemAction.ManageSite) return i18nService.t('libraryManageSite');
-  if (action === LibraryItemAction.CopyLink) return i18nService.t('libraryCopyLink');
-  if (action === LibraryItemAction.OpenLink) return i18nService.t('libraryOpenLink');
+
+
+
   if (action === LibraryItemAction.ShareLocal) return i18nService.t('htmlShare');
   if (action === LibraryItemAction.RelatedSessions) {
     return i18nService.t('libraryRelatedSessions');
@@ -187,16 +170,13 @@ const LibraryPreviewModalContent: React.FC<LibraryPreviewModalProps> = ({
   onToggleFavorite,
   onOpenWithApp,
   onReveal,
-  onOpenLink,
-  onCopyLink,
   onOpenSession,
-  onShowSites,
 }) => {
   const artifactFileShare = useOptionalArtifactFileShare();
   const [preview, setPreview] = useState<LoadedLibraryPreview>();
   const [activePopover, setActivePopover] = useState<HeaderPopover>();
   const [isSessionsExpanded, setIsSessionsExpanded] = useState(false);
-  const localItem = item.itemKind === LibraryItemKind.LocalArtifact ? item : undefined;
+  const localItem = item;
   const localItemRef = useRef(localItem);
   localItemRef.current = localItem;
   const previewKey = localItem ? getLibraryPreviewKey(localItem) : undefined;
@@ -236,7 +216,7 @@ const LibraryPreviewModalContent: React.FC<LibraryPreviewModalProps> = ({
     : item.latestSession
       ? [item.latestSession]
       : [];
-  const previewActions = getLibraryPreviewActionIds(item);
+  const previewActions = getLibraryPreviewActionIds();
   const regularPreviewActions = previewActions.filter(
     action => action !== LibraryItemAction.RelatedSessions,
   );
@@ -268,9 +248,6 @@ const LibraryPreviewModalContent: React.FC<LibraryPreviewModalProps> = ({
     if (action === LibraryItemAction.ToggleFavorite) onToggleFavorite();
     else if (action === LibraryItemAction.OpenWithApp) onOpenWithApp();
     else if (action === LibraryItemAction.RevealLocal) onReveal();
-    else if (action === LibraryItemAction.OpenLink) onOpenLink();
-    else if (action === LibraryItemAction.CopyLink) onCopyLink();
-    else if (action === LibraryItemAction.ManageSite) onShowSites();
   };
 
   const togglePopover = (): void => {
@@ -456,8 +433,7 @@ const LibraryPreviewModalContent: React.FC<LibraryPreviewModalProps> = ({
             setIsSessionsExpanded(false);
           }}
         >
-          {localItem ? (
-            loading ? (
+          {loading ? (
               <div className={`flex h-full items-center justify-center ${MANAGEMENT_BODY_TEXT} text-secondary`}>
                 {i18nService.t('loading')}
               </div>
@@ -478,29 +454,6 @@ const LibraryPreviewModalContent: React.FC<LibraryPreviewModalProps> = ({
                   {i18nService.t('libraryOpenWithApp')}
                 </button>
               </div>
-            )
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-raised">
-                <GlobeAltIcon className="h-8 w-8 text-primary" />
-              </div>
-              <div>
-                <h3 className={`${MANAGEMENT_TITLE_TEXT} font-semibold text-foreground`}>
-                  {item.title}
-                </h3>
-                <p className={`${MANAGEMENT_BODY_TEXT} mt-1 max-w-md leading-[var(--lobster-leading-sm)] text-secondary`}>
-                  {i18nService.t('libraryCloudPreviewDescription')}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenLink}
-                className="inline-flex h-9 items-center gap-2 rounded-lg bg-action px-4 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover"
-              >
-                <ArrowTopRightOnSquareIcon className="h-4 w-4" />
-                {i18nService.t('libraryOpenLink')}
-              </button>
-            </div>
           )}
         </div>
       </section>
@@ -509,11 +462,8 @@ const LibraryPreviewModalContent: React.FC<LibraryPreviewModalProps> = ({
 };
 
 const LibraryPreviewModal: React.FC<LibraryPreviewModalProps> = props => {
-  if (props.item.itemKind !== LibraryItemKind.LocalArtifact) {
-    return <LibraryPreviewModalContent {...props} />;
-  }
   return (
-    <ArtifactFileShareProvider sessionId={props.item.latestSession.sessionId}>
+    <ArtifactFileShareProvider sessionId={props.item.latestSession?.sessionId ?? 'library'}>
       <LibraryPreviewModalContent {...props} />
     </ArtifactFileShareProvider>
   );

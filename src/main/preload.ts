@@ -155,12 +155,10 @@ import {
 } from '../shared/enterpriseAccount/constants';
 import { type FeedbackInput,FeedbackIpc } from '../shared/feedback/constants';
 import {
-  type HtmlShareAccessMode,
-  type HtmlShareAnalyticsInput,
-  type HtmlShareConfigurableStatus,
+  type HtmlShareAccessMode, type HtmlShareConfigurableStatus,
   HtmlShareIpc,
   type HtmlShareSourceType,
-  type HtmlShareStatus,
+  type HtmlShareStatus
 } from '../shared/htmlShare/constants';
 import { ImIpcChannel } from '../shared/im/constants';
 import { type ImageCreationCatalog, ImageCreationIpc, type ImageExampleReference } from '../shared/imageCreation/constants';
@@ -175,13 +173,11 @@ import { LibraryIpc } from '../shared/library/constants';
 import type {
   LibraryArtifactCandidate,
   LibraryBackfillState,
-  LibraryChangedPayload,
-  LibraryCloudListOptions,
-  LibraryFavoriteInput,
+  LibraryChangedPayload, LibraryFavoriteInput,
   LibraryGetLocalItemsInput,
   LibraryLocalListOptions,
   LibraryLocalTaskGroupsOptions,
-  LibraryLocalTaskItemsOptions,
+  LibraryLocalTaskItemsOptions
 } from '../shared/library/types';
 import {
   type ListLocalWebServicesOptions,
@@ -1490,13 +1486,8 @@ contextBridge.exposeInMainWorld('electron', {
     updateAccessMode: (options: { shareId: string; accessMode: HtmlShareAccessMode }) =>
       ipcRenderer.invoke(HtmlShareIpc.UpdateAccessMode, options),
     disable: (shareId: string) => ipcRenderer.invoke(HtmlShareIpc.Disable, shareId),
-    deletePermanently: (shareId: string) =>
-      ipcRenderer.invoke(HtmlShareIpc.DeletePermanently, shareId),
-    get: (shareId: string) => ipcRenderer.invoke(HtmlShareIpc.Get, shareId),
     getQuota: () => ipcRenderer.invoke(HtmlShareIpc.GetQuota),
     getTrialPolicy: () => ipcRenderer.invoke(HtmlShareIpc.GetTrialPolicy),
-    getAnalytics: (options: HtmlShareAnalyticsInput) =>
-      ipcRenderer.invoke(HtmlShareIpc.GetAnalytics, options),
   },
   shareDeployment: {
     detectProjectCandidates: (options: ShareDeploymentDetectCandidatesInput) =>
@@ -1540,8 +1531,6 @@ contextBridge.exposeInMainWorld('electron', {
       ipcRenderer.invoke(LibraryIpc.ListLocalTaskGroups, options),
     listLocalTaskItems: (options: LibraryLocalTaskItemsOptions) =>
       ipcRenderer.invoke(LibraryIpc.ListLocalTaskItems, options),
-    listCloud: (options: LibraryCloudListOptions = {}) =>
-      ipcRenderer.invoke(LibraryIpc.ListCloud, options),
     getLocalItems: (input: LibraryGetLocalItemsInput) =>
       ipcRenderer.invoke(LibraryIpc.GetLocalItems, input),
     getLocalDetail: (itemId: string) =>

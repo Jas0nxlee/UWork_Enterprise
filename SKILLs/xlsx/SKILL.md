@@ -3,7 +3,7 @@ name: xlsx
 description: "创建、编辑、分析与校验 Excel 电子表格（.xlsx/.csv），支持右侧实时编辑、动态公式与零错误校验。"
 license: Proprietary. LICENSE.txt has complete terms
 official: true
-version: 2.0.0
+version: 2.0.1
 ---
 
 # XLSX 电子表格创建与编辑指南
@@ -20,6 +20,7 @@ version: 2.0.0
      3. 编辑返回结果已带重算后的最新值，无需重复调用 `excel_read` 验证；若报 `revision` 冲突则重新 `excel_read` 后重试。
 
 2. **从零新建 `.xlsx` 或批量脚本处理**
+   - 在 Apple 芯片 Mac 上，运行脚本时使用本技能的 `"<skill_dir>/scripts/python"`。安装包已包含 Python、openpyxl、pandas 和 NumPy。
    - **`openpyxl`**：适合新建结构化报表、写公式、设置数字格式、颜色、边框、冻结窗格与原生图表。
    - **`pandas`**：适合大规模 CSV/Excel 数据清洗、聚合与统计分析；**注意**：修改已有工作簿时不要用 `df.to_excel()` 直接覆盖（会丢失原有公式、图表和样式），应将分析结果用 `openpyxl` 写回目标区域。
 
@@ -49,7 +50,7 @@ version: 2.0.0
 2. **公式重算与缓存值刷新（按环境优雅处理）**：
    - `openpyxl` 写入的公式默认不含缓存计算值：
      - 若工作簿已通过 LobsterAI 右侧编辑器（`excel_read` / `excel_edit`）打开或编辑，编辑器会自动重算。
-     - 若本机存在可用的无头 LibreOffice，可运行 `python "<skill_dir>/recalc.py" <文件.xlsx> 30` 检查返回 JSON 中的 `status` 与 `error_summary`，发现错误及时修复。
+     - 若本机存在可用的无头 LibreOffice，可运行 `"<skill_dir>/scripts/python" "<skill_dir>/recalc.py" <文件.xlsx> 30` 检查返回 JSON 中的 `status` 与 `error_summary`，发现错误及时修复。
      - 若 `recalc.py` 提示无可用 LibreOffice 或超时，**立即停止重试，不要寻找其他桌面软件**；核对公式逻辑无误后交付，并在回复中如实说明「公式语法与数据结构已校验，缓存值将在打开表格时自动计算」。
 3. **绝对红线（严禁弹窗）**：
    - **严禁使用 `open -a`、`osascript`、直接运行 `.app` 可执行文件或启用 `computer-use` 来启动 Excel、WPS、Numbers 或图形界面 LibreOffice 打开或重算表格**。

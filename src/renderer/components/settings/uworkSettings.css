@@ -1,0 +1,13 @@
+.uwork-settings-card {
+  @apply min-w-0 rounded-2xl border border-border bg-surface p-4 text-sm text-foreground;
+}
+.uwork-settings-card h3 { @apply text-sm font-semibold; }
+.uwork-control {
+  @apply inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-border bg-surface px-3 py-1 text-xs font-medium text-foreground;
+}
+button.uwork-control { @apply hover:bg-surface-raised disabled:opacity-50; }
+.uwork-usage-table table { @apply w-full border-collapse text-xs tabular-nums; }
+.uwork-usage-table th, .uwork-usage-table td { @apply border-b border-border px-3 py-2 text-right; }
+.uwork-usage-table th { @apply bg-surface-raised font-medium text-secondary; }
+.uwork-usage-table tr > :first-child { @apply text-left; }
+.uwork-usage-table tbody tr:last-child td { @apply border-b-0; }

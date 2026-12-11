@@ -69,7 +69,6 @@ import {
   AuthIpcChannel,
   type AuthLifecycleEvent,
   AuthLifecycleEventType,
-  AuthLoginFailureReason,
   AuthRefreshFailureKind,
   AuthRefreshOutcome,
   AuthRefreshReason,
@@ -183,14 +182,12 @@ import { resolveEnterpriseQuotaError } from '../shared/enterpriseAccount/quotaEr
 import { ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../shared/featureFlags';
 import {
   HtmlShareAccessMode,
-  type HtmlShareAccessMode as HtmlShareAccessModeValue,
-  type HtmlShareAnalyticsInput,
-  type HtmlShareConfigurableStatus,
+  type HtmlShareAccessMode as HtmlShareAccessModeValue, type HtmlShareConfigurableStatus,
   HtmlShareIpc,
   HtmlShareSourceType,
   type HtmlShareSourceType as HtmlShareSourceTypeValue,
   HtmlShareStatus,
-  type HtmlShareStatus as HtmlShareStatusValue,
+  type HtmlShareStatus as HtmlShareStatusValue
 } from '../shared/htmlShare/constants';
 import { DEFAULT_IM_INSTANCE_ID } from '../shared/im/agentBinding';
 import { ImIpcChannel } from '../shared/im/constants';
@@ -452,10 +449,9 @@ import {
   evaluateAuthAccessState,
   resolveAndPersistAuthAccessPolicy,
 } from './libs/authAccessPolicy';
-import { openBrowserLogin } from './libs/authBrowserLogin';
 import { AuthCallbackRouter } from './libs/authCallbackRouter';
 import { AuthGateLifecycleCoordinator } from './libs/authGateLifecycle';
-import { startAuthLocalCallback, stopAuthLocalCallback } from './libs/authLocalCallbackServer';
+import { stopAuthLocalCallback } from './libs/authLocalCallbackServer';
 import { AuthLoginAttempt } from './libs/authLoginAttempt';
 import {
   type AuthFetch,
@@ -597,18 +593,14 @@ import {
   packageArtifactFile,
 } from './libs/htmlShare/artifactFileSharePackager';
 import {
-  createGeneratedVideoShare,
-  deleteHtmlSharePermanently,
-  getGeneratedVideoShareSource,
-  getHtmlShareAnalytics,
-  getHtmlShareBySource,
+  createGeneratedVideoShare, getGeneratedVideoShareSource, getHtmlShareBySource,
   getHtmlShareQuota,
   getPublishingTrialPolicy,
   resolveLegacyGeneratedVideoSource,
   updateHtmlShare,
   updateHtmlShareAccessMode,
   updateHtmlShareStatus,
-  uploadHtmlShare,
+  uploadHtmlShare
 } from './libs/htmlShare/htmlShareClient';
 import {
   sanitizeOptionalHtmlShareContent,
@@ -843,6 +835,7 @@ import { SqliteStore } from './sqliteStore';
 import { StartupProfiler } from './startupProfiler';
 import { createTray, destroyTray, updateTrayMenu, updateTrayReminder } from './trayManager';
 import { UworkAccount } from './uwork/account';
+import { bundledExpertAvatarKeys, bundledExpertCatalog } from './uwork/bundledExpertCatalog';
 import {
   createVideoReferenceImagePreview,
   videoConfirmationFailure,
@@ -1007,33 +1000,6 @@ interface HtmlShareUpdateStatusInput {
 interface HtmlShareUpdateAccessModeInput {
   shareId: string;
   accessMode: HtmlShareAccessModeValue;
-}
-
-function sanitizeHtmlShareAnalyticsInput(input: unknown): HtmlShareAnalyticsInput {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new Error('Invalid HTML share analytics request.');
-  }
-  const source = input as Record<string, unknown>;
-  const from = sanitizeOptionalHtmlShareString(source.from, 'from', 10);
-  const to = sanitizeOptionalHtmlShareString(source.to, 'to', 10);
-  if (Boolean(from) !== Boolean(to)) {
-    throw new Error('from and to must be provided together.');
-  }
-  for (const [fieldName, value] of [['from', from], ['to', to]] as const) {
-    if (!value) continue;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      throw new Error(`${fieldName} must use YYYY-MM-DD format.`);
-    }
-    const parsed = new Date(`${value}T00:00:00.000Z`);
-    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
-      throw new Error(`${fieldName} must be a valid date.`);
-    }
-  }
-  return {
-    shareId: sanitizeHtmlShareString(source.shareId, 'shareId', 64),
-    ...(from ? { from } : {}),
-    ...(to ? { to } : {}),
-  };
 }
 
 interface ShareDeploymentAnalyzeProjectDirectoryInput {
@@ -2436,10 +2402,10 @@ const getAuthAccessState = (): AuthAccessState => {
   return evaluateAuthAccessState({
     policy: resolvedAuthAccessPolicy,
     enterpriseLoginHidden: enterpriseConfig?.ui?.login === 'hide',
-    hasCredentials: Boolean(store.get('auth_tokens')),
+    hasCredentials: false,
     verifiedUworkSession: uworkAccount.hasVerifiedSession(),
     lastSessionChangeReason: lastAuthGateSessionChangeReason,
-    privacyAgreed: store.get<boolean>('privacy_agreed') === true,
+    privacyAgreed: store.get<boolean>('uwork_onboarding_complete') === true,
   });
 };
 
@@ -3204,7 +3170,8 @@ const getExpertStore = (): ExpertStore => {
 let agentManager: AgentManager | null = null;
 const getAgentManager = () => {
   if (!agentManager) {
-    agentManager = new AgentManager(getCoworkStore(), () => getExpertStore().getCatalog(), () => getCoworkStore().remoteCreationOwner());
+    agentManager = new AgentManager(getCoworkStore(), async () => bundledExpertCatalog,
+      () => getCoworkStore().remoteCreationOwner(), () => getExpertStore().getCatalog());
   }
   return agentManager;
 };
@@ -6435,7 +6402,7 @@ if (!gotTheLock) {
       defaultCwd: resolveAgentDefaultWorkingDirectory, settingsRuntime: remoteSettingsRuntime, notifyAgents: notifyAgentsChanged,
       assertSettingsTurn: (sessionId, requestId, agentId) => getDshBootstrap().runtimeAdapter.assertRemoteDelegation(sessionId, requestId, agentId),
       syncSettings: async () => { const result = await syncOpenClawConfig({ reason: 'remote-agent-settings' }); if (!result.success || !getDshBootstrap().isReadyForTurns()) throw new Error('SETTINGS_OPERATION_PENDING'); },
-      expertEndpoint: getExpertStoreUrl, expertAvatar: url => getExpertStore().getRemoteAvatarKeys()?.get(url) ?? null,
+      expertEndpoint: getExpertStoreUrl, expertAvatar: url => bundledExpertAvatarKeys.get(url) ?? getExpertStore().getRemoteAvatarKeys()?.get(url) ?? null,
       library: () => libraryIndexService, captureFile: captureLibraryFileAccess, hasLock: gotTheLock,
       disposeSecurity: close => { disposeRemoteSecurity = close; },
       supportsQuestions: () => {
@@ -9124,24 +9091,12 @@ if (!gotTheLock) {
     return quota;
   };
 
-  ipcMain.handle(AuthIpcChannel.Login, async (_event, { loginUrl }: { loginUrl?: string } = {}) => {
-    const generation = authLoginAttempt.begin();
-    authCallbackRouter.clearPending();
-    await Promise.all([stopAuthLocalCallback(), authLoginAttempt.waitForExchange()]);
-    const isCurrent = () => authLoginAttempt.isCurrent(generation);
-    if (!isCurrent()) return { success: false, reason: AuthLoginFailureReason.Cancelled };
-    return openBrowserLogin({
-      baseUrl: loginUrl || `${getServerApiBaseUrl()}/login`,
-      openExternal: url => shell.openExternal(url),
-      isCurrent,
-      startLocalCallback: () => startAuthLocalCallback({
-        onCode: code => {
-          if (!isCurrent()) return;
-          authCallbackRouter.handleAuthCode(code);
-          focusMainWindow('local auth callback');
-        },
-      }),
-    });
+  // Enterprise authentication uses the UWork IPC handoff with the selected organization.
+  ipcMain.handle(AuthIpcChannel.Login, () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return { success: false };
+    focusMainWindow('UWork enterprise sign-in');
+    if (!isAuthGateBlocked()) mainWindow.webContents.send(AppIpcChannel.OpenSettings, { tab: OpenSettingsTab.Uwork });
+    return { success: true };
   });
 
   ipcMain.handle(AuthIpcChannel.CancelLogin, async () => {
@@ -10330,29 +10285,6 @@ if (!gotTheLock) {
     }
   });
 
-  ipcMain.handle(HtmlShareIpc.Get, async (_event, shareId: unknown) => {
-    try {
-      const id = sanitizeHtmlShareString(shareId, 'shareId', 64);
-      const resp = await fetchWithAuth(
-        `${getServerApiBaseUrl()}/api/html-shares/${encodeURIComponent(id)}`,
-      );
-      const body = (await resp.json().catch((): null => null)) as {
-        code?: number;
-        message?: string;
-        data?: unknown;
-      } | null;
-      if (!resp.ok || body?.code !== 0) {
-        return { success: false, error: body?.message || `Share lookup failed: ${resp.status}` };
-      }
-      return { success: true, share: body.data };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to load share',
-      };
-    }
-  });
-
   ipcMain.handle(HtmlShareIpc.GetQuota, async () => {
     try {
       return await getHtmlShareQuota(getServerApiBaseUrl(), fetchWithAuth);
@@ -10380,24 +10312,6 @@ if (!gotTheLock) {
     }
   });
 
-  ipcMain.handle(HtmlShareIpc.GetAnalytics, async (_event, input: unknown) => {
-    try {
-      const options = sanitizeHtmlShareAnalyticsInput(input);
-      return await getHtmlShareAnalytics(
-        getServerApiBaseUrl(),
-        fetchWithAuth,
-        options.shareId,
-        options,
-      );
-    } catch (error) {
-      console.error('[HtmlShare] failed to load owner analytics:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to load share analytics',
-      };
-    }
-  });
-
   ipcMain.handle(HtmlShareIpc.Disable, async (_event, shareId: unknown) => {
     try {
       const id = sanitizeHtmlShareString(shareId, 'shareId', 64);
@@ -10412,23 +10326,6 @@ if (!gotTheLock) {
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Failed to disable share',
-      };
-    }
-  });
-
-  ipcMain.handle(HtmlShareIpc.DeletePermanently, async (_event, shareId: unknown) => {
-    try {
-      const id = sanitizeHtmlShareString(shareId, 'shareId', 64);
-      return await deleteHtmlSharePermanently(
-        getServerApiBaseUrl(),
-        fetchWithAuth,
-        id,
-      );
-    } catch (error) {
-      console.error('[HtmlShare] failed to permanently delete shared file:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to delete shared file',
       };
     }
   });
@@ -11235,7 +11132,7 @@ if (!gotTheLock) {
   });
 
   registerUworkHandlers({ account: uworkAccount, window: () => mainWindow, blocked: isAuthGateBlocked,
-    install: (zip, signal) => getSkillManager().downloadSkill(zip, signal),
+    install: (zip, signal, marketSlug) => getSkillManager().downloadSkill(zip, signal, { marketSlug }),
   });
   registerProviderModelDiscoveryHandlers();
 
@@ -17070,14 +16967,8 @@ if (!gotTheLock) {
     registerLibraryIpcHandlers({
       localStore: libraryLocalStore,
       fileAccess: libraryFileAccess,
-      getFavoriteOwnerKey: () => getCurrentMediaAccountScope()?.ownerAccountKey ?? null,
       getOwner: getCurrentRemoteOwner,
       indexService: libraryIndexService,
-      getServerApiBaseUrl,
-      fetchWithAuth: (url, options) => {
-        const { scopedFetch } = capturePublishingRequest();
-        return scopedFetch(url, options);
-      },
     });
 
     initializeKeyfromAttribution(store);

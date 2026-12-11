@@ -3,7 +3,14 @@ import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import { checkCoworkWorkingDirectory, CoworkWorkingDirectoryIssue } from './coworkWorkingDirectory';
+import { checkCoworkWorkingDirectory, CoworkWorkingDirectoryIssue, getDefaultCoworkProjectDirectory } from './coworkWorkingDirectory';
+
+test('resolves the default project under the home directory on each desktop platform', () => {
+  expect(getDefaultCoworkProjectDirectory('/Users/test user', 'darwin')).toBe('/Users/test user/UWork/project');
+  expect(getDefaultCoworkProjectDirectory('/home/test', 'linux')).toBe('/home/test/UWork/project');
+  expect(getDefaultCoworkProjectDirectory('D:\\Users\\测试', 'win32')).toBe('D:\\Users\\测试\\UWork\\project');
+  expect(getDefaultCoworkProjectDirectory('\\\\server\\profiles\\user', 'win32')).toBe('\\\\server\\profiles\\user\\UWork\\project');
+});
 
 describe('checkCoworkWorkingDirectory', () => {
   let root: string;
@@ -44,7 +51,7 @@ describe('checkCoworkWorkingDirectory', () => {
   });
 
   test('recreates an app-managed folder when it is missing', () => {
-    const managed = path.join(root, 'lobsterai', 'project');
+    const managed = getDefaultCoworkProjectDirectory(root);
 
     expect(checkCoworkWorkingDirectory(managed, { recreatableDirectories: [managed] }))
       .toEqual({ ok: true, directory: managed });

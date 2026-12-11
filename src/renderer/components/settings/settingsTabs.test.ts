@@ -33,7 +33,6 @@ describe('settings tab normalization', () => {
       SettingsTabId.Plugins,
       SettingsTabId.DataPrivacy,
       SettingsTabId.Experimental,
-      SettingsTabId.Help,
       SettingsTabId.About,
     ];
     for (const tab of activeTabs) {
@@ -45,6 +44,7 @@ describe('settings tab normalization', () => {
     expect(normalizeSettingsTab(SettingsTabId.RemoteDevices)).toBe(
       ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC ? SettingsTabId.RemoteDevices : SettingsTabId.General,
     );
+    expect(normalizeSettingsTab(SettingsTabId.Help)).toBe(SettingsTabId.General);
     expect(normalizeSettingsTab(undefined)).toBe(SettingsTabId.General);
     expect(normalizeSettingsTab(SettingsTabId.CoworkAgentEngine)).toBe(SettingsTabId.General);
     expect(normalizeSettingsTab(SettingsTabId.CoworkDreaming)).toBe(SettingsTabId.General);
@@ -80,7 +80,6 @@ describe('settings sidebar tab order', () => {
       SettingsTabId.Plugins,
       SettingsTabId.Experimental,
       SettingsTabId.Shortcuts,
-      SettingsTabId.Help,
       SettingsTabId.About,
     ]);
   });

@@ -1370,8 +1370,8 @@ const SitesView: React.FC<SitesViewProps> = ({
                         canVisit ? 'bg-emerald-500' : 'bg-tertiary'
                       }`} />
                       {i18nService.t(canVisit
-                        ? 'libraryCloudAvailability_available'
-                        : 'libraryCloudAvailability_unavailable')}
+                        ? 'sitesResourceAccessible'
+                        : 'sitesResourceUnavailable')}
                     </span>
                     {showSubscriptionRecovery && recoveryAnalyticsContext && (
                       <PublishingSubscriptionRecoveryButton

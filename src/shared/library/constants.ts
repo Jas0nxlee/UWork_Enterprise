@@ -9,48 +9,8 @@ export type LibraryItemKind = typeof LibraryItemKind[keyof typeof LibraryItemKin
 
 export const LibrarySourceFilter = {
   Local: 'local',
-  Cloud: 'cloud',
 } as const;
 export type LibrarySourceFilter = typeof LibrarySourceFilter[keyof typeof LibrarySourceFilter];
-
-export const LibraryNavigationEvent = {
-  OpenCloud: 'lobsterai:library-open-cloud',
-} as const;
-
-export type LibraryNavigationEvent =
-  (typeof LibraryNavigationEvent)[keyof typeof LibraryNavigationEvent];
-
-export const LibraryCloudKind = {
-  All: 'all',
-  SharedFile: LibraryItemKind.SharedFile,
-  DeployedSite: LibraryItemKind.DeployedSite,
-} as const;
-export type LibraryCloudKind = typeof LibraryCloudKind[keyof typeof LibraryCloudKind];
-
-export const LibrarySharedStatusFilter = {
-  All: 'all',
-  Live: 'live',
-  Disabled: 'disabled',
-} as const;
-export type LibrarySharedStatusFilter =
-  typeof LibrarySharedStatusFilter[keyof typeof LibrarySharedStatusFilter];
-
-export const LibraryCloudAvailabilityFilter = {
-  All: 'all',
-  Available: 'available',
-  Unavailable: 'unavailable',
-} as const;
-export type LibraryCloudAvailabilityFilter =
-  typeof LibraryCloudAvailabilityFilter[keyof typeof LibraryCloudAvailabilityFilter];
-
-export const LibraryCloudUnavailableReason = {
-  ShareNotLive: 'share_not_live',
-  SiteNotOnline: 'site_not_online',
-  FreeAccessExpired: 'free_access_expired',
-  EntitlementGraceExpired: 'entitlement_grace_expired',
-} as const;
-export type LibraryCloudUnavailableReason =
-  typeof LibraryCloudUnavailableReason[keyof typeof LibraryCloudUnavailableReason];
 
 export const LibraryCategory = {
   All: 'all',
@@ -149,7 +109,6 @@ export const LibraryErrorCode = {
   NotAvailable: 'not_available',
   PermissionDenied: 'permission_denied',
   NotAuthenticated: 'not_authenticated',
-  CloudUnavailable: 'cloud_unavailable',
   Internal: 'internal_error',
 } as const;
 export type LibraryErrorCode = typeof LibraryErrorCode[keyof typeof LibraryErrorCode];
@@ -169,7 +128,6 @@ export const LibraryIpc = {
   ListLocal: 'library:listLocal',
   ListLocalTaskGroups: 'library:listLocalTaskGroups',
   ListLocalTaskItems: 'library:listLocalTaskItems',
-  ListCloud: 'library:listCloud',
   GetLocalItems: 'library:getLocalItems',
   GetLocalDetail: 'library:getLocalDetail',
   GetLocalAccess: 'library:getLocalAccess',
@@ -196,8 +154,6 @@ export const LibraryLimits = {
   MaxCandidateBatchSize: 100,
   MaxCandidateStringLength: 4096,
   MaxCandidateBatchStringLength: 200_000,
-  MaxFavoriteCloudPages: 5,
-  MaxFilteredCloudPages: 10,
   WatchDirectoryLimit: 512,
   WatchDebounceMs: 300,
   ReconcileBatchSize: 100,
@@ -210,7 +166,6 @@ export const LIBRARY_INDEX_POLICY_VERSION = 3;
 
 export const LibraryFavoriteScope = {
   LocalDevice: 'device',
-  CloudPrefix: 'cloud:',
 } as const;
 
 const WEB_EXTENSIONS = new Set(['.html', '.htm']);
@@ -275,22 +230,6 @@ export const isLibraryItemKind = (value: unknown): value is LibraryItemKind => (
 
 export const isLibraryCategory = (value: unknown): value is LibraryCategory => (
   typeof value === 'string' && Object.values(LibraryCategory).includes(value as LibraryCategory)
-);
-
-export const isLibrarySharedStatusFilter = (
-  value: unknown,
-): value is LibrarySharedStatusFilter => (
-  typeof value === 'string'
-  && Object.values(LibrarySharedStatusFilter).includes(value as LibrarySharedStatusFilter)
-);
-
-export const isLibraryCloudAvailabilityFilter = (
-  value: unknown,
-): value is LibraryCloudAvailabilityFilter => (
-  typeof value === 'string'
-  && Object.values(LibraryCloudAvailabilityFilter).includes(
-    value as LibraryCloudAvailabilityFilter,
-  )
 );
 
 export const isLibraryRelationKind = (value: unknown): value is LibraryRelationKind => (

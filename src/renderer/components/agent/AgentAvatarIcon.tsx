@@ -6,6 +6,8 @@ import {
 } from '@shared/agent/avatar';
 import React, { useState } from 'react';
 
+import engineeringAvatar0 from '../../assets/agent-avatars/455fda01cc62bb500dffb738c3ae14bd.webp';
+import engineeringAvatar1 from '../../assets/agent-avatars/00968437b58a79a2485cbb41f76759bc.webp';
 import artboardIconUrl from '../../assets/agent-avatars/artboard.svg';
 import booksIconUrl from '../../assets/agent-avatars/books.svg';
 import brainIconUrl from '../../assets/agent-avatars/brain.svg';
@@ -112,6 +114,11 @@ export const getAgentAvatarSvgUrl = (svg: AgentAvatarSvg): string => {
   return AGENT_AVATAR_SVG_URLS[svg] ?? AGENT_AVATAR_SVG_URLS[DefaultAgentAvatar.svg];
 };
 
+const bundledExpertImages: Record<string, string> = {
+  'https://ydhardwarecommon.nosdn.127.net/455fda01cc62bb500dffb738c3ae14bd.webp': engineeringAvatar0,
+  'https://ydhardwarecommon.nosdn.127.net/00968437b58a79a2485cbb41f76759bc.webp': engineeringAvatar1,
+};
+
 interface AgentAvatarIconProps {
   value?: string | null;
   className?: string;
@@ -146,7 +153,7 @@ const AgentAvatarIcon: React.FC<AgentAvatarIconProps> = ({
   };
 
   if (imageUrl && failedImage !== imageUrl) {
-    return <img src={imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+    return <img src={bundledExpertImages[imageUrl] ?? imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
       onError={() => setFailedImage(imageUrl)} className={`inline-block shrink-0 rounded-full object-cover ${className}`} />;
   }
 

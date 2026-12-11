@@ -1,16 +1,12 @@
 import {
   ArrowPathIcon,
   ArrowTopRightOnSquareIcon,
-  ChatBubbleLeftRightIcon,
-  ClipboardDocumentIcon,
-  DocumentIcon,
-  FolderIcon,
-  GlobeAltIcon,
-  ListBulletIcon,
+  ChatBubbleLeftRightIcon, DocumentIcon,
+  FolderIcon, ListBulletIcon,
   MagnifyingGlassIcon,
   Squares2X2Icon,
   StarIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { StarIcon as StarSolidIcon } from '@heroicons/react/24/solid';
 import React, {
@@ -25,35 +21,24 @@ import { useSelector } from 'react-redux';
 
 import {
   LibraryCategory,
-  LibraryChangeReason,
-  LibraryCloudAvailabilityFilter,
-  LibraryCloudKind,
-  LibraryErrorCode,
+  LibraryChangeReason, LibraryErrorCode,
   LibraryItemKind,
   LibraryLimits,
   LibraryLocalProtocol,
   LibraryLocalSort,
   LibrarySourceFilter,
-  LibraryViewMode,
+  LibraryViewMode
 } from '../../../shared/library/constants';
 import type {
-  LibraryChangedPayload,
-  LibraryCloudItem,
-  LibraryCloudListData,
-  LibraryItem,
+  LibraryChangedPayload, LibraryItem,
   LibraryLocalDetailData,
   LibraryLocalListData,
   LibrarySessionRef,
-  LocalArtifactItem,
+  LocalArtifactItem
 } from '../../../shared/library/types';
 import { loadDetectedFileArtifact } from '../../services/artifactDetection';
-import { copyTextToClipboard } from '../../services/clipboard';
 import { i18nService } from '../../services/i18n';
 import { startLibraryBackfill } from '../../services/libraryBackfill';
-import {
-  PublishingSubscriptionRecoveryCoordinatorEvent,
-  reconcilePublishingSubscriptionRecovery,
-} from '../../services/publishingSubscriptionRecovery';
 import type { RootState } from '../../store';
 import {
   ArtifactPreviewActionSource,
@@ -64,7 +49,6 @@ import {
   useOptionalArtifactFileShare,
 } from '../artifacts/ArtifactFileShareController';
 import { isArtifactFileShareable } from '../artifacts/artifactFileSharePolicy';
-import { shouldShowFreePublishingDeleteQuotaNotice } from '../artifacts/publishingDeleteNoticePolicy';
 import CardOverflowMenu, { type CardOverflowMenuItem } from '../common/CardOverflowMenu';
 import {
   MANAGEMENT_BODY_TEXT,
@@ -72,7 +56,6 @@ import {
   MANAGEMENT_PAGE_TITLE_TEXT,
   MANAGEMENT_TITLE_TEXT,
 } from '../common/managementTypography';
-import CloudFilesIcon from '../icons/CloudFilesIcon';
 import FileTypeIcon from '../icons/fileTypes/FileTypeIcon';
 import LocalFilesIcon from '../icons/LocalFilesIcon';
 import ShareUploadIcon from '../icons/ShareUploadIcon';
@@ -107,16 +90,10 @@ import {
   type LibraryItemAction as LibraryItemActionValue,
 } from './libraryItemActionPolicy';
 import {
-  formatLibraryTime,
-  getLibraryDisplayFileName,
-  getLibraryItemStatus,
-  getLibrarySourceLabel,
-  isLibraryWebsiteItem,
+  formatLibraryTime, getLibraryItemStatus
 } from './libraryItemPresentation';
 import {
-  applyLibraryFavoriteState,
-  removeLibraryCloudItem,
-  restoreLibraryFavoriteState,
+  applyLibraryFavoriteState, restoreLibraryFavoriteState
 } from './libraryListState';
 import {
   LibraryLoadingIndicator,
@@ -142,7 +119,6 @@ import {
   LibraryRefreshOutcome,
 } from './libraryRefreshCoordinator';
 import { getLibrarySessionAnchorKey, type LibraryScrollAnchor } from './libraryScrollAnchor';
-import LibraryCloudView from './LibrarySharedFilesView';
 import { groupLibraryItemsByTask } from './libraryTaskGrouping';
 import LibraryThumbnail from './LibraryThumbnail';
 import LibraryVirtualizedGroups, {
@@ -163,17 +139,8 @@ interface LibraryViewProps {
   isSidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   onOpenSession: (session: LibrarySessionRef) => void;
-  sitesHidden?: boolean;
-  sitesReadOnly?: boolean;
   updateBadge?: React.ReactNode;
-  requestedSource?: LibrarySourceFilter;
   navigationRequestId?: number;
-}
-
-interface LibraryCloudResolvedQuery {
-  queryKey: string;
-  scopeKey: string;
-  availability: LibraryCloudAvailabilityFilter;
 }
 
 const CardDetailLoadStatus = {
@@ -199,19 +166,6 @@ const EMPTY_LOCAL: LibraryLocalListData = {
   counts: { total: 0, available: 0, missing: 0 },
 };
 
-const EMPTY_CLOUD: LibraryCloudListData = {
-  list: [],
-  hasMore: false,
-  counts: { sharedFile: 0, deployedSite: 0 },
-  sharedStatusCounts: { all: 0, live: 0, disabled: 0 },
-};
-
-const appendUniqueItems = <T extends LibraryItem>(current: T[], next: T[]): T[] => {
-  const items = new Map(current.map(item => [`${item.itemKind}:${item.itemId}`, item]));
-  for (const item of next) items.set(`${item.itemKind}:${item.itemId}`, item);
-  return [...items.values()];
-};
-
 const CATEGORY_FILTERS = [
   LibraryCategory.All,
   LibraryCategory.Slides,
@@ -221,11 +175,6 @@ const CATEGORY_FILTERS = [
   LibraryCategory.Image,
   LibraryCategory.Media,
   LibraryCategory.Other,
-] as const;
-
-const SOURCE_FILTERS = [
-  LibrarySourceFilter.Local,
-  LibrarySourceFilter.Cloud,
 ] as const;
 
 const getLocalLibraryError = (code?: LibraryErrorCode, fallback?: string): string => {
@@ -241,54 +190,10 @@ const formatLibrarySessionTime = (value: number): string => new Intl.DateTimeFor
   { hour: '2-digit', minute: '2-digit' },
 ).format(new Date(value));
 
-const SourceTab: React.FC<{
-  source: LibrarySourceFilter;
-  active: boolean;
-  loading?: boolean;
-  announceLoading?: boolean;
-  onClick: () => void;
-}> = ({
-  source,
-  active,
-  loading = false,
-  announceLoading = false,
-  onClick,
-}) => (
-  <button
-    type="button"
-    role="tab"
-    aria-selected={active}
-    onClick={onClick}
-    className={`non-draggable relative inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-6 ${MANAGEMENT_PAGE_TITLE_TEXT} font-semibold transition-colors ${
-      active ? 'bg-surface-raised text-foreground' : 'text-secondary hover:text-foreground'
-    }`}
-  >
-    {source === LibrarySourceFilter.Local ? (
-      <LocalFilesIcon className="h-[18px] w-[18px] shrink-0" />
-    ) : (
-      <CloudFilesIcon className="h-[18px] w-[18px] shrink-0" />
-    )}
-    {i18nService.t(`librarySource_${source}`)}
-    {loading && (
-      <span className="absolute inset-y-0 right-1.5 flex w-3.5 items-center justify-center">
-        <LibraryLoadingIndicator
-          label={i18nService.t('libraryUpdating')}
-          announce={announceLoading}
-        />
-      </span>
-    )}
-  </button>
-);
-
 const LibraryListItemIcon: React.FC<{ item: LibraryItem }> = ({ item }) => {
-  const isWebsite = isLibraryWebsiteItem(item);
   return (
     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-raised">
-      {isWebsite ? (
-        <GlobeAltIcon className="h-[18px] w-[18px] text-primary" aria-hidden="true" />
-      ) : (
-        <FileTypeIcon fileName={getLibraryDisplayFileName(item)} className="h-[18px] w-[18px]" />
-      )}
+      <FileTypeIcon fileName={item.title} className="h-[18px] w-[18px]" />
     </div>
   );
 };
@@ -348,7 +253,7 @@ const LibraryItemCard: React.FC<{
           {item.title}
         </h3>
         <div className={`mt-1 flex min-w-0 items-center gap-1.5 ${MANAGEMENT_META_TEXT} leading-[var(--lobster-leading-xs)] text-secondary`}>
-          <span className="truncate">{getLibrarySourceLabel(item)}</span>
+          <span className="truncate">{i18nService.t('libraryLocalArtifact')}</span>
           <span aria-hidden="true">·</span>
           <span className="truncate">{getLibraryItemStatus(item)}</span>
         </div>
@@ -373,33 +278,20 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
   isSidebarCollapsed,
   onToggleSidebar,
   onOpenSession,
-  sitesHidden = false,
-  sitesReadOnly = false,
   updateBadge,
-  requestedSource = LibrarySourceFilter.Local,
   navigationRequestId = 0,
 }) => {
   const artifactFileShare = useOptionalArtifactFileShare();
   const ownerAccountKey = useSelector((state: RootState) => state.auth.ownerAccountKey);
-  const subscriptionStatus = useSelector(
-    (state: RootState) => state.auth.quota?.subscriptionStatus,
-  );
-  const showFreeShareDeleteQuotaNotice = useSelector((state: RootState) => (
-    shouldShowFreePublishingDeleteQuotaNotice(state.auth.quota?.subscriptionStatus)
-  ));
   const favoriteOwnerScope = ownerAccountKey ?? undefined;
   const [analyticsPageViewId] = useState(createLibraryAnalyticsPageViewId);
-  const [source, setSource] = useState<LibrarySourceFilter>(requestedSource);
+  const source = LibrarySourceFilter.Local;
   const [category, setCategory] = useState<LibraryCategory>(LibraryCategory.All);
   const [keywordInput, setKeywordInput] = useState('');
   const [keyword, setKeyword] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [cloudAvailability, setCloudAvailability] = useState<LibraryCloudAvailabilityFilter>(
-    LibraryCloudAvailabilityFilter.All,
-  );
   const [viewMode, setViewMode] = useState<LibraryViewMode>(LibraryViewMode.Grid);
   const [localData, setLocalData] = useState<LibraryLocalListData>(EMPTY_LOCAL);
-  const [cloudData, setCloudData] = useState<LibraryCloudListData>(EMPTY_CLOUD);
   const [loadActivity, setLoadActivity] = useState<{
     phase: LibraryLoadPhase;
     cause: LibraryLoadCauseValue;
@@ -410,10 +302,8 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     id: 0,
   });
   const [localResolvedQueryKey, setLocalResolvedQueryKey] = useState('');
-  const [cloudResolvedQuery, setCloudResolvedQuery] = useState<LibraryCloudResolvedQuery>();
   const [error, setError] = useState<string>();
   const [localNotice, setLocalNotice] = useState<string>();
-  const [cloudError, setCloudError] = useState<string>();
   const [activeItem, setActiveItem] = useState<LibraryItem>();
   const [localDetail, setLocalDetail] = useState<LibraryLocalDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -480,10 +370,8 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     return () => window.clearTimeout(timer);
   }, [keywordInput]);
 
-  const wantsLocal = source === LibrarySourceFilter.Local;
-  const wantsLocalGrid = wantsLocal && viewMode === LibraryViewMode.Grid;
-  const wantsLocalList = wantsLocal && !wantsLocalGrid;
-  const wantsCloud = source === LibrarySourceFilter.Cloud;
+  const wantsLocalGrid = viewMode === LibraryViewMode.Grid;
+  const wantsLocalList = !wantsLocalGrid;
   const hasActiveLocalFilter = category !== LibraryCategory.All
     || keyword.length > 0
     || favoritesOnly;
@@ -492,30 +380,7 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     keyword,
     favoritesOnly,
   }), [category, favoritesOnly, keyword]);
-  const cloudScopeKey = useMemo(() => JSON.stringify({
-    favoriteOwnerScope,
-    isAuthenticated,
-    sitesHidden,
-  }), [favoriteOwnerScope, isAuthenticated, sitesHidden]);
-  const cloudQueryKey = useMemo(() => JSON.stringify({
-    category,
-    keyword,
-    favoritesOnly,
-    cloudAvailability,
-    cloudScopeKey,
-  }), [
-    category,
-    cloudAvailability,
-    cloudScopeKey,
-    favoritesOnly,
-    keyword,
-  ]);
-  const queryKey = wantsLocal ? `local:${localQueryKey}` : `cloud:${cloudQueryKey}`;
-  const activeCloudResolvedQuery = cloudResolvedQuery?.scopeKey === cloudScopeKey
-    ? cloudResolvedQuery
-    : undefined;
-  const visibleCloudData = activeCloudResolvedQuery ? cloudData : EMPTY_CLOUD;
-  const cloudDisplayAvailability = activeCloudResolvedQuery?.availability ?? cloudAvailability;
+  const queryKey = localQueryKey;
   currentQueryKeyRef.current = queryKey;
   const notifyPositionChanged = useCallback(() => {
     setLocalNotice(i18nService.t('libraryPositionChanged'));
@@ -561,10 +426,10 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
   gridInvalidateRef.current = taskGrid.invalidate;
   const hasResolvedSnapshot = wantsLocalGrid
     ? taskGrid.hasResolvedSnapshot
-    : wantsLocal ? localResolvedQueryKey.length > 0 : activeCloudResolvedQuery !== undefined;
+    : localResolvedQueryKey.length > 0;
   const hasResolvedCurrentQuery = wantsLocalGrid
     ? taskGrid.hasResolvedCurrentQuery
-    : wantsLocal ? localResolvedQueryKey === localQueryKey : activeCloudResolvedQuery?.queryKey === cloudQueryKey;
+    : localResolvedQueryKey === localQueryKey;
   const gridLoadPhase = taskGrid.loading
     ? LibraryLoadPhase.Initial
     : taskGrid.loadingMore ? LibraryLoadPhase.Appending
@@ -602,21 +467,18 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     pageViewId: analyticsPageViewId,
     librarySource: source,
     category,
-    ...(wantsCloud ? { availability: cloudAvailability } : {}),
     favoritesOnly,
     keyword,
-    viewMode: wantsCloud ? LibraryViewMode.List : viewMode,
+    viewMode,
     isAuthenticated,
   }), [
     analyticsPageViewId,
     category,
-    cloudAvailability,
     favoritesOnly,
     isAuthenticated,
     keyword,
     source,
     viewMode,
-    wantsCloud,
   ]);
 
   useEffect(() => {
@@ -646,7 +508,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     const signature = JSON.stringify({
       librarySource: analyticsContext.librarySource,
       category: analyticsContext.category,
-      availability: analyticsContext.availability,
       favoritesOnly: analyticsContext.favoritesOnly,
       hasSearch: analyticsContext.keyword.trim().length > 0,
       result,
@@ -676,21 +537,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     setKeyword('');
   }, []);
 
-  const handleSourceChange = (nextSource: LibrarySourceFilter): void => {
-    if (nextSource === source) return;
-    reportLibraryAction(analyticsContext, {
-      actionType: LibraryAnalyticsActionType.SourceChange,
-      control: LibraryAnalyticsControl.Source,
-      targetValue: nextSource,
-    });
-    setActiveItem(undefined);
-    setCategory(LibraryCategory.All);
-    setKeywordInput('');
-    setKeyword('');
-    setSource(nextSource);
-    scrollContainerRef.current?.scrollTo({ top: 0 });
-  };
-
   const handleCategoryChange = (nextCategory: LibraryCategory): void => {
     if (nextCategory === category) return;
     reportLibraryAction(analyticsContext, {
@@ -699,18 +545,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
       targetValue: nextCategory,
     });
     setCategory(nextCategory);
-  };
-
-  const handleAvailabilityChange = (
-    nextAvailability: LibraryCloudAvailabilityFilter,
-  ): void => {
-    if (nextAvailability === cloudAvailability) return;
-    reportLibraryAction(analyticsContext, {
-      actionType: LibraryAnalyticsActionType.FilterChange,
-      control: LibraryAnalyticsControl.Availability,
-      targetValue: nextAvailability,
-    });
-    setCloudAvailability(nextAvailability);
   };
 
   const handleFavoritesOnlyToggle = (): void => {
@@ -738,15 +572,8 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     setCategory(LibraryCategory.All);
     setKeywordInput('');
     setKeyword('');
-    setSource(requestedSource);
     scrollContainerRef.current?.scrollTo({ top: 0 });
-  }, [navigationRequestId, requestedSource]);
-
-  useEffect(() => {
-    if (sitesHidden && category === LibraryCategory.Site) {
-      setCategory(LibraryCategory.All);
-    }
-  }, [category, sitesHidden]);
+  }, [navigationRequestId]);
 
   const loadData = useCallback(async (
     intent: LibraryLoadIntent,
@@ -754,14 +581,11 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
   ) => {
     if (wantsLocalGrid) return;
     const append = intent === LibraryLoadIntent.Append;
-    if (wantsLocal && append && (!localCursorValidRef.current || localDirtyRef.current || restoration)) return;
+    if (append && (!localCursorValidRef.current || localDirtyRef.current || restoration)) return;
     const requestId = ++requestIdRef.current;
     const requestEpoch = localEpochRef.current;
     let appliedActiveResult = false;
     const requestLocalQueryKey = localQueryKey;
-    const requestCloudQueryKey = cloudQueryKey;
-    const requestCloudScopeKey = cloudScopeKey;
-    const requestCloudAvailability = cloudAvailability;
     beginLibraryLoad(append
       ? LibraryLoadPhase.Appending
       : intent === LibraryLoadIntent.Revalidate
@@ -771,10 +595,8 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
           : LibraryLoadPhase.Initial, cause);
     if (!append) {
       setError(undefined);
-      setCloudError(undefined);
     }
-    const loadLocalPage = wantsLocal && (!append || localData.hasMore);
-    const loadCloudPage = wantsCloud && (!append || visibleCloudData.hasMore);
+    const loadLocalPage = (!append || localData.hasMore);
     const localPromise = loadLocalPage
       ? window.electron.library.listLocal({
           category,
@@ -783,23 +605,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
           pageSize: LibraryLimits.DefaultPageSize,
           ...(append && localData.nextCursor
             ? { cursor: localData.nextCursor, sort: LibraryLocalSort.RecentTask }
-            : {}),
-        })
-      : Promise.resolve(null);
-    const cloudKind = sitesHidden
-      ? LibraryCloudKind.SharedFile
-      : LibraryCloudKind.All;
-    const cloudPromise = loadCloudPage && isAuthenticated && favoriteOwnerScope
-      ? window.electron.library.listCloud({
-          kind: cloudKind,
-          category,
-          keyword,
-          favoritesOnly,
-          favoriteOwnerScope,
-          availability: cloudAvailability,
-          pageSize: LibraryLimits.DefaultPageSize,
-          ...(append && visibleCloudData.nextCursor
-            ? { cursor: visibleCloudData.nextCursor }
             : {}),
         })
       : Promise.resolve(null);
@@ -861,57 +666,7 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
         }
       }
     };
-    const applyCloudResult = async () => {
-      try {
-        const cloudResult = await cloudPromise;
-        if (requestId !== requestIdRef.current) return;
-        if (cloudResult?.success) {
-          if (!append) {
-            reportListResult(
-              LibraryAnalyticsResult.Success,
-              cloudResult.data.list.length,
-              cloudResult.data.hasMore,
-            );
-          }
-          setCloudData(current => {
-            if (append) {
-              return {
-                ...cloudResult.data,
-                list: appendUniqueItems(current.list, cloudResult.data.list),
-                recoveryPending: current.recoveryPending
-                  || cloudResult.data.recoveryPending,
-              };
-            }
-            return cloudResult.data;
-          });
-          if (!append) {
-            setCloudResolvedQuery({
-              queryKey: requestCloudQueryKey,
-              scopeKey: requestCloudScopeKey,
-              availability: requestCloudAvailability,
-            });
-          }
-          appliedActiveResult = true;
-        } else if (cloudResult) {
-          if (!append) reportListResult(LibraryAnalyticsResult.Failure);
-          setCloudError(cloudResult.error);
-        } else if (!append) {
-          if (wantsCloud && (!isAuthenticated || !favoriteOwnerScope)) {
-            reportListResult(LibraryAnalyticsResult.AuthRequired);
-            setCloudData(EMPTY_CLOUD);
-            setCloudResolvedQuery(undefined);
-          }
-        }
-      } catch (loadError) {
-        if (requestId === requestIdRef.current) {
-          if (!append) reportListResult(LibraryAnalyticsResult.Failure);
-          setCloudError(
-            loadError instanceof Error ? loadError.message : i18nService.t('unknownError'),
-          );
-        }
-      }
-    };
-    await Promise.all([applyLocalResult(), applyCloudResult()]);
+    await applyLocalResult();
     if (requestId !== requestIdRef.current) return;
     if (
       !append
@@ -924,24 +679,14 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
   }, [
     beginLibraryLoad,
     category,
-    cloudQueryKey,
-    cloudScopeKey,
-    favoriteOwnerScope,
     favoritesOnly,
-    isAuthenticated,
     keyword,
     localData.hasMore,
     localData.nextCursor,
     localQueryKey,
-    cloudAvailability,
     reportListResult,
     restoration,
     settleLibraryLoad,
-    sitesHidden,
-    visibleCloudData.hasMore,
-    visibleCloudData.nextCursor,
-    wantsCloud,
-    wantsLocal,
     wantsLocalGrid,
   ]);
 
@@ -1058,76 +803,26 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
       refreshTaskGrid({ manual: true });
       return;
     }
-    if (wantsLocal) {
-      localEpochRef.current += 1;
-      localDirtyRef.current = true;
-      localCursorValidRef.current = false;
-      pendingLocalRefreshCauseRef.current = LibraryLoadCause.ManualRefresh;
-      const coordinator = refreshCoordinatorRef.current;
-      if (coordinator) {
-        coordinator.resetPending();
-        coordinator.enqueue({ reason: LibraryChangeReason.Repair });
-        coordinator.flushNow();
-      } else {
-        void refreshLocalWindow(LibraryLoadCause.ManualRefresh);
-      }
-      return;
+    localEpochRef.current += 1;
+    localDirtyRef.current = true;
+    localCursorValidRef.current = false;
+    pendingLocalRefreshCauseRef.current = LibraryLoadCause.ManualRefresh;
+    const coordinator = refreshCoordinatorRef.current;
+    if (coordinator) {
+      coordinator.resetPending();
+      coordinator.enqueue({ reason: LibraryChangeReason.Repair });
+      coordinator.flushNow();
+    } else {
+      void refreshLocalWindow(LibraryLoadCause.ManualRefresh);
     }
-    void loadData(LibraryLoadIntent.Refresh, LibraryLoadCause.ManualRefresh);
-  }, [analyticsContext, loadData, refreshLocalWindow, refreshTaskGrid, wantsLocal, wantsLocalGrid]);
-
-  useEffect(() => {
-    const handleRecoveryInvalidation = (event: Event): void => {
-      const ownerAccountKey = (event as CustomEvent<{ ownerAccountKey?: string }>).detail
-        ?.ownerAccountKey;
-      if (
-        !wantsCloud
-        || !isAuthenticated
-        || !favoriteOwnerScope
-        || ownerAccountKey !== favoriteOwnerScope
-      ) {
-        return;
-      }
-      void loadData(LibraryLoadIntent.Refresh, LibraryLoadCause.BackgroundRefresh);
-    };
-    window.addEventListener(
-      PublishingSubscriptionRecoveryCoordinatorEvent.LibraryInvalidated,
-      handleRecoveryInvalidation,
-    );
-    return () => {
-      window.removeEventListener(
-        PublishingSubscriptionRecoveryCoordinatorEvent.LibraryInvalidated,
-        handleRecoveryInvalidation,
-      );
-    };
-  }, [favoriteOwnerScope, isAuthenticated, loadData, wantsCloud]);
-
-  useEffect(() => {
-    if (
-      wantsCloud
-      && isAuthenticated
-      && favoriteOwnerScope
-      && hasResolvedCurrentQuery
-      && visibleCloudData.recoveryPending === true
-    ) {
-      reconcilePublishingSubscriptionRecovery(favoriteOwnerScope);
-    }
-  }, [
-    favoriteOwnerScope,
-    hasResolvedCurrentQuery,
-    isAuthenticated,
-    visibleCloudData.recoveryPending,
-    wantsCloud,
-  ]);
+  }, [analyticsContext, refreshLocalWindow, refreshTaskGrid, wantsLocalGrid]);
 
   useLayoutEffect(() => {
     const queryIdentity: LibraryQueryIdentity = {
-      source,
-      scopeKey: cloudScopeKey,
+      scopeKey: favoriteOwnerScope ?? '',
       category,
       keyword,
       favoritesOnly,
-      availability: cloudAvailability,
     };
     const cause = getLibraryQueryLoadCause(queryIdentityRef.current, queryIdentity);
     const sameQuery = queryIdentityRef.current !== undefined
@@ -1160,10 +855,9 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     category,
-    cloudScopeKey,
+    favoriteOwnerScope,
     favoritesOnly,
     keyword,
-    cloudAvailability,
     source,
     viewMode,
   ]);
@@ -1302,7 +996,7 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
         const session = firstItem.latestSession;
         return {
           key: `${dateBucket.dateKey}:${sessionBucket.sessionKey}`,
-          title: session?.title ?? i18nService.t('libraryCloudGroup'),
+          title: session?.title ?? i18nService.t('librarySource_local'),
           sortTime: sessionBucket.representativeTime,
           ...(session ? { session } : {}),
           items: sessionBucket.items,
@@ -1356,11 +1050,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
         ...current,
         list: applyLibraryFavoriteState(current.list, item, next, favoritesOnly),
       }));
-    } else {
-      setCloudData(current => ({
-        ...current,
-        list: applyLibraryFavoriteState(current.list, item, next, favoritesOnly),
-      }));
     }
     setActiveItem(current => current?.itemId === item.itemId
       && current.itemKind === item.itemKind ? { ...current, isFavorite: next } : current);
@@ -1394,32 +1083,11 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
           ...current,
           list: restoreLibraryFavoriteState(current.list, item),
         }));
-      } else {
-        setCloudData(current => ({
-          ...current,
-          list: restoreLibraryFavoriteState(current.list, item),
-        }));
       }
       setActiveItem(current => current?.itemId === item.itemId
         && current.itemKind === item.itemKind ? { ...current, isFavorite: item.isFavorite } : current);
     }
   };
-
-  const updateCloudItem = useCallback((updatedItem: LibraryCloudItem): void => {
-    setCloudData(current => ({
-      ...current,
-      list: current.list.map(item => (
-        item.itemKind === updatedItem.itemKind
-          && item.shareId === updatedItem.shareId
-          ? updatedItem
-          : item
-      )),
-    }));
-  }, []);
-
-  const deleteCloudItem = useCallback((deletedItem: LibraryCloudItem): void => {
-    setCloudData(current => removeLibraryCloudItem(current, deletedItem));
-  }, []);
 
   const openItem = (item: LibraryItem): void => {
     reportLibraryAction(analyticsContext, {
@@ -1428,15 +1096,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
       itemCategory: item.category,
     });
     setActiveItem(item);
-  };
-
-  const handleCloudDetailOpen = (item: LibraryCloudItem): void => {
-    reportLibraryAction(analyticsContext, {
-      actionType: LibraryAnalyticsActionType.ItemPreviewOpen,
-      itemKind: item.itemKind,
-      itemCategory: item.category,
-    });
-    scrollContainerRef.current?.scrollTo({ top: 0 });
   };
 
   const openLocalWithApp = (item: LocalArtifactItem): void => {
@@ -1448,18 +1107,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
   const revealLocal = (item: LocalArtifactItem): void => {
     void window.electron.library.revealLocal(item.itemId).then(result => {
       if (!result.success) setError(result.error);
-    });
-  };
-
-  const copyValue = (value: string): void => {
-    void copyTextToClipboard(value).then(copied => {
-      if (!copied) setError(i18nService.t('copyFailed'));
-    });
-  };
-
-  const openCloudLink = (item: Exclude<LibraryItem, LocalArtifactItem>): void => {
-    void window.electron.shell.openExternal(item.url).then(result => {
-      if (!result.success) setError(result.error ?? i18nService.t('unknownError'));
     });
   };
 
@@ -1595,12 +1242,8 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     if (action === LibraryItemAction.ShareLocal) return i18nService.t('htmlShare');
     if (action === LibraryItemAction.OpenWithApp) return i18nService.t('libraryOpenWithApp');
     if (action === LibraryItemAction.RevealLocal) return i18nService.t('libraryRevealFile');
-    if (action === LibraryItemAction.CopyLink) return i18nService.t('libraryCopyLink');
-    if (action === LibraryItemAction.ManageSite) return i18nService.t('libraryManageSite');
-    if (action === LibraryItemAction.RelatedSessions) {
-      return i18nService.t('libraryRelatedSessions');
-    }
-    return i18nService.t('libraryOpenLink');
+
+    return i18nService.t('libraryRelatedSessions');
   };
 
   const getCardActionIcon = (
@@ -1617,15 +1260,12 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
       return <ChatBubbleLeftRightIcon className="h-4 w-4" />;
     }
     if (action === LibraryItemAction.RevealLocal) return <FolderIcon className="h-4 w-4" />;
-    if (action === LibraryItemAction.CopyLink) {
-      return <ClipboardDocumentIcon className="h-4 w-4" />;
-    }
-    if (action === LibraryItemAction.ManageSite) return <GlobeAltIcon className="h-4 w-4" />;
+
     return <ArrowTopRightOnSquareIcon className="h-4 w-4" />;
   };
 
   const buildCardMenuItems = (item: LibraryItem): CardOverflowMenuItem[] => (
-    getLibraryCardActionIds(item).map(action => ({
+    getLibraryCardActionIds().map(action => ({
       key: action,
       label: getCardActionLabel(item, action),
       icon: getCardActionIcon(item, action),
@@ -1637,9 +1277,7 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
             children: getRelatedSessionMenuItems(item),
             trailing: (
               <span className="text-tertiary">
-                {item.itemKind === LibraryItemKind.LocalArtifact
-                  ? item.relatedSessionCount
-                  : item.latestSession ? 1 : 0}
+                {item.relatedSessionCount}
               </span>
             ),
           }
@@ -1649,21 +1287,16 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
           void updateFavorite(item);
           return;
         }
-        if (item.itemKind === LibraryItemKind.LocalArtifact) {
-          if (action === LibraryItemAction.ShareLocal) void shareLocalItem(item);
-          else if (action === LibraryItemAction.OpenWithApp) openLocalWithApp(item);
-          else if (action === LibraryItemAction.RevealLocal) revealLocal(item);
-          return;
-        }
-        if (action === LibraryItemAction.OpenLink) openCloudLink(item);
-        else if (action === LibraryItemAction.CopyLink) copyValue(item.url);
+        if (action === LibraryItemAction.ShareLocal) void shareLocalItem(item);
+        else if (action === LibraryItemAction.OpenWithApp) openLocalWithApp(item);
+        else if (action === LibraryItemAction.RevealLocal) revealLocal(item);
+
       },
     }))
   );
 
   const hasMore = hasResolvedCurrentQuery && (
-    (wantsLocalGrid ? taskGrid.hasMoreTasks : wantsLocal && localData.hasMore)
-    || (wantsCloud && visibleCloudData.hasMore)
+    (wantsLocalGrid ? taskGrid.hasMoreTasks : localData.hasMore)
   );
 
   useEffect(() => {
@@ -1675,8 +1308,7 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
       || isBusy
       || !hasMore
       || localDisplayError
-      || cloudError
-      || (wantsLocal && (restoration || !appendArmed))
+      || ((restoration || !appendArmed))
       || (wantsLocalGrid && !taskGrid.cursorValid)
       || (wantsLocalList && (!localCursorValidRef.current || localDirtyRef.current))
       || typeof IntersectionObserver === 'undefined'
@@ -1687,7 +1319,7 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     let requested = false;
     const observer = new IntersectionObserver(entries => {
       if (requested || !entries.some(entry => entry.isIntersecting)) return;
-      if (wantsLocal && !isAppendArmed()) return;
+      if (!isAppendArmed()) return;
       if (wantsLocalList && (!localCursorValidRef.current || localDirtyRef.current)) return;
       requested = true;
       observer.disconnect();
@@ -1699,7 +1331,7 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [appendArmed, cloudError, localDisplayError, hasMore, isBusy, isAppendArmed, loadData, restoration, taskGrid.cursorValid, loadMoreTasks, wantsLocal, wantsLocalGrid, wantsLocalList]);
+  }, [appendArmed, localDisplayError, hasMore, isBusy, isAppendArmed, loadData, restoration, taskGrid.cursorValid, loadMoreTasks, wantsLocalGrid, wantsLocalList]);
 
   const isMac = window.electron.platform === 'darwin';
   const isWindows = window.electron.platform === 'win32';
@@ -1718,22 +1350,9 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
             {updateBadge}
           </div>
         )}
-        <div
-          role="tablist"
-          aria-label={i18nService.t('libraryTitle')}
-          className="non-draggable flex items-center gap-1"
-        >
-          {SOURCE_FILTERS.map(value => (
-            <SourceTab
-              key={value}
-              source={value}
-              active={source === value}
-              loading={source === value && loadingFeedback.showSourceActivity}
-              announceLoading={loadingFeedback.showLongWaitLabel}
-              onClick={() => handleSourceChange(value)}
-            />
-          ))}
-        </div>
+        <h1 className={`inline-flex items-center gap-2 px-3 font-semibold ${MANAGEMENT_PAGE_TITLE_TEXT}`}>
+          <LocalFilesIcon className="h-[18px] w-[18px]" />{i18nService.t('librarySource_local')}
+        </h1>
       </div>
 
       <main
@@ -1741,41 +1360,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
         aria-busy={loadingFeedback.ariaBusy}
         className="min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable]"
       >
-          {wantsCloud ? (
-            <LibraryCloudView
-              analyticsPageViewId={analyticsPageViewId}
-              data={visibleCloudData}
-              loadingFeedback={loadingFeedback}
-              hasResolvedSnapshot={activeCloudResolvedQuery !== undefined}
-              loadingMore={loadingMore}
-              error={cloudError && activeCloudResolvedQuery
-                ? i18nService.t('libraryResultsNotUpdated').replace('{message}', cloudError)
-                : cloudError}
-              isAuthenticated={isAuthenticated}
-              ownerAccountKey={ownerAccountKey}
-              subscriptionStatus={subscriptionStatus}
-              showFreeShareDeleteQuotaNotice={showFreeShareDeleteQuotaNotice}
-              category={category}
-              status={cloudAvailability}
-              displayStatus={cloudDisplayAvailability}
-              favoritesOnly={favoritesOnly}
-              keywordInput={keywordInput}
-              loadMoreSentinelRef={loadMoreSentinelRef}
-              onCategoryChange={handleCategoryChange}
-              onStatusChange={handleAvailabilityChange}
-              onToggleFavoritesOnly={handleFavoritesOnlyToggle}
-              onKeywordInputChange={setKeywordInput}
-              onKeywordClear={clearKeyword}
-              onRefresh={handleRefresh}
-              onDetailOpen={handleCloudDetailOpen}
-              onOpenSession={onOpenSession}
-              onItemUpdated={updateCloudItem}
-              onItemDeleted={deleteCloudItem}
-              onToggleFavorite={item => void updateFavorite(item)}
-              hideSites={sitesHidden}
-              sitesReadOnly={sitesReadOnly}
-            />
-          ) : (
         <div className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-8">
           <div
             data-skin-management-toolbar="true"
@@ -1871,12 +1455,6 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
             <p role="status" className="mt-4 text-xs text-secondary">{localDisplayNotice}</p>
           )}
 
-          {!isAuthenticated && wantsCloud && (
-            <div className="mt-4 rounded-xl border border-border bg-surface px-4 py-3 text-xs">
-              <span className="text-secondary">{i18nService.t('libraryLoginForCloud')}</span>
-            </div>
-          )}
-
           <div>
             {loadingFeedback.initialPending ? (
               loading ? (
@@ -1933,7 +1511,7 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
                     viewMode={viewMode}
                     onOpen={() => openItem(item)}
                     onMenuOpen={item.itemKind === LibraryItemKind.LocalArtifact
-                      && getLibraryCardActionIds(item).includes(
+                      && getLibraryCardActionIds().includes(
                         LibraryItemAction.RelatedSessions,
                       )
                       ? () => loadCardDetail(item)
@@ -1966,10 +1544,9 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
             )}
           </div>
         </div>
-          )}
       </main>
 
-      {wantsLocal && activeItem && (
+      {activeItem && (
         <LibraryPreviewModal
           item={activeItem}
           analyticsPageViewId={analyticsPageViewId}
@@ -1987,21 +1564,10 @@ const LibraryViewContent: React.FC<LibraryViewProps> = ({
               revealLocal(activeItem);
             }
           }}
-          onOpenLink={() => {
-            if (activeItem.itemKind !== LibraryItemKind.LocalArtifact) {
-              openCloudLink(activeItem);
-            }
-          }}
-          onCopyLink={() => {
-            if (activeItem.itemKind !== LibraryItemKind.LocalArtifact) {
-              copyValue(activeItem.url);
-            }
-          }}
           onOpenSession={session => {
             setActiveItem(undefined);
             onOpenSession(session);
           }}
-          onShowSites={() => undefined}
         />
       )}
     </div>

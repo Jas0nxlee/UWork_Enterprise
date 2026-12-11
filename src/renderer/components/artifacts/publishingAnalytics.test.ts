@@ -217,7 +217,7 @@ describe('publishing analytics', () => {
       resourceKind: PublishingResourceKind.File,
       source: ArtifactPreviewActionSource.LibraryList,
       entryPoint: ArtifactPublishEntryPoint.SubscriptionRecoveryCta,
-      recoverySurface: PublishingRecoveryAnalyticsSurface.LibraryCloudList,
+      recoverySurface: PublishingRecoveryAnalyticsSurface.TaskFileShareDialog,
       subscriptionRecoveryMode: PublishingSubscriptionRecoveryMode.Automatic,
       pageViewId: 'library-page-1',
     }, 1_000);
@@ -241,7 +241,7 @@ describe('publishing analytics', () => {
       resourceKind: PublishingResourceKind.File,
       source: ArtifactPreviewActionSource.LibraryList,
       entryPoint: ArtifactPublishEntryPoint.SubscriptionRecoveryCta,
-      recoverySurface: PublishingRecoveryAnalyticsSurface.LibraryCloudList,
+      recoverySurface: PublishingRecoveryAnalyticsSurface.TaskFileShareDialog,
       subscriptionRecoveryMode: PublishingSubscriptionRecoveryMode.Automatic,
       pageViewId: 'library-page-1',
     } as const;
@@ -313,7 +313,7 @@ describe('publishing analytics', () => {
       resourceKind: PublishingResourceKind.File,
       source: ArtifactPreviewActionSource.LibraryPreview,
       entryPoint: ArtifactPublishEntryPoint.LibrarySettings,
-      recoverySurface: PublishingRecoveryAnalyticsSurface.LibraryFileDetail,
+      recoverySurface: PublishingRecoveryAnalyticsSurface.TaskFileShareDialog,
       subscriptionRecoveryMode: PublishingSubscriptionRecoveryMode.Automatic,
     }, 1_000);
     reportPublishingRecoveryCtaAction(context, { operationId: 'operation-1', now: 1_100 });
@@ -355,7 +355,7 @@ describe('publishing analytics', () => {
       resourceKind: PublishingResourceKind.File,
       source: ArtifactPreviewActionSource.LibraryPreview,
       entryPoint: ArtifactPublishEntryPoint.LibrarySettings,
-      recoverySurface: PublishingRecoveryAnalyticsSurface.LibraryFileDetail,
+      recoverySurface: PublishingRecoveryAnalyticsSurface.TaskFileShareDialog,
       subscriptionRecoveryMode: PublishingSubscriptionRecoveryMode.Automatic,
     });
 

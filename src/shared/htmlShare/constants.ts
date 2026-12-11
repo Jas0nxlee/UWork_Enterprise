@@ -12,11 +12,8 @@ export const HtmlShareIpc = {
   UpdateStatus: 'htmlShare:updateStatus',
   UpdateAccessMode: 'htmlShare:updateAccessMode',
   Disable: 'htmlShare:disable',
-  DeletePermanently: 'htmlShare:deletePermanently',
-  Get: 'htmlShare:get',
   GetQuota: 'htmlShare:getQuota',
   GetTrialPolicy: 'htmlShare:getTrialPolicy',
-  GetAnalytics: 'htmlShare:getAnalytics',
 } as const;
 
 export type HtmlShareIpc = (typeof HtmlShareIpc)[keyof typeof HtmlShareIpc];
@@ -52,48 +49,6 @@ export type HtmlShareStatus = (typeof HtmlShareStatus)[keyof typeof HtmlShareSta
 export type HtmlShareConfigurableStatus =
   | typeof HtmlShareStatus.Live
   | typeof HtmlShareStatus.Disabled;
-
-export interface HtmlShareAnalytics {
-  summary: {
-    accesses: number;
-    uniqueVisitors: number;
-  };
-  trend: Array<{
-    date: string;
-    accesses: number;
-    uniqueVisitors: number;
-  }>;
-  meta: {
-    from: string;
-    to: string;
-    granularity: 'day';
-    timeZone: string;
-    dataScope: 'share_lifetime';
-    visitorMetric: 'ip_hash_estimate';
-    retentionDays: number;
-    dataAvailableFrom?: string | null;
-  };
-}
-
-export interface HtmlShareAnalyticsInput {
-  shareId: string;
-  from?: string;
-  to?: string;
-}
-
-export interface HtmlShareAnalyticsResult {
-  success: boolean;
-  analytics?: HtmlShareAnalytics;
-  error?: string;
-  code?: number;
-}
-
-export interface HtmlSharePermanentDeleteResult {
-  success: boolean;
-  error?: string;
-  code?: number;
-  httpStatus?: number;
-}
 
 export const HtmlShareDisabledSource = {
   User: 'user',

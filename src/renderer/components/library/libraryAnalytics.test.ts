@@ -9,7 +9,6 @@ vi.mock('@/services/logReporter', async () => {
 
 import {
   LibraryCategory,
-  LibraryCloudAvailabilityFilter,
   LibrarySourceFilter,
   LibraryViewMode,
 } from '@shared/library/constants';
@@ -40,9 +39,8 @@ describe('library analytics', () => {
   test('reports my-files context without the search text', () => {
     reportLibraryAction({
       pageViewId: 'page-view-1',
-      librarySource: LibrarySourceFilter.Cloud,
+      librarySource: LibrarySourceFilter.Local,
       category: LibraryCategory.Document,
-      availability: LibraryCloudAvailabilityFilter.Available,
       favoritesOnly: true,
       keyword: 'private search text',
       viewMode: LibraryViewMode.List,
@@ -58,7 +56,7 @@ describe('library analytics', () => {
       action: LogReporterAction.LibraryAction,
       surface: LibraryAnalyticsSurface.MyFiles,
       pageViewId: 'page-view-1',
-      librarySource: LibrarySourceFilter.Cloud,
+      librarySource: LibrarySourceFilter.Local,
       actionType: LibraryAnalyticsActionType.FilterChange,
       hasSearch: true,
       searchLengthBucket: '11_30',

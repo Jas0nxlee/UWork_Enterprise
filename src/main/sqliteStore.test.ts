@@ -257,6 +257,35 @@ test('model inheritance migration preserves legacy expert choices and survives a
   reopened.close();
 });
 
+test('migrates only the legacy project default, and preserves old sessions and subsequent choices', async () => {
+  const dataPath = createTempUserDataPath();
+  createLegacyDatabase(dataPath);
+  const legacy = path.join(os.homedir(), 'lobsterai', 'project');
+  const current = path.join(os.homedir(), 'UWork', 'project');
+  const custom = path.join(legacy, 'client-project');
+  const before = await SqliteStore.create(dataPath);
+  const oldStore = new CoworkStore(before.getDatabase());
+  oldStore.setConfig({ workingDirectory: legacy });
+  oldStore.updateAgent('main', { workingDirectory: legacy });
+  oldStore.updateAgent('docs', { workingDirectory: custom });
+  const oldSession = oldStore.createSession('Existing task', legacy);
+  before.getDatabase().prepare('DELETE FROM kv WHERE key = ?').run('uwork.defaultProjectDirectory.v1');
+  before.close();
+
+  const upgraded = await SqliteStore.create(dataPath);
+  const store = new CoworkStore(upgraded.getDatabase());
+  expect(store.getConfig().workingDirectory).toBe(current);
+  expect(store.getAgent('main')?.workingDirectory).toBe(current);
+  expect(store.getAgent('docs')?.workingDirectory).toBe(custom);
+  expect(store.getSession(oldSession.id)?.cwd).toBe(legacy);
+  store.setConfig({ workingDirectory: legacy });
+  upgraded.close();
+
+  const reopened = await SqliteStore.create(dataPath);
+  expect(new CoworkStore(reopened.getDatabase()).getConfig().workingDirectory).toBe(legacy);
+  reopened.close();
+});
+
 test('backfills agent working directories from legacy cowork config only once', async () => {
   const userDataPath = createTempUserDataPath();
   createLegacyDatabase(userDataPath);

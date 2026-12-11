@@ -140,10 +140,7 @@ describe('current remote device settings', () => {
     expect(html).toContain('Private alias');
     expect(html).toContain(i18nService.t('remoteCurrentDevice'));
     expect(html).toContain(i18nService.t('remoteOnline'));
-    expect(html).toContain(i18nService.t('remoteDevicesBannerTitle'));
-    expect(html).toContain(i18nService.t('remoteDevicesBannerDownloadDescription'));
-    expect(html).toContain(i18nService.t('remoteQrAppDownload'));
-    expect(html).toContain('https://c.youdao.com/dict/hardware/lobsterai/m-download.html');
+    expect(html).not.toContain('youdao.com');
     expect(html).not.toContain(i18nService.t('remoteDevicesBannerBenefits'));
     expect(html).not.toContain(i18nService.t('remoteQrAppDownloadHint'));
     expect(html).toContain(i18nService.t('remoteAllowConnection'));

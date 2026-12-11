@@ -1,19 +1,14 @@
 import fs from 'fs';
 
 import {
-  HtmlShareAccessMode,
-  type HtmlShareAnalytics,
-  type HtmlShareAnalyticsResult,
-  type HtmlShareConfigurableStatus,
+  HtmlShareAccessMode, type HtmlShareConfigurableStatus,
   type HtmlShareDisabledSource,
   HtmlShareErrorCode,
   type HtmlShareFailureDetails,
   HtmlShareFailureKind,
-  type HtmlShareFailureKind as HtmlShareFailureKindValue,
-  type HtmlSharePermanentDeleteResult,
-  HtmlShareSourceType,
+  type HtmlShareFailureKind as HtmlShareFailureKindValue, HtmlShareSourceType,
   HtmlShareStatus,
-  type HtmlShareStatus as HtmlShareStatusValue,
+  type HtmlShareStatus as HtmlShareStatusValue
 } from '../../../shared/htmlShare/constants';
 import {
   normalizePublishingQuotaErrorData,
@@ -173,12 +168,6 @@ interface HtmlShareListApiResponse {
   code: number;
   message?: string;
   data?: unknown;
-}
-
-interface HtmlShareAnalyticsApiResponse {
-  code: number;
-  message?: string;
-  data?: HtmlShareAnalytics;
 }
 
 export function buildHtmlSharePublicUrl(publicBaseUrl: string, shareId: string): string {
@@ -495,27 +484,6 @@ export async function updateHtmlShareAccessMode(
   return result;
 }
 
-export async function deleteHtmlSharePermanently(
-  serverBaseUrl: string,
-  fetchWithAuth: FetchWithAuth,
-  shareId: string,
-): Promise<HtmlSharePermanentDeleteResult> {
-  const response = await fetchWithAuth(
-    `${serverBaseUrl}/api/html-shares/${encodeURIComponent(shareId)}/permanent`,
-    { method: 'DELETE' },
-  );
-  const payload = (await response.json().catch((): null => null)) as HtmlShareApiResponse | null;
-  if (!response.ok || payload?.code !== 0) {
-    return {
-      success: false,
-      error: payload?.message || `Share deletion failed: ${response.status}`,
-      code: payload?.code,
-      httpStatus: response.status,
-    };
-  }
-  return { success: true, httpStatus: response.status };
-}
-
 export async function getHtmlShareBySource(
   serverBaseUrl: string,
   publicBaseUrl: string,
@@ -709,35 +677,6 @@ export async function resolveLegacyGeneratedVideoSource(
     success: true,
     taskId: String(payload.data.taskId),
     outputIndex: payload.data.outputIndex,
-  };
-}
-
-export async function getHtmlShareAnalytics(
-  serverBaseUrl: string,
-  fetchWithAuth: FetchWithAuth,
-  shareId: string,
-  options: { from?: string; to?: string } = {},
-): Promise<HtmlShareAnalyticsResult> {
-  const params = new URLSearchParams();
-  if (options.from) params.set('from', options.from);
-  if (options.to) params.set('to', options.to);
-  const query = params.size > 0 ? `?${params.toString()}` : '';
-  const response = await fetchWithAuth(
-    `${serverBaseUrl}/api/html-shares/${encodeURIComponent(shareId)}/analytics${query}`,
-  );
-  const payload = (await response.json().catch((): null => null)) as
-    | HtmlShareAnalyticsApiResponse
-    | null;
-  if (!response.ok || payload?.code !== 0 || !payload.data) {
-    return {
-      success: false,
-      error: payload?.message || `Share analytics request failed: ${response.status}`,
-      code: payload?.code,
-    };
-  }
-  return {
-    success: true,
-    analytics: payload.data,
   };
 }
 

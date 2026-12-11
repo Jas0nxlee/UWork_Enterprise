@@ -20,10 +20,6 @@ import { DesktopCompanionMainPage } from '../shared/desktopCompanion/constants';
 import { ENABLE_EXPERT_PLAZA_UI, ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../shared/featureFlags';
 import { FeedbackUiEvent } from '../shared/feedback/constants';
 import { ImageCreation } from '../shared/imageCreation/constants';
-import {
-  LibraryNavigationEvent,
-  LibrarySourceFilter,
-} from '../shared/library/constants';
 import type { LibrarySessionRef } from '../shared/library/types';
 import { isCliConnectorId } from '../shared/mcp/cliConnector';
 import { OwnershipBatchScope } from '../shared/ownership/constants';
@@ -243,13 +239,7 @@ const App: React.FC = () => {
   const [mainView, setMainView] = useState<MainView>(MainView.Cowork);
   const [activePluginPanel, setActivePluginPanel] = useState<DshEmbeddedPluginTarget | null>(null);
   const [expertRequest, setExpertRequest] = useState<{ presetId: string }>();
-  const [libraryNavigationRequest, setLibraryNavigationRequest] = useState<{
-    source: LibrarySourceFilter;
-    requestId: number;
-  }>({
-    source: LibrarySourceFilter.Local,
-    requestId: 0,
-  });
+  const [libraryNavigationRequest, setLibraryNavigationRequest] = useState(0);
   const [isInitialized, setIsInitialized] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<ToastEventDetail | null>(null);
@@ -494,7 +484,7 @@ const App: React.FC = () => {
           }),
           runStep('privacy check', async () => {
             const requestId = beginLatestAsyncRequest(privacyGateRequestIdRef);
-            const agreed = await window.electron.store.get('privacy_agreed');
+            const agreed = await window.electron.store.get('uwork_onboarding_complete');
             if (!isLatestAsyncRequest(privacyGateRequestIdRef, requestId)) return;
             setPrivacyAgreed(agreed === true);
           }, {
@@ -786,10 +776,7 @@ const App: React.FC = () => {
   }, []);
 
   const handleShowLibrary = useCallback(() => {
-    setLibraryNavigationRequest(current => ({
-      source: LibrarySourceFilter.Local,
-      requestId: current.requestId + 1,
-    }));
+    setLibraryNavigationRequest(current => current + 1);
     setMainView(MainView.Library);
   }, []);
 
@@ -887,19 +874,6 @@ const App: React.FC = () => {
     };
   }, [dispatch]);
 
-  useEffect(() => {
-    const handleOpenCloudLibrary = (): void => {
-      setLibraryNavigationRequest(current => ({
-        source: LibrarySourceFilter.Cloud,
-        requestId: current.requestId + 1,
-      }));
-      setMainView(MainView.Library);
-    };
-    window.addEventListener(LibraryNavigationEvent.OpenCloud, handleOpenCloudLibrary);
-    return () => {
-      window.removeEventListener(LibraryNavigationEvent.OpenCloud, handleOpenCloudLibrary);
-    };
-  }, []);
 
   const handleOpenLibrarySession = useCallback((session: LibrarySessionRef) => {
     setMainView(MainView.Cowork);
@@ -1359,9 +1333,9 @@ const App: React.FC = () => {
     await handleConfirmUpdate();
   }, [handleConfirmUpdate]);
 
-  // Continuing from the welcome screen (login or custom model) counts as accepting the agreement.
-  const acceptPrivacyAgreement = useCallback(async () => {
-    await window.electron.store.set('privacy_agreed', true);
+  // This flag records enterprise onboarding completion.
+  const completeUworkOnboarding = useCallback(async () => {
+    await window.electron.store.set('uwork_onboarding_complete', true);
     // Invalidate an earlier timed-out read before committing the user's newer
     // consent so its late response cannot put the welcome gate back on screen.
     invalidateLatestAsyncRequest(privacyGateRequestIdRef);
@@ -1371,24 +1345,17 @@ const App: React.FC = () => {
   // Only a verified account completes browser login. Enter the existing home
   // immediately; gateway/model preparation has its own UI and lifecycle.
   useEffect(() => {
-    if (privacyAgreed !== false || (!authUser && !authIsLoggedIn && !authAccessState?.verifiedUworkSession)) return;
+    if (privacyAgreed !== false || !authAccessState?.verifiedUworkSession) return;
     coworkService.clearSession();
     setMainView(MainView.Cowork);
     setIsNewUserOnboardingDismissed(true);
     reportOnboardingAction('login_success_home', {
       source: authGate.isLoginRequired ? 'forced_login_gate' : 'first_run_gate',
     });
-    void acceptPrivacyAgreement().catch((error) => {
+    void completeUworkOnboarding().catch((error) => {
       console.error('[Onboarding] failed to persist completion after login:', error);
     });
-  }, [privacyAgreed, authUser, authIsLoggedIn, authAccessState?.verifiedUworkSession, authGate.isLoginRequired, acceptPrivacyAgreement]);
-
-  const handleFirstRunGuest = useCallback(async () => {
-    await acceptPrivacyAgreement();
-    coworkService.clearSession();
-    setMainView(MainView.Cowork);
-    setIsNewUserOnboardingDismissed(true);
-  }, [acceptPrivacyAgreement]);
+  }, [privacyAgreed, authUser, authIsLoggedIn, authAccessState?.verifiedUworkSession, authGate.isLoginRequired, completeUworkOnboarding]);
 
   const handlePermissionResponse = useCallback(async (result: CoworkPermissionResult) => {
     if (!pendingPermission) return false;
@@ -2411,11 +2378,8 @@ const App: React.FC = () => {
                 isSidebarCollapsed={isSidebarCollapsed}
                 onToggleSidebar={handleToggleSidebar}
                 onOpenSession={handleOpenLibrarySession}
-                sitesHidden={enterpriseConfig?.ui?.sites === 'hide'}
-                sitesReadOnly={enterpriseConfig?.ui?.sites === 'readonly'}
                 updateBadge={collapsedHeaderUpdateBadge}
-                requestedSource={libraryNavigationRequest.source}
-                navigationRequestId={libraryNavigationRequest.requestId}
+                navigationRequestId={libraryNavigationRequest}
               />
             ) : mainView === MainView.PluginPanel && activePluginPanel ? (
               <DshEmbeddedPluginView
@@ -2448,7 +2412,7 @@ const App: React.FC = () => {
           </AppUpdateInteractionOverlay>
         )}
         {shouldShowNewUserOnboarding && (
-          <FirstRunLoginIntroduction uwork={uworkState} onUworkSignIn={startUworkOnboarding} onContinueAsGuest={handleFirstRunGuest} />
+          <FirstRunLoginIntroduction uwork={uworkState} onUworkSignIn={startUworkOnboarding} />
         )}
       </div>
 

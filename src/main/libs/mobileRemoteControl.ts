@@ -32,6 +32,7 @@ import type { SessionDeletionService } from '../remote/sessionDeletionService';
 import type { CoworkEngineRouter } from './agentEngine';
 import { type AgentSettingsFactoryOptions,createAgentSettingsService } from './agentSettings/factory';
 import type { AuthFetch } from './authSessionManager';
+import { getDefaultCoworkProjectDirectory } from './coworkWorkingDirectory';
 import { attachDshRemoteAgentSettingsReader } from './dsh/dshRemoteAgentSettingsTool';
 
 interface MobileRemoteDependencies {
@@ -169,7 +170,7 @@ export function buildMobileRemoteBridge(deps: MobileRemoteDependencies): RemoteB
       getDefaultWorkspace: async () => {
         const candidate = path.resolve(deps.defaultCwd());
         try {
-          return { ...await prepareDefaultWorkspace(candidate, path.join(os.homedir(), 'lobsterai', 'project')), available: true };
+          return { ...await prepareDefaultWorkspace(candidate, getDefaultCoworkProjectDirectory()), available: true };
         } catch {
           return { path: candidate, name: path.basename(candidate) || os.hostname(), available: false };
         }

@@ -204,7 +204,7 @@ export class UworkAccount {
   }
   private authorize(org: Organization, login: URL, nonce: string, handoff: ReturnType<typeof parseHandoff> | null, parent: BrowserWindow | null, signal: AbortSignal) {
     const callback = new URL(org.callbackUrl);
-    const win = new BrowserWindow({ parent: parent ?? undefined, width: 540, height: 680, title: 'UWork · WeCom', autoHideMenuBar: true,
+    const win = new BrowserWindow({ parent: parent ?? undefined, width: 540, height: 680, title: 'UWork · 企业微信登录', autoHideMenuBar: true,
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'uwork-signin-' + randomUUID() } });
     this.window = win;
     win.webContents.setWindowOpenHandler(() => ({action: 'deny'}));

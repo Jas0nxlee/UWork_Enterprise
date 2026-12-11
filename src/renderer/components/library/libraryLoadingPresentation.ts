@@ -7,7 +7,6 @@ export const LibraryLoadCause = {
   Initial: 'initial',
   Search: 'search',
   Filter: 'filter',
-  SourceSwitch: 'source-switch',
   AccountSwitch: 'account-switch',
   ManualRefresh: 'manual-refresh',
   BackgroundRefresh: 'background-refresh',
@@ -21,12 +20,11 @@ export const LibraryLoadingTiming = {
 } as const;
 
 export interface LibraryQueryIdentity {
-  source: string;
   scopeKey: string;
   category: string;
   keyword: string;
   favoritesOnly: boolean;
-  availability: string;
+
 }
 
 export interface LibraryLoadingTimingState {
@@ -39,7 +37,6 @@ export interface LibraryLoadingPresentation {
   showInitialSkeleton: boolean;
   showSearchActivity: boolean;
   showFilterActivity: boolean;
-  showSourceActivity: boolean;
   showManualRefreshActivity: boolean;
   showAppendActivity: boolean;
   showLongWaitLabel: boolean;
@@ -71,13 +68,11 @@ export const getLibraryQueryLoadCause = (
   current: LibraryQueryIdentity,
 ): LibraryLoadCause => {
   if (!previous) return LibraryLoadCause.Initial;
-  if (previous.source !== current.source) return LibraryLoadCause.SourceSwitch;
   if (previous.scopeKey !== current.scopeKey) return LibraryLoadCause.AccountSwitch;
   if (previous.keyword !== current.keyword) return LibraryLoadCause.Search;
   if (
     previous.category !== current.category
     || previous.favoritesOnly !== current.favoritesOnly
-    || previous.availability !== current.availability
   ) {
     return LibraryLoadCause.Filter;
   }
@@ -125,7 +120,6 @@ export const getLibraryLoadingPresentation = ({
     showInitialSkeleton: initialPending && timing.delayedVisible,
     showSearchActivity: showContextualActivity && cause === LibraryLoadCause.Search,
     showFilterActivity: showContextualActivity && cause === LibraryLoadCause.Filter,
-    showSourceActivity: showContextualActivity && cause === LibraryLoadCause.SourceSwitch,
     showManualRefreshActivity: showContextualActivity
       && cause === LibraryLoadCause.ManualRefresh,
     showAppendActivity: foreground && phase === LibraryLoadPhase.Appending,
@@ -140,6 +134,5 @@ export const shouldResetLibraryScrollOnCommit = (
 ): boolean => (
   cause === LibraryLoadCause.Search
   || cause === LibraryLoadCause.Filter
-  || cause === LibraryLoadCause.SourceSwitch
   || cause === LibraryLoadCause.AccountSwitch
 );

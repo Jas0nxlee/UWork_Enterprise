@@ -168,16 +168,11 @@ import type {
 } from '../../shared/enterpriseAccount/types';
 import type { FeedbackBridge } from '../../shared/feedback/constants';
 import type {
-  HtmlShareAccessMode,
-  HtmlShareAnalyticsInput,
-  HtmlShareAnalyticsResult,
-  HtmlShareConfigurableStatus,
+  HtmlShareAccessMode, HtmlShareConfigurableStatus,
   HtmlShareDisabledSource,
   HtmlShareFailureDetails,
-  HtmlShareFailureKind,
-  HtmlSharePermanentDeleteResult,
-  HtmlShareSourceType,
-  HtmlShareStatus,
+  HtmlShareFailureKind, HtmlShareSourceType,
+  HtmlShareStatus
 } from '../../shared/htmlShare/constants';
 import type { ImCommandPolicyConfig } from '../../shared/im/commands';
 import type { ImageCreationCatalog, ImageExampleReference } from '../../shared/imageCreation/constants';
@@ -192,10 +187,7 @@ import type {
   LibraryAddLocalFilesData,
   LibraryArtifactCandidate,
   LibraryBackfillState,
-  LibraryChangedPayload,
-  LibraryCloudListData,
-  LibraryCloudListOptions,
-  LibraryFavoriteInput,
+  LibraryChangedPayload, LibraryFavoriteInput,
   LibraryGetLocalItemsData,
   LibraryGetLocalItemsInput,
   LibraryIndexStatus,
@@ -207,7 +199,7 @@ import type {
   LibraryLocalTaskItemsData,
   LibraryLocalTaskItemsOptions,
   LibraryRecordCandidatesData,
-  LibraryResult,
+  LibraryResult
 } from '../../shared/library/types';
 import type {
   ListLocalWebServicesOptions,
@@ -549,6 +541,7 @@ interface WindowState {
 }
 
 interface Skill {
+  marketSlug?: string;
   id: string;
   name: string;
   description: string;
@@ -1802,8 +1795,6 @@ interface IElectronAPI {
       accessMode: HtmlShareAccessMode;
     }) => Promise<HtmlShareResult>;
     disable: (shareId: string) => Promise<HtmlShareResult>;
-    deletePermanently: (shareId: string) => Promise<HtmlSharePermanentDeleteResult>;
-    get: (shareId: string) => Promise<{ success: boolean; share?: unknown; error?: string }>;
     getQuota: () => Promise<{
       success: boolean;
       data?: PublishingQuota;
@@ -1816,7 +1807,6 @@ interface IElectronAPI {
       error?: string;
       code?: number;
     }>;
-    getAnalytics: (options: HtmlShareAnalyticsInput) => Promise<HtmlShareAnalyticsResult>;
   };
   shareDeployment: {
     detectProjectCandidates: (
@@ -1867,9 +1857,6 @@ interface IElectronAPI {
     listLocalTaskItems: (
       options: LibraryLocalTaskItemsOptions,
     ) => Promise<LibraryResult<LibraryLocalTaskItemsData>>;
-    listCloud: (
-      options?: LibraryCloudListOptions,
-    ) => Promise<LibraryResult<LibraryCloudListData>>;
     getLocalItems: (
       input: LibraryGetLocalItemsInput,
     ) => Promise<LibraryResult<LibraryGetLocalItemsData>>;

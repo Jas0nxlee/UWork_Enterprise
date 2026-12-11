@@ -2,16 +2,8 @@ import { PublishingRecoveryAnalyticsOutcome } from '@shared/analytics/constants'
 import { AccountOwnerKeyPrefix } from '@shared/auth/accountOwner';
 import { AuthSubscriptionStatus } from '@shared/auth/constants';
 import {
-  LibraryCategory,
-  LibraryCloudKind,
-  LibraryItemKind,
-  LibraryLimits,
-} from '@shared/library/constants';
-import type { LibraryCloudListData } from '@shared/library/types';
-import {
-  PublishingResourceKind,
   type PublishingResourceKind as PublishingResourceKindValue,
-  PublishingSubscriptionRecoveryMode,
+  PublishingSubscriptionRecoveryMode
 } from '@shared/publishing/constants';
 
 import {
@@ -19,10 +11,6 @@ import {
   reportPublishingRecoveryResult,
 } from '@/components/artifacts/publishingAnalytics';
 import { store } from '@/store';
-
-export const PublishingSubscriptionRecoveryCoordinatorEvent = {
-  LibraryInvalidated: 'publishingSubscriptionRecovery:libraryInvalidated',
-} as const;
 
 export const PublishingSubscriptionRecoveryRefreshOutcome = {
   Pending: 'pending',
@@ -69,12 +57,7 @@ interface PendingRecoveryResult {
 
 export interface PublishingSubscriptionRecoveryDependencies {
   now: () => number;
-  listCloud: (ownerAccountKey: string) => Promise<{
-    success: boolean;
-    data?: LibraryCloudListData;
-  }>;
   getAuthSnapshot: () => PublishingSubscriptionRecoveryAuthSnapshot;
-  emitLibraryInvalidated: (ownerAccountKey: string) => void;
   reportResult: typeof reportPublishingRecoveryResult;
   clearAnalyticsState: typeof clearPublishingRecoveryAnalyticsState;
   setTimer: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>;
@@ -118,16 +101,6 @@ export const resolvePublishingSubscriptionRecoveryRefreshOutcome = (input: {
 
 const createDefaultDependencies = (): PublishingSubscriptionRecoveryDependencies => ({
   now: Date.now,
-  listCloud: async ownerAccountKey => {
-    const library = window.electron?.library;
-    if (!library) return { success: false };
-    return library.listCloud({
-      category: LibraryCategory.All,
-      favoriteOwnerScope: ownerAccountKey,
-      kind: LibraryCloudKind.All,
-      pageSize: LibraryLimits.MaxPageSize,
-    });
-  },
   getAuthSnapshot: () => {
     const auth = store.getState().auth;
     return {
@@ -135,13 +108,6 @@ const createDefaultDependencies = (): PublishingSubscriptionRecoveryDependencies
       accountMode: auth.quota?.accountMode ?? auth.user?.accountMode,
       subscriptionStatus: auth.quota?.subscriptionStatus,
     };
-  },
-  emitLibraryInvalidated: ownerAccountKey => {
-    if (typeof window === 'undefined') return;
-    window.dispatchEvent(new CustomEvent(
-      PublishingSubscriptionRecoveryCoordinatorEvent.LibraryInvalidated,
-      { detail: { ownerAccountKey } },
-    ));
   },
   reportResult: reportPublishingRecoveryResult,
   clearAnalyticsState: clearPublishingRecoveryAnalyticsState,
@@ -228,14 +194,6 @@ export class PublishingSubscriptionRecoveryCoordinator {
     if (isActivePersonalSnapshot(snapshot)) this.retryPendingResults(snapshot.ownerAccountKey);
   }
 
-  reconcile(ownerAccountKey: string | null | undefined): void {
-    if (!ownerAccountKey || this.exhaustedOwners.has(ownerAccountKey)) return;
-    const snapshot = this.dependencies.getAuthSnapshot();
-    if (isActivePersonalSnapshot(snapshot) && snapshot.ownerAccountKey === ownerAccountKey) {
-      void this.startRecovery(ownerAccountKey);
-    }
-  }
-
   consumeFocusRefreshRequest(ownerAccountKey: string | null | undefined): boolean {
     const intent = this.getCurrentIntent();
     if (!intent?.focusRefreshArmed || intent.ownerAccountKey !== ownerAccountKey) return false;
@@ -309,30 +267,6 @@ export class PublishingSubscriptionRecoveryCoordinator {
     retryIndex: number,
   ): Promise<void> {
     if (!this.isRunCurrent(ownerAccountKey, generation)) return;
-    const response = await this.dependencies.listCloud(ownerAccountKey).catch(() => null);
-    if (!this.isRunCurrent(ownerAccountKey, generation)) return;
-    if (!response?.success || !response.data) {
-      if (retryIndex < RECOVERY_RETRY_DELAYS_MS.length) {
-        await this.waitForRetry(RECOVERY_RETRY_DELAYS_MS[retryIndex]);
-        if (this.isRunCurrent(ownerAccountKey, generation)) {
-          await this.runRecoveryRound(ownerAccountKey, generation, retryIndex + 1);
-        }
-      } else {
-        const intent = this.intent?.ownerAccountKey === ownerAccountKey ? this.intent : null;
-        if (intent) {
-          this.queueResult({
-            ownerAccountKey,
-            resourceKey: intent.resourceKey,
-            outcome: PublishingRecoveryAnalyticsOutcome.RetryExhausted,
-          });
-          if (this.intent === intent) this.intent = null;
-        }
-        this.exhaustedOwners.add(ownerAccountKey);
-        this.runningOwner = null;
-      }
-      return;
-    }
-    this.dependencies.emitLibraryInvalidated(ownerAccountKey);
     const targetOutcomes = await this.refreshTargets(ownerAccountKey, generation);
     if (!this.isRunCurrent(ownerAccountKey, generation)) return;
 
@@ -342,7 +276,7 @@ export class PublishingSubscriptionRecoveryCoordinator {
           ownerAccountKey,
           intent.resourceKind,
           intent.resourceKey,
-        )) ?? this.getCloudIntentOutcome(intent, response.data)
+        ))
       : undefined;
     const terminalIntent = intentOutcome !== undefined
       && intentOutcome !== PublishingSubscriptionRecoveryRefreshOutcome.Pending;
@@ -359,10 +293,9 @@ export class PublishingSubscriptionRecoveryCoordinator {
       this.intent = null;
     }
 
-    const targetStillPending = [...targetOutcomes.values()].some(
+    const recoveryPending = [...targetOutcomes.values()].some(
       outcome => outcome === PublishingSubscriptionRecoveryRefreshOutcome.Pending,
     );
-    const recoveryPending = response.data.recoveryPending === true || targetStillPending;
     if (recoveryPending && retryIndex < RECOVERY_RETRY_DELAYS_MS.length) {
       await this.waitForRetry(RECOVERY_RETRY_DELAYS_MS[retryIndex]);
       if (!this.isRunCurrent(ownerAccountKey, generation)) return;
@@ -412,27 +345,6 @@ export class PublishingSubscriptionRecoveryCoordinator {
     return this.isRunCurrent(ownerAccountKey, generation)
       ? outcomes
       : new Map();
-  }
-
-  private getCloudIntentOutcome(
-    intent: StoredRecoveryIntent,
-    data: LibraryCloudListData,
-  ): PublishingSubscriptionRecoveryRefreshOutcome | undefined {
-    const item = data.list.find(candidate => (
-      candidate.itemId === intent.resourceKey
-      && (
-        (intent.resourceKind === PublishingResourceKind.File
-          && candidate.itemKind === LibraryItemKind.SharedFile)
-        || (intent.resourceKind === PublishingResourceKind.Site
-          && candidate.itemKind === LibraryItemKind.DeployedSite)
-      )
-    ));
-    if (!item) return undefined;
-    return resolvePublishingSubscriptionRecoveryRefreshOutcome({
-      expectedMode: intent.recoveryMode,
-      currentMode: item.subscriptionRecoveryMode,
-      isRestored: item.effectiveAvailable === true && item.accessExpiresAt === null,
-    });
   }
 
   private getResultKey(ownerAccountKey: string, resourceKey: string): string {
@@ -506,10 +418,6 @@ export const consumePublishingSubscriptionRecoveryFocusRefresh = (
 export const registerPublishingSubscriptionRecoveryTarget = (
   target: PublishingSubscriptionRecoveryTarget,
 ): (() => void) => publishingSubscriptionRecoveryCoordinator.registerTarget(target);
-
-export const reconcilePublishingSubscriptionRecovery = (
-  ownerAccountKey: string | null | undefined,
-): void => publishingSubscriptionRecoveryCoordinator.reconcile(ownerAccountKey);
 
 export const clearPublishingSubscriptionRecoveryAnalytics = (): void => {
   publishingSubscriptionRecoveryCoordinator.clearAnalytics();

@@ -1,13 +1,11 @@
 import { ComputerDesktopIcon, ExclamationTriangleIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
 import type { LegacyOwnershipSummary } from '@shared/ownership/types';
-import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSelector } from 'react-redux';
 
 import { RemoteDeviceAdmissionState, RemoteDeviceConnectionState } from '../../../shared/remote/connections';
 import { REMOTE_DEVICE_RETIRED_CODE, type RemoteConfigureRequest, RemoteConnectionReason, RemoteInitializationFailure, RemoteSyncStatus } from '../../../shared/remote/constants';
 import { RemoteTelemetryUiAction, RemoteTelemetryUiStage, RemoteTelemetryUiSurface } from '../../../shared/remote/telemetryUi';
-import { getMobileAppEntry, MobileAppEntryKind } from '../../services/endpoints';
 import { i18nService } from '../../services/i18n';
 import { EnableRemoteCloudSyncOutcome, ownershipBatchService } from '../../services/ownershipBatch';
 import { remoteDeviceConnectionsService } from '../../services/remoteDeviceConnections';
@@ -17,7 +15,6 @@ import Modal from '../common/Modal';
 import ComposeIcon from '../icons/ComposeIcon';
 import { isCloudSyncEnabled, isMobileRemoteOnline, isRemoteControlEnabled, needsRemoteSignIn, normalizeRemoteDeviceName, remoteConnectionDescription, remoteConnectionFailure, remoteSettingsSwitchChecked } from '../settings/remoteControlState';
 import { SETTINGS_ACTION_BUTTON_CLASS, SETTINGS_PRIMARY_BUTTON_CLASS, SettingsItem, SettingsSwitch } from '../settings/SettingsLayout';
-import { SETTINGS_DESCRIPTION_TEXT, SETTINGS_SECTION_TITLE_TEXT } from '../settings/settingsTypography';
 import {
   RemoteCloudSyncConfirmCard,
   RemoteConfirmVariant,
@@ -53,8 +50,6 @@ export function RemoteDeviceSettings({ onLogin, loginAllowed }: RemoteDeviceSett
   }, [state?.accountEpoch]);
   const management = useSyncExternalStore(remoteDeviceConnectionsService.subscribe, remoteDeviceConnectionsService.getSnapshot, remoteDeviceConnectionsService.getSnapshot);
   const connectionsSection = useRef<HTMLElement>(null);
-  const entry = getMobileAppEntry();
-  const isDownload = entry.kind === MobileAppEntryKind.AppDownload;
   const accountGeneration = useSelector((root: RootState) => root.auth.accountGeneration);
   const id = useId();
   const renameButton = useRef<HTMLButtonElement>(null);
@@ -296,26 +291,6 @@ export function RemoteDeviceSettings({ onLogin, loginAllowed }: RemoteDeviceSett
   };
 
   return <div className="space-y-6">
-    <div className="remote-devices-banner flex items-center justify-between gap-5 rounded-xl border border-border px-5 py-4">
-      <div className="min-w-0 max-w-[440px] flex-1">
-        <p className={`${SETTINGS_SECTION_TITLE_TEXT} font-semibold tracking-[-0.01em] text-foreground`}>
-          {t('remoteDevicesBannerTitle')}
-        </p>
-        <p className={`mt-1.5 ${SETTINGS_DESCRIPTION_TEXT} text-secondary`}>
-          {t(isDownload ? 'remoteDevicesBannerDownloadDescription' : 'remoteDevicesBannerWebsiteDescription')}
-        </p>
-      </div>
-      <div className="shrink-0 rounded-xl bg-white p-1.5 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.09),0_1px_2px_rgba(15,23,42,0.05)] ring-1 ring-black/[0.06] dark:shadow-[0_4px_16px_-4px_rgba(0,0,0,0.55),0_1px_2px_rgba(0,0,0,0.35)] dark:ring-white/10 motion-safe:transition-transform motion-safe:duration-150 motion-safe:hover:scale-[1.03]">
-        <QRCodeSVG
-          value={entry.url}
-          size={72}
-          marginSize={1}
-          bgColor="#FFFFFF"
-          fgColor="#000000"
-          title={`${t(isDownload ? 'remoteQrAppDownload' : 'remoteQrOfficialSite')}: ${entry.url}`}
-        />
-      </div>
-    </div>
     <section aria-labelledby={`${id}-computer`}>
       <div className="mb-2.5 flex min-h-6 items-center justify-between gap-3">
         <h3 id={`${id}-computer`} className="text-xs font-medium">{t('remoteThisComputer')}</h3>

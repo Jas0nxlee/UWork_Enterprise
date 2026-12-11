@@ -38,7 +38,6 @@ export const SETTINGS_TAB_ORDER: readonly SettingsTab[] = [
   SettingsTabId.Experimental,
   SettingsTabId.Shortcuts,
   SettingsTabId.DataPrivacy,
-  SettingsTabId.Help,
   SettingsTabId.About,
 ];
 
@@ -48,6 +47,7 @@ export const SETTINGS_TAB_ORDER: readonly SettingsTab[] = [
 export const RETIRED_SETTINGS_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab>([
   SettingsTabId.CoworkAgentEngine,
   SettingsTabId.CoworkDreaming,
+  SettingsTabId.Help,
 ]);
 
 export const normalizeSettingsTab = (tab?: SettingsTab): SettingsTab => (

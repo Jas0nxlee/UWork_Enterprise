@@ -27,6 +27,7 @@ export interface WindowZoomChangedPayload {
 
 /** Settings tabs the main process can open through AppIpcChannel.OpenSettings. */
 export const OpenSettingsTab = {
+  Uwork: 'uwork',
   DesktopCompanion: 'desktopCompanion',
 } as const;
 

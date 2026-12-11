@@ -442,7 +442,23 @@ async function beforePack(context) {
   configureBetterSqlite3Payload(context);
   ensureBundledDshRuntime(context);
   if (isMacTarget(context)) {
-    prepareMacSkills(context);
+    const payload = prepareMacSkills(context);
+    const { experts } = require('../src/main/uwork/engineering-experts.json');
+    const defaults = JSON.parse(readFileSync(path.join(payload, 'skills.config.json'), 'utf8')).defaults;
+    for (const id of new Set(experts.flatMap(expert => expert.skillIds))) {
+      if (!defaults[id]?.enabled || !existsSync(path.join(payload, id, 'SKILL.md'))) {
+        throw new Error(`Missing enabled skill for bundled UWork expert: ${id}`);
+      }
+    }
+    if (resolveTargetArch(context) === 'arm64') {
+      const prepare = spawnSync('bash', [path.join(__dirname, 'prepare-uwork-expert-runtime.sh')], {
+        encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'],
+      });
+      if (prepare.status !== 0) throw new Error('Failed to cache UWork expert runtime');
+      context.packager.platformSpecificBuildOptions.extraResources.push({
+        from: prepare.stdout.trim(), to: 'uwork-expert-runtime',
+      });
+    }
   } else {
     installSkillDependencies();
   }
@@ -483,6 +499,16 @@ async function afterPack(context) {
     if (existsSync(appPath)) {
       const resourcesDir = path.join(appPath, 'Contents', 'Resources');
       verifyPackagedDshRuntimeAsar(resourcesDir);
+      if (resolveTargetArch(context) === 'arm64') {
+        for (const [program, args] of [
+          ['SKILLs/playwright/scripts/playwright_cli.sh', ['--version']],
+          ['uwork-expert-runtime/chromium/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', ['--version']],
+          ['SKILLs/xlsx/scripts/python', ['-c', 'import pandas, openpyxl, numpy']],
+        ]) {
+          const check = spawnSync(path.join(resourcesDir, program), args, { encoding: 'utf8', timeout: 30000 });
+          if (check.status !== 0) throw new Error(`Packaged expert dependency failed: ${program}: ${check.error || check.stderr}`);
+        }
+      }
       removeAllBinDirsInResourceTree(path.join(resourcesDir, 'app.asar.unpacked'), 'app.asar.unpacked');
       removeAllBinDirsInResourceTree(path.join(resourcesDir, 'dsh-bundles'), 'dsh-bundles');
       applyMacIconFix(appPath);

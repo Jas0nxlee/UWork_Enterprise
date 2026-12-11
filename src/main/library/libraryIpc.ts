@@ -1,38 +1,26 @@
-import crypto from 'crypto';
 import { ipcMain, shell } from 'electron';
 
 import { AgentAccessErrorCode } from '../../shared/agent/constants';
 import {
   isLibraryArtifactType,
-  isLibraryCategory,
-  isLibraryCloudAvailabilityFilter,
-  isLibraryItemKind,
-  isLibraryRelationKind,
-  isLibrarySharedStatusFilter,
-  LibraryChangeReason,
-  LibraryCloudKind,
-  LibraryErrorCode,
+  isLibraryCategory, isLibraryRelationKind, LibraryChangeReason, LibraryErrorCode,
   LibraryFavoriteScope,
   LibraryIpc,
   LibraryItemKind,
   LibraryLimits,
   LibraryLocalSort,
-  LibraryOrigin,
-  LibrarySort,
+  LibraryOrigin
 } from '../../shared/library/constants';
 import { isLibraryIdentifier, LibraryLocalDataError } from '../../shared/library/localOrdering';
 import type {
   LibraryArtifactCandidate,
-  LibraryBackfillState,
-  LibraryCloudListOptions,
-  LibraryFavoriteInput,
+  LibraryBackfillState, LibraryFavoriteInput,
   LibraryGetLocalItemsInput,
   LibraryLocalListOptions,
-  LibraryResult,
+  LibraryResult
 } from '../../shared/library/types';
 import type { RemoteOwner } from '../../shared/remote/constants';
 import { AgentAccessError, sameAgentOwner } from '../agentOwnership';
-import { listLibraryCloudItems } from './libraryCloudClient';
 import type { LibraryFileAccessPolicy } from './libraryFileAccess';
 import { LibraryIndexService } from './libraryIndexService';
 import { decodeLibraryLocalCursor, LibraryLocalStore } from './libraryLocalStore';
@@ -41,11 +29,8 @@ import { normalizeLibraryTaskGroupsOptions, normalizeLibraryTaskItemsOptions } f
 export interface LibraryIpcDependencies {
   getOwner: () => RemoteOwner | null;
   fileAccess?: LibraryFileAccessPolicy;
-  getFavoriteOwnerKey?: () => string | null;
   localStore: LibraryLocalStore;
   indexService: LibraryIndexService;
-  getServerApiBaseUrl: () => string;
-  fetchWithAuth: (url: string, options?: RequestInit) => Promise<Response>;
 }
 
 const success = <T>(data: T): LibraryResult<T> => ({ success: true, data });
@@ -55,12 +40,6 @@ const failure = <T>(code: LibraryErrorCode, error: string): LibraryResult<T> => 
   code,
   error,
 });
-
-const normalizeCloudOwnerScope = (value: unknown): string | null => {
-  if (typeof value !== 'string' || !value.trim() || value.length > 500) return null;
-  const digest = crypto.createHash('sha256').update(value.trim()).digest('hex');
-  return `${LibraryFavoriteScope.CloudPrefix}${digest}`;
-};
 
 const requireItemId = (value: unknown): string => {
   if (!isLibraryIdentifier(value)) {
@@ -110,62 +89,6 @@ export const normalizeLocalListOptions = (value: unknown): LibraryLocalListOptio
     ...(input.sort ? { sort: LibraryLocalSort.RecentTask } : {}),
     ...(typeof input.favoritesOnly === 'boolean'
       ? { favoritesOnly: input.favoritesOnly }
-      : {}),
-  };
-};
-
-const normalizeCloudListOptions = (value: unknown): LibraryCloudListOptions => {
-  if (value === undefined || value === null) return {};
-  if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid cloud list options.');
-  const input = value as Record<string, unknown>;
-  if (
-    input.kind !== undefined
-    && !Object.values(LibraryCloudKind).includes(input.kind as LibraryCloudKind)
-  ) {
-    throw new Error('Invalid cloud library kind.');
-  }
-  if (input.category !== undefined && !isLibraryCategory(input.category)) {
-    throw new Error('Invalid library category.');
-  }
-  if (input.sort !== undefined && input.sort !== LibrarySort.RecentlyUpdated) {
-    throw new Error('Invalid library sort.');
-  }
-  if (
-    input.availability !== undefined
-    && !isLibraryCloudAvailabilityFilter(input.availability)
-  ) {
-    throw new Error('Invalid cloud availability filter.');
-  }
-  if (
-    input.sharedStatus !== undefined
-    && !isLibrarySharedStatusFilter(input.sharedStatus)
-  ) {
-    throw new Error('Invalid shared file status.');
-  }
-  return {
-    ...(input.kind ? { kind: input.kind as LibraryCloudListOptions['kind'] } : {}),
-    ...(input.category ? { category: input.category as LibraryCloudListOptions['category'] } : {}),
-    ...(typeof input.keyword === 'string'
-      ? { keyword: input.keyword.slice(0, LibraryLimits.MaxKeywordLength) }
-      : {}),
-    ...(typeof input.cursor === 'string' && input.cursor.trim()
-      ? { cursor: input.cursor.trim().slice(0, 2_000) }
-      : {}),
-    ...(typeof input.pageSize === 'number' && Number.isInteger(input.pageSize)
-      ? { pageSize: input.pageSize }
-      : {}),
-    ...(input.sort ? { sort: LibrarySort.RecentlyUpdated } : {}),
-    ...(typeof input.favoriteOwnerScope === 'string'
-      ? { favoriteOwnerScope: input.favoriteOwnerScope }
-      : {}),
-    ...(typeof input.favoritesOnly === 'boolean'
-      ? { favoritesOnly: input.favoritesOnly }
-      : {}),
-    ...(input.availability
-      ? { availability: input.availability as LibraryCloudListOptions['availability'] }
-      : {}),
-    ...(input.sharedStatus
-      ? { sharedStatus: input.sharedStatus as LibraryCloudListOptions['sharedStatus'] }
       : {}),
   };
 };
@@ -229,10 +152,7 @@ const normalizeCandidates = (value: unknown): LibraryArtifactCandidate[] => {
 export const registerLibraryIpcHandlers = ({
   localStore,
   indexService,
-  getServerApiBaseUrl,
-  fetchWithAuth,
   getOwner = () => null,
-  getFavoriteOwnerKey,
   fileAccess,
 }: LibraryIpcDependencies): void => {
   const captureAccess = () => {
@@ -271,32 +191,6 @@ export const registerLibraryIpcHandlers = ({
       return failure(
         error instanceof LibraryLocalDataError ? error.code : LibraryErrorCode.InvalidInput,
         error instanceof Error ? error.message : 'Invalid local library request.',
-      );
-    }
-  });
-
-  ipcMain.handle(LibraryIpc.ListCloud, async (_event, input: unknown) => {
-    try {
-      const options = normalizeCloudListOptions(input);
-      const ownerScope = normalizeCloudOwnerScope(getFavoriteOwnerKey?.());
-      if (!ownerScope) {
-        return failure(LibraryErrorCode.NotAuthenticated, 'Sign in to view cloud library items.');
-      }
-      const access = captureAccess();
-      const result = await listLibraryCloudItems(
-        getServerApiBaseUrl(),
-        fetchWithAuth,
-        localStore,
-        ownerScope,
-        options,
-        access.actor,
-      );
-      access.assertCurrentOwner();
-      return result;
-    } catch (error) {
-      return failure(
-        LibraryErrorCode.InvalidInput,
-        error instanceof Error ? error.message : 'Invalid cloud library request.',
       );
     }
   });
@@ -387,15 +281,12 @@ export const registerLibraryIpcHandlers = ({
         throw new Error('Invalid favorite request.');
       }
       const input = value as Partial<LibraryFavoriteInput>;
-      if (!isLibraryItemKind(input.itemKind) || typeof input.favorite !== 'boolean') {
+      if (input.itemKind !== LibraryItemKind.LocalArtifact || typeof input.favorite !== 'boolean') {
         throw new Error('Invalid favorite request.');
       }
       const itemId = requireItemId(input.itemId);
-      const ownerScope = input.itemKind === LibraryItemKind.LocalArtifact
-        ? LibraryFavoriteScope.LocalDevice
-        : normalizeCloudOwnerScope(getFavoriteOwnerKey?.());
-      if (!ownerScope) throw new Error('Cloud favorite requires an account scope.');
-      if (input.itemKind === LibraryItemKind.LocalArtifact && !localStore.getVisibleItem(itemId, getOwner())) {
+      const ownerScope = LibraryFavoriteScope.LocalDevice;
+      if (!localStore.getVisibleItem(itemId, getOwner())) {
         return failure(LibraryErrorCode.NotFound, 'Library item was not found.');
       }
       localStore.setFavorite({

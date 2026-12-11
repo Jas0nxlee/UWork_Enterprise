@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { app } from 'electron';
 import { EventEmitter } from 'events';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 import {
@@ -23,6 +24,7 @@ import { withTrustedAgentWrite } from './agentOwnership';
 import { DB_FILENAME } from './appConstants';
 import { initializeLibraryTables } from './library/libraryMigrations';
 import { repairForkedSessionToolUseIds } from './libs/coworkForkToolUseIds';
+import { getDefaultCoworkProjectDirectory } from './libs/coworkWorkingDirectory';
 import { ensureTranscriptPageIndexes } from './libs/dsh/dshTranscriptPageRows';
 import { ensureLocalDshSessionBindingsTable } from './libs/dsh/localDshSessionBindingStore';
 import { migrateAgentCollaboration } from './migration/agentCollaborationMigration';
@@ -916,6 +918,22 @@ export class SqliteStore {
       }
     } catch (error) {
       console.warn('[SqliteStore] failed to migrate agent avatar icons:', error);
+    }
+
+    // Only new work should move. Existing sessions and scheduled jobs retain their recorded cwd.
+    const workspaceMigration = 'uwork.defaultProjectDirectory.v1';
+    if (!this.get<boolean>(workspaceMigration)) {
+      const legacy = path.join(os.homedir(), 'lobsterai', 'project');
+      const current = getDefaultCoworkProjectDirectory();
+      const collation = process.platform === 'win32' ? 'NOCASE' : 'BINARY';
+      withTrustedAgentWrite(this.db, () => this.db.transaction(() => {
+        const now = Date.now();
+        this.db.prepare(`UPDATE cowork_config SET value = ?, updated_at = ?
+          WHERE key = 'workingDirectory' AND value = ? COLLATE ${collation}`).run(current, now, legacy);
+        this.db.prepare(`UPDATE agents SET working_directory = ?, updated_at = ?
+          WHERE working_directory = ? COLLATE ${collation}`).run(current, now, legacy);
+        this.set(workspaceMigration, true);
+      })());
     }
 
     // Migration: Backfill agent working directories from the legacy global cwd once.

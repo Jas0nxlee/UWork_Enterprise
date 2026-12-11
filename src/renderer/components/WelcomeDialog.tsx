@@ -2,8 +2,6 @@ import React from 'react';
 
 import { i18nService } from '@/services/i18n';
 
-const SERVICE_TERMS_URL = 'https://c.youdao.com/dict/hardware/lobsterai/lobsterai_service.html';
-
 // Ripple rings radiating from the logo: diameter and opacity per ring.
 const LOGO_RINGS: Array<{ size: number; opacity: number }> = [
   { size: 150, opacity: 0.55 },
@@ -19,26 +17,12 @@ interface WelcomeDialogProps {
   onCustomModel: () => void;
 }
 
-// First-launch gate merging terms consent and login into one screen:
-// continuing via either action counts as accepting the service agreement.
 const WelcomeDialog: React.FC<WelcomeDialogProps> = ({
   onLogin,
   loginPending,
   onCancelLogin,
   onCustomModel,
 }) => {
-  const handleTermsClick = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    await window.electron.shell.openExternal(SERVICE_TERMS_URL);
-  };
-
-  const notice = i18nService.t('welcomeAgreementNotice');
-  const linkText = i18nService.t('welcomeAgreementLinkText');
-  const [noticeBefore, noticeAfter] = notice.split('{link}');
-  const copyright = i18nService
-    .t('welcomeCopyright')
-    .replace('{year}', String(new Date().getFullYear()));
-
   return (
     <div className="fixed inset-0 z-[60] bg-surface flex flex-col items-center overflow-hidden">
       {/* ambient brand glows: warm top-left echoing the logo, cool bottom-right echoing primary */}
@@ -134,20 +118,12 @@ const WelcomeDialog: React.FC<WelcomeDialogProps> = ({
         </div>
       </div>
 
-      {/* footer: consent notice + copyright */}
+      {/* footer */}
       <div className="relative z-10 flex flex-col items-center gap-1 pb-8 px-8 text-center">
         <p className="text-xs text-secondary leading-relaxed">
-          {noticeBefore}
-          <a
-            href={SERVICE_TERMS_URL}
-            onClick={handleTermsClick}
-            className="underline underline-offset-2 hover:text-foreground outline-none"
-          >
-            {linkText}
-          </a>
-          {noticeAfter}
+          {i18nService.t('uworkTermsPending')}
         </p>
-        <p className="text-xs text-secondary/70">{copyright}</p>
+        <p className="text-xs text-secondary/70">UWork</p>
       </div>
     </div>
   );

@@ -304,7 +304,6 @@ describe('local library task grid queries', () => {
     expect(store.getDetail(other, actor)).toBeNull();
     expect(store.getVisibleItems([mine, other, quarantined], actor).items.map(item => item.itemId)).toEqual([mine]);
     expect(store.resolvePath(other, actor)).toBeNull();
-    expect(store.resolveCloudSession('other', undefined, actor)).toBeUndefined();
     expect(store.resolvePath(mine, actor)).toBe(`/files/${mine}.pdf`);
     expect(store.getItem(other)).not.toBeNull();
   });

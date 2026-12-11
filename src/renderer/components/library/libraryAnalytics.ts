@@ -1,6 +1,5 @@
 import {
   type LibraryCategory,
-  type LibraryCloudAvailabilityFilter,
   type LibraryItemKind,
   type LibrarySourceFilter,
   type LibraryViewMode,
@@ -33,7 +32,6 @@ export type LibraryAnalyticsActionType =
 export const LibraryAnalyticsControl = {
   Source: 'source',
   Category: 'category',
-  Availability: 'availability',
   Favorites: 'favorites',
   Search: 'search',
   ViewMode: 'view_mode',
@@ -63,7 +61,6 @@ export interface LibraryAnalyticsContext {
   pageViewId: string;
   librarySource: LibrarySourceFilter;
   category: LibraryCategory;
-  availability?: LibraryCloudAvailabilityFilter;
   favoritesOnly: boolean;
   keyword: string;
   viewMode: LibraryViewMode;
@@ -124,7 +121,6 @@ export const reportLibraryAction = (
     pageViewId: context.pageViewId,
     librarySource: context.librarySource,
     category: context.category,
-    availability: context.availability,
     favoritesOnly: context.favoritesOnly,
     hasSearch: normalizedKeyword.length > 0,
     searchLengthBucket: getLibrarySearchLengthBucket(normalizedKeyword),

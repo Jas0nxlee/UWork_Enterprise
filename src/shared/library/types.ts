@@ -1,30 +1,16 @@
 import type { ArtifactFileAccess } from '../artifactPreview/types';
 import type {
-  HtmlShareAccessMode,
-  HtmlShareDisabledSource,
-  HtmlShareSourceType,
-  HtmlShareStatus,
-} from '../htmlShare/constants';
-import type { PublishingSubscriptionRecoveryMode } from '../publishing/constants';
-import type { SiteKind, SiteStatus } from '../site/constants';
-import type {
   LibraryArtifactType,
   LibraryAvailability,
   LibraryCategory,
-  LibraryChangeReason,
-  LibraryCloudAvailabilityFilter,
-  LibraryCloudKind,
-  LibraryCloudUnavailableReason,
-  LibraryErrorCode,
+  LibraryChangeReason, LibraryErrorCode,
   LibraryGridProtocol,
   LibraryIndexPhase,
   LibraryItemKind,
   LibraryLocalProtocol,
   LibraryLocalSort,
   LibraryOrigin,
-  LibraryRelationKind,
-  LibrarySharedStatusFilter,
-  LibrarySort,
+  LibraryRelationKind
 } from './constants';
 
 export interface LibrarySuccess<T> {
@@ -81,53 +67,7 @@ export interface LocalArtifactItem extends LibraryItemBase {
   clientSourceKey?: string;
 }
 
-export interface SharedFileItem extends LibraryItemBase {
-  itemKind: 'shared_file';
-  shareId: string;
-  url: string;
-  sourceType: HtmlShareSourceType;
-  accessMode: HtmlShareAccessMode;
-  status: HtmlShareStatus;
-  moderationStatus?: string;
-  disabledSource?: HtmlShareDisabledSource | null;
-  entryFile?: string;
-  totalFiles?: number;
-  totalBytes?: number;
-  clientSourceKey?: string;
-  artifactId?: string;
-  shareCode?: string;
-  shareCodeUnavailable?: boolean;
-  updatedAt?: string;
-  contentUpdatedAt?: string;
-  accessExpiresAt?: number | null;
-  effectiveAvailable?: boolean;
-  effectiveExpiresAt?: number | null;
-  effectiveUnavailableReason?: LibraryCloudUnavailableReason;
-  subscriptionRecoveryMode?: PublishingSubscriptionRecoveryMode;
-}
-
-export interface DeployedSiteItem extends LibraryItemBase {
-  itemKind: 'deployed_site';
-  shareId: string;
-  url: string;
-  siteKind: SiteKind;
-  siteStatus: SiteStatus;
-  shareStatus: HtmlShareStatus;
-  accessMode: HtmlShareAccessMode;
-  deploymentId?: string;
-  deploymentStatus?: string;
-  clientSourceKey?: string;
-  artifactId?: string;
-  updatedAt?: string;
-  accessExpiresAt?: number | null;
-  effectiveAvailable?: boolean;
-  effectiveExpiresAt?: number | null;
-  effectiveUnavailableReason?: LibraryCloudUnavailableReason;
-  subscriptionRecoveryMode?: PublishingSubscriptionRecoveryMode;
-}
-
-export type LibraryItem = LocalArtifactItem | SharedFileItem | DeployedSiteItem;
-export type LibraryCloudItem = SharedFileItem | DeployedSiteItem;
+export type LibraryItem = LocalArtifactItem;
 
 export interface LibraryLocalListOptions {
   category?: LibraryCategory;
@@ -202,40 +142,6 @@ export interface LibraryLocalTaskItemsData {
 export interface LibraryGetLocalItemsData {
   items: LocalArtifactItem[];
   unavailableItemIds: string[];
-}
-
-export interface LibraryCloudListOptions {
-  kind?: LibraryCloudKind;
-  category?: LibraryCategory;
-  keyword?: string;
-  cursor?: string;
-  pageSize?: number;
-  sort?: LibrarySort;
-  favoriteOwnerScope?: string;
-  favoritesOnly?: boolean;
-  availability?: LibraryCloudAvailabilityFilter;
-  sharedStatus?: LibrarySharedStatusFilter;
-}
-
-export interface LibraryCloudCounts {
-  sharedFile: number;
-  deployedSite: number;
-}
-
-export interface LibrarySharedStatusCounts {
-  all: number;
-  live: number;
-  disabled: number;
-}
-
-export interface LibraryCloudListData {
-  list: LibraryCloudItem[];
-  nextCursor?: string;
-  hasMore: boolean;
-  counts: LibraryCloudCounts;
-  sharedStatusCounts: LibrarySharedStatusCounts;
-  serverNow?: number;
-  recoveryPending?: boolean;
 }
 
 export interface LibraryArtifactCandidate {

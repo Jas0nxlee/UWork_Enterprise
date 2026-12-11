@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$(uname -sm)" == "Darwin arm64" ]]; then
+  resources=$(cd "$(dirname "$0")/../../.." && pwd)
+  runtime="$resources/uwork-expert-runtime"
+  if [[ ! -d "$runtime" && -n "${LOBSTERAI_ELECTRON_PATH:-}" ]]; then
+    runtime="$(dirname "$LOBSTERAI_ELECTRON_PATH")/../Resources/uwork-expert-runtime"
+  fi
+  exec "$runtime/python/bin/python3.12" -E -s -B "$@"
+fi
+exec python3 "$@"

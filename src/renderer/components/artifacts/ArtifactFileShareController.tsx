@@ -10,7 +10,6 @@ import {
   HtmlShareStatus,
   type HtmlShareStatus as HtmlShareStatusValue,
 } from '@shared/htmlShare/constants';
-import { LibraryNavigationEvent } from '@shared/library/constants';
 import {
   type PublishingQuotaErrorData,
   PublishingResourceKind,
@@ -1714,10 +1713,6 @@ export function ArtifactFileShareProvider({ sessionId, children }: ArtifactFileS
       onSubscribe={openSubscriptionPage}
       onLearnBenefits={openSubscriptionPage}
       analyticsAttempt={analyticsAttemptRef.current}
-      onManage={() => {
-        setPublishingQuota(null);
-        window.dispatchEvent(new Event(LibraryNavigationEvent.OpenCloud));
-      }}
     />
   ) : null;
 
