@@ -1,0 +1,36 @@
+# UWork Enterprise
+
+UWork is a desktop AI workspace for employees. Sign in with WeCom to chat with your organization's UCAS models, work with local files, or assign a task to a specialist.
+
+[简体中文](README.md) · [Development guide](CONTRIBUTING.md)
+
+## Getting started
+
+1. Open UWork Enterprise, select your organization, and scan the sign-in code with WeCom.
+2. Start a task and select an authorized UCAS model in the composer. To work with files, select their working directory. New tasks default to `UWork/project` under your home directory.
+3. To use a specialist, open the expert plaza, choose a local preset, and summon it. The six presets cover desktop troubleshooting, application development, workflow automation, mini-program delivery, backend APIs, and software acceptance testing. Online expert discovery is pending development.
+
+## Skills, usage, and files
+
+The internal skill marketplace is in the Skills tab alongside built-in skills. It shows which skills are installed and lets you add others. The Apple Silicon installer includes the skills and supporting tools required by the preset experts.
+
+In Settings, open Internal Models to refresh the authorized model list and inspect requests, token usage, success rate, and cost for a selected period. Find local task outputs in My Files.
+
+On macOS, a normal in-place update uses the existing application data under `~/Library/Application Support/UWork Enterprise/`, including summoned experts, their memory, and user-installed skills. Task outputs stay in the working directory selected for the task.
+
+## Run from source
+
+Use Node.js 24.x (24.15 or later) and npm 11.x (11.17 or later).
+
+```sh
+git clone https://github.com/Jas0nxlee/UWork_Enterprise.git
+cd UWork_Enterprise
+npm ci
+npm run electron:dev:dsh
+```
+
+To build the Apple Silicon installer, run `npm run dist:mac:arm64`. The output is written to `release/`. See the [development guide](CONTRIBUTING.md) for other build targets.
+
+## License
+
+The project uses the [MIT license](LICENSE). Bundled third-party software and skills retain their own notices.

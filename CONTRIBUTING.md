@@ -1,8 +1,8 @@
-# Contributing to LobsterAI
+# Contributing to UWork Enterprise
 
 **English** · [简体中文](CONTRIBUTING_zh.md)
 
-Thanks for helping improve LobsterAI. This guide covers setting up a development environment, the checks a change must pass, and how to build installers.
+Thanks for helping improve UWork Enterprise. This guide covers setting up a development environment, the checks a change must pass, and how to build installers.
 
 - [Development setup](#development-setup)
 - [Tests and lint](#tests-and-lint)
@@ -26,8 +26,8 @@ Visual Studio C++ Build Tools on Windows. Other dependencies' install scripts
 still run. Recheck this entry when upgrading `better-sqlite3`.
 
 ```bash
-git clone https://github.com/netease-youdao/LobsterAI.git
-cd LobsterAI
+git clone https://github.com/Jas0nxlee/UWork_Enterprise.git
+cd UWork_Enterprise
 npm install
 ```
 
@@ -84,7 +84,7 @@ CI lints only the TypeScript files a pull request changes. Leave every file you 
 The build fetches the published npm package (no sibling source checkout required),
 installs the target's production dependencies, bundles the pinned pnpm, applies
 `scripts/dsh-patches/<dsh.version>/`, prunes heavy redundant native packages
-(`libreoffice-kit-*`, `sherpa-onnx-*`) that LobsterAI replaces natively, and
+(`libreoffice-kit-*`, `sherpa-onnx-*`) that UWork Enterprise replaces natively, and
 prepares `vendor/dsh-runtime/current` for development. Set `DSH_NPM_REGISTRY`
 to use a different npm registry or `DSH_FORCE_BUILD=1` to force a rebuild.
 
@@ -173,7 +173,7 @@ npm run dist:win            # Windows x64
 ```
 
 Each command builds the matching DSH runtime and ships it with the
-LobsterAI host and IM channel bundles. On macOS the runtime is under
+UWork Enterprise host and IM channel bundles. On macOS the runtime is under
 `Contents/Resources/dsh-runtime/`, alongside `dsh-bundles/`, `SKILLs/`, and
 optional `computer-use/`; `afterPack` removes `node_modules/.bin` symlinks
 inside packaged DSH trees for codesign compatibility, and `dist:mac:arm64` runs
@@ -222,7 +222,7 @@ Offline or private-source packaging can use:
 | `src/main/libs/dsh/dshBootstrap.ts` | DSH startup, settings sync, and app service wiring |
 | `src/main/libs/dsh/dshHostManager.ts` | Bundled DSH process, app-owned profile, and host status |
 | `src/main/libs/agentEngine/dshRuntimeAdapter.ts` | Adapts DSH sessions, turns, and events to Cowork |
-| `src/main/migration/legacyOpenClawMigrator.ts` | Imports legacy OpenClaw data into LobsterAI's DSH layout |
+| `src/main/migration/legacyOpenClawMigrator.ts` | Imports legacy OpenClaw data into UWork Enterprise's DSH layout |
 | `src/main/coworkStore.ts` | Cowork sessions, messages, config, agents, memory metadata, and SQLite CRUD |
 | `src/main/skills/skillManager.ts` | Skill sync, install/upgrade, security scan, and enable state |
 | `src/main/office/` | In-place Word, Excel, and PowerPoint editors: file store, agent tool bridge, and MCP servers |
@@ -239,8 +239,8 @@ Offline or private-source packaging can use:
 | `src/common/` | Small pure helpers compiled into both processes |
 | `src/scheduledTask/` | Scheduled task model, policies, and migration helpers |
 | `src/main/scheduledTask/` | SQLite scheduler, DSH turn execution, and result delivery |
-| `SKILLs/` | Bundled LobsterAI skills |
-| `dsh-bundles/` | Bundled LobsterAI host tools and IM channel drivers for DSH |
+| `SKILLs/` | Bundled UWork Enterprise skills |
+| `dsh-bundles/` | Bundled UWork Enterprise host tools and IM channel drivers for DSH |
 | `scripts/` | Runtime build, patch, and packaging scripts |
 | `specs/` | Design docs per feature, refactor, and bugfix, written in Chinese |
 | `tests/` | Packaging, runtime, and integration tests |
