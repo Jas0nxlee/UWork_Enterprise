@@ -529,7 +529,7 @@ contextBridge.exposeInMainWorld('electron', {
     requestCalendar: () => ipcRenderer.invoke(PermissionIpcChannel.RequestCalendar),
   },
   enterprise: {
-    getConfig: () => ipcRenderer.invoke('enterprise:getConfig'),
+    getConfig: () => ipcRenderer.invoke(UworkChannel.enterpriseConfig),
   },
   enterpriseAccount: {
     getContext: () => ipcRenderer.invoke(EnterpriseAccountIpcChannel.GetContext),

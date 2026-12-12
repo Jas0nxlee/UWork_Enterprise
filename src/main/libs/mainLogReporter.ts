@@ -26,6 +26,7 @@ export type MainLogReporterResponse = {
 };
 
 export interface MainLogReporterOptions {
+  disabled?: boolean;
   appVersion: string;
   environment?: string;
   fetch: (url: string, signal: AbortSignal) => Promise<MainLogReporterResponse>;
@@ -191,6 +192,7 @@ export class MainLogReporter {
   }
 
   private isUsageAnalyticsEnabled(): boolean {
+    if (this.options.disabled) return false;
     try {
       const config = this.options.store.get<{ usageAnalyticsEnabled?: boolean }>(
         LogReporterStoreKey.AppConfig,

@@ -1391,6 +1391,7 @@ class AuthService {
    * first-attempt/background-retry contract as loadServerModels.
    */
   private loadPublicPricingCatalogModels(): Promise<boolean> {
+    if (window.electron.uwork) return Promise.resolve(false);
     const requestSnapshot = store.getState().auth;
     if (requestSnapshot.isLoggedIn || requestSnapshot.ownerAccountKey) {
       return Promise.resolve(false);

@@ -850,6 +850,10 @@ class ConfigService {
   }
 
   getConfig(): AppConfig {
+    // Old profiles may explicitly opt in to the upstream product's diagnostics.
+    if (this.config.usageAnalyticsEnabled !== false && typeof window !== 'undefined' && window.electron?.uwork) {
+      return { ...this.config, usageAnalyticsEnabled: false };
+    }
     return this.config;
   }
 

@@ -100,7 +100,6 @@ import {
   normalizeBrowserWebAccessConfig,
 } from '../shared/browserWebAccess/constants';
 import type { BrowserPasskeyRequest } from '../shared/browserWebAccess/passkeys';
-import { normalizeClientBannerPlacement } from '../shared/clientBanner/constants';
 import { ClipboardIpc } from '../shared/clipboard/constants';
 import { CleanupCapabilityKind } from '../shared/contextCleanup/constants';
 import type { ApprovalState } from '../shared/cowork/approval';
@@ -436,8 +435,6 @@ import {
 } from './libs/appQuitConfirmation';
 import { focusAppQuitDialog } from './libs/appQuitDialog';
 import { hideAppWindowsForQuit } from './libs/appQuitWindows';
-import { AppUpdateCoordinator, INSTALLATION_UUID_KEY } from './libs/appUpdateCoordinator';
-import { AppUpdateGrayClient, type AppUpdateGraySession } from './libs/appUpdateGrayClient';
 import { attachArtifactBrowserWindowOpenHandler } from './libs/artifactBrowserWindowOpen';
 import { ArtifactFileWatcher } from './libs/artifactFileWatcher';
 import { CoworkAttachmentStageService } from './libs/attachments/coworkAttachmentStageService';
@@ -480,11 +477,6 @@ import {
   updateServerModelMetadata,
   updateServerModelMetadataFromResponse,
 } from './libs/claudeSettings';
-import {
-  appendClientBannerContentTypes,
-  appendClientBannerVersion,
-  fetchClientBanner,
-} from './libs/clientBannerRequest';
 import { resolveAndPersistCloudSyncDefaultPolicy } from './libs/cloudSyncDefaultPolicy';
 import {
   getCopilotLoopbackPort,
@@ -836,6 +828,9 @@ import { StartupProfiler } from './startupProfiler';
 import { createTray, destroyTray, updateTrayMenu, updateTrayReminder } from './trayManager';
 import { UworkAccount } from './uwork/account';
 import { bundledExpertAvatarKeys, bundledExpertCatalog } from './uwork/bundledExpertCatalog';
+import { UworkDesktopSession } from './uwork/desktopSession';
+import { installUworkNetworkPolicy } from './uwork/networkPolicy';
+import { UworkUpdates } from './uwork/updates';
 import {
   createVideoReferenceImagePreview,
   videoConfirmationFailure,
@@ -901,9 +896,6 @@ const SHARE_DEPLOYMENT_CANDIDATE_SOURCES = new Set<string>(
 const shareDeploymentOperationCoordinator = new ShareDeploymentOperationCoordinator();
 const ENGINE_NOT_READY_CODE = 'ENGINE_NOT_READY';
 const LOCAL_WEB_SERVICE_PROBE_TIMEOUT_MS = 700;
-// The logged-out model selector waits on this catalog; the renderer retries
-// with backoff, so a stalled connection must fail instead of hanging.
-const PRICING_CATALOG_REQUEST_TIMEOUT_MS = 10_000;
 const LOCAL_WEB_SERVICE_TITLE_MAX_LENGTH = 80;
 const LOCAL_WEB_SERVICE_PORTS = Array.from(
   new Set([
@@ -2180,22 +2172,8 @@ const configureUserDataPath = (): void => {
 };
 
 configureUserDataPath();
-let startupDataMigrationRestoreResult: DataMigrationLastRestoreResult | null = null;
-try {
-  startupDataMigrationRestoreResult = performPendingDataMigrationRestoreSync({
-    appDataPath: app.getPath('appData'), safeStorage,
-    userDataPath: app.getPath('userData'),
-    rollbackRootPath: path.join(app.getPath('appData'), `${APP_PROFILE_NAME}-migration-rollbacks`),
-    defaultWorkingDirectory: getDefaultCoworkProjectDirectory(),
-  });
-} catch (error) {
-  console.error('[DataMigration] pending restore failed before logger initialization:', error);
-}
+const uworkDesktop = new UworkDesktopSession();
 initLogger();
-if (startupDataMigrationRestoreResult) {
-  const status = startupDataMigrationRestoreResult.status;
-  console.log(`[DataMigration] pending restore finished with status ${status}`);
-}
 
 const isDev = developmentLaunchContext.isDev;
 const isLinux = process.platform === 'linux';
@@ -2377,8 +2355,6 @@ let coworkRuntimeForwarderBound = false;
 let preventSleepBlockerId: number | null = null;
 let remoteSessionCommands: SessionCommandService | null = null;
 let remoteSettingsController: RemoteSettingsController | null = null;
-let appUpdateCoordinator: AppUpdateCoordinator | null = null;
-let resolveAppUpdateGraySession: () => AppUpdateGraySession | null = () => null;
 let mainLogReporter: MainLogReporter | null = null;
 let libraryIndexService: LibraryIndexService | null = null;
 let prepareRemoteFileRun: ((sessionId: string, cwd: string) => Promise<void>) | null = null;
@@ -2398,10 +2374,9 @@ const getAuthAccessState = (): AuthAccessState => {
       reason: loginRequired ? AuthGateReason.FirstRun : null,
     };
   }
-  const enterpriseConfig = store.get<{ ui?: Record<string, string> }>('enterprise_config');
   return evaluateAuthAccessState({
-    policy: resolvedAuthAccessPolicy,
-    enterpriseLoginHidden: enterpriseConfig?.ui?.login === 'hide',
+    policy: AuthAccessPolicy.LoginRequired,
+    enterpriseLoginHidden: false,
     hasCredentials: false,
     verifiedUworkSession: uworkAccount.hasVerifiedSession(),
     lastSessionChangeReason: lastAuthGateSessionChangeReason,
@@ -2978,22 +2953,15 @@ const formatAutoLaunchStatusForLog = (status: AutoLaunchStatus): string => {
   ].filter(Boolean).join(', ');
 };
 
-const getAppUpdateCoordinator = (): AppUpdateCoordinator => {
-  if (!appUpdateCoordinator) {
-    appUpdateCoordinator = new AppUpdateCoordinator(getStore(), new AppUpdateGrayClient({
-      getSession: () => resolveAppUpdateGraySession(),
-      getServerBaseUrl: getServerApiBaseUrl,
-      fetch: (url, options) => session.defaultSession.fetch(url, options),
-      platform: process.platform,
-      arch: process.arch,
-    }));
-  }
-  return appUpdateCoordinator;
-};
+const uworkUpdates = new UworkUpdates({
+  active: () => !isAuthGateBlocked() && !isQuitting,
+  managedOff: () => getStore().get<{ disableUpdate?: boolean }>('enterprise_config')?.disableUpdate === true,
+});
 
 const getMainLogReporter = (): MainLogReporter => {
   if (!mainLogReporter) {
     mainLogReporter = new MainLogReporter({
+      disabled: true,
       appVersion: app.getVersion(),
       environment: app.isPackaged ? 'production' : 'development',
       fetch: async (url, signal) => {
@@ -3261,10 +3229,13 @@ let uworkSessionActive = false;
 let uworkRoute: LobsterProviderConfig | null = null;
 let uworkSync: Promise<unknown> = Promise.resolve();
 const uworkAccount = new UworkAccount({
+  profiles: uworkDesktop,
   read: key => getStore().get<string>(key),
   write: (key, value) => { if (value === null) getStore().delete(key); else getStore().set(key, value); },
   changed: () => {
     const active = uworkAccount.hasVerifiedSession();
+    uworkDesktop.changed(active);
+    if (!store) return;
     if (active !== uworkSessionActive) {
       uworkSessionActive = active;
       emitAuthAccessStateChanged();
@@ -5621,11 +5592,11 @@ if (!gotTheLock) {
     getStore().delete(key);
   });
 
-  ipcMain.handle('enterprise:getConfig', () => {
+  ipcMain.handle(UworkChannel.enterpriseConfig, () => {
     try {
       return {
         success: true as const,
-        config: getStore().get('enterprise_config') ?? null,
+        config: { ...getStore().get<Record<string, unknown>>('enterprise_config'), disableUpdate: !uworkUpdates.enabled() },
       };
     } catch (error) {
       console.error('[Enterprise] failed to read enterprise UI config:', error);
@@ -6110,12 +6081,12 @@ if (!gotTheLock) {
 
   const getOrCreateInstallationId = (): string | null => {
     try {
-      const existing = getStore().get<string>(INSTALLATION_UUID_KEY);
+      const existing = getStore().get<string>(LogReporterStoreKey.InstallationUuid);
       if (typeof existing === 'string' && existing.trim()) {
         return existing;
       }
       const nextId = crypto.randomUUID();
-      getStore().set(INSTALLATION_UUID_KEY, nextId);
+      getStore().set(LogReporterStoreKey.InstallationUuid, nextId);
       return nextId;
     } catch (error) {
       console.warn('[Auth] failed to get installation uuid:', error);
@@ -6184,13 +6155,6 @@ if (!gotTheLock) {
   const getAuthSessionKey = (): string | null => {
     const context = captureRemoteRouteContext();
     return getAuthTokens() ? `${context.authSessionKey}:${context.routeEpoch}` : null;
-  };
-
-  resolveAppUpdateGraySession = () => {
-    const tokens = getAuthTokens();
-    if (!tokens || !getCurrentMediaAccountScope()) return null;
-    const sessionKey = getAuthSessionKey();
-    return sessionKey ? { sessionKey, accessToken: tokens.accessToken, headers: getEnterpriseAccountHeaders() } : null;
   };
 
   const authSessionManager = new AuthSessionManager({
@@ -8375,7 +8339,7 @@ if (!gotTheLock) {
     }
   };
 
-  getMcpRuntime().setMediaGenerationHandler(request => {
+  const registerMediaGeneration = () => getMcpRuntime().setMediaGenerationHandler(request => {
     if ((request.tool !== MediaGenerationTool.Image && request.tool !== MediaGenerationTool.Video)
       || isFixedWatermarkErase(request.tool, request.args)) {
       return handleMediaGenerationCallback(request);
@@ -9611,111 +9575,12 @@ if (!gotTheLock) {
     }
   });
 
-  ipcMain.handle(AuthIpcChannel.GetActiveClientBanner, async () => {
-    try {
-      const serverBaseUrl = getServerApiBaseUrl();
-      const url = appendKeyfromQuery(appendClientBannerVersion(
-        `${serverBaseUrl}/api/client-banners/active?placement=desktop_sidebar`,
-        app.getVersion(),
-      ));
-      const resp = await net.fetch(url, { cache: 'no-store' });
-      if (!resp.ok) return { success: false };
-      const body = (await resp.json()) as { code: number; data: Record<string, unknown> | null };
-      if (body.code !== 0) return { success: false };
-      return { success: true, data: body.data ?? null };
-    } catch {
-      return { success: false };
-    }
-  });
-
-  ipcMain.handle(AuthIpcChannel.GetActiveClientBanners, async () => {
-    try {
-      const serverBaseUrl = getServerApiBaseUrl();
-      const url = appendKeyfromQuery(appendClientBannerVersion(
-        `${serverBaseUrl}/api/client-banners/active-list?placement=desktop_sidebar`,
-        app.getVersion(),
-      ));
-      const resp = await net.fetch(url, { cache: 'no-store' });
-      if (!resp.ok) return { success: false };
-      const body = (await resp.json()) as { code: number; data: Record<string, unknown>[] | null };
-      if (body.code !== 0) return { success: false };
-      return { success: true, data: Array.isArray(body.data) ? body.data : [] };
-    } catch {
-      return { success: false };
-    }
-  });
-
-  ipcMain.handle(AuthIpcChannel.GetClientBannerSnapshot, async (_event, placementArg?: unknown) => {
-    const serverBaseUrl = getServerApiBaseUrl();
-    const placement = encodeURIComponent(normalizeClientBannerPlacement(placementArg));
-    const bannerFetchDeps = {
-      hasAuthTokens: () => getAuthTokens() !== null,
-      fetchWithAuth,
-      fetchPublic: (url: string, init?: RequestInit) => net.fetch(url, init),
-    };
-    try {
-      const snapshotUrl = appendKeyfromQuery(
-        appendClientBannerContentTypes(appendClientBannerVersion(
-          `${serverBaseUrl}/api/client-banners/snapshot?placement=${placement}`,
-          app.getVersion(),
-        )),
-      );
-      const snapshotResponse = await fetchClientBanner(snapshotUrl, { cache: 'no-store' }, bannerFetchDeps);
-      if (snapshotResponse.ok) {
-        const snapshotBody = (await snapshotResponse.json()) as {
-          code: number;
-          data?: {
-            serverTime?: string;
-            nextRefreshAt?: string | null;
-            banners?: Record<string, unknown>[];
-          };
-        };
-        if (snapshotBody.code === 0
-            && snapshotBody.data
-            && typeof snapshotBody.data.serverTime === 'string'
-            && Array.isArray(snapshotBody.data.banners)) {
-          return {
-            success: true,
-            data: {
-              serverTime: snapshotBody.data.serverTime,
-              nextRefreshAt: snapshotBody.data.nextRefreshAt ?? null,
-              clientVersion: app.getVersion(),
-              banners: snapshotBody.data.banners,
-            },
-          };
-        }
-      }
-    } catch {
-      // Fall through to the legacy list endpoint during mixed-version rollout.
-    }
-
-    try {
-      const legacyUrl = appendKeyfromQuery(
-        appendClientBannerContentTypes(appendClientBannerVersion(
-          `${serverBaseUrl}/api/client-banners/active-list?placement=${placement}`,
-          app.getVersion(),
-        )),
-      );
-      const legacyResponse = await fetchClientBanner(legacyUrl, { cache: 'no-store' }, bannerFetchDeps);
-      if (!legacyResponse.ok) return { success: false };
-      const legacyBody = (await legacyResponse.json()) as {
-        code: number;
-        data: Record<string, unknown>[] | null;
-      };
-      if (legacyBody.code !== 0) return { success: false };
-      return {
-        success: true,
-        data: {
-          serverTime: new Date().toISOString(),
-          nextRefreshAt: null,
-          clientVersion: app.getVersion(),
-          banners: Array.isArray(legacyBody.data) ? legacyBody.data : [],
-        },
-      };
-    } catch {
-      return { success: false };
-    }
-  });
+  ipcMain.handle(AuthIpcChannel.GetActiveClientBanner, () => ({ success: true, data: null }));
+  ipcMain.handle(AuthIpcChannel.GetActiveClientBanners, () => ({ success: true, data: [] }));
+  ipcMain.handle(AuthIpcChannel.GetClientBannerSnapshot, () => ({
+    success: true,
+    data: { serverTime: new Date().toISOString(), nextRefreshAt: null, clientVersion: app.getVersion(), banners: [] },
+  }));
 
   ipcMain.handle(AuthIpcChannel.Logout, async () => {
     const tokens = getAuthTokens();
@@ -9764,56 +9629,10 @@ if (!gotTheLock) {
     return tokens?.accessToken || null;
   });
 
-  ipcMain.handle(AuthIpcChannel.GetPricingCatalog, async () => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), PRICING_CATALOG_REQUEST_TIMEOUT_MS);
-    try {
-      const serverBaseUrl = getServerApiBaseUrl();
-      const url = `${serverBaseUrl}/api/models/pricing-catalog`;
-      console.log(`[Auth:getPricingCatalog] requesting public pricing catalog at ${url}`);
-      const resp = await net.fetch(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
-      console.log(`[Auth:getPricingCatalog] server returned HTTP ${resp.status}.`);
-      if (!resp.ok) {
-        return { success: false, error: `HTTP ${resp.status}` };
-      }
-      const body = await resp.json() as {
-        code: number;
-        message?: string;
-        data?: {
-          textModels?: unknown[];
-          imageModels?: unknown[];
-          videoModels?: unknown[];
-        };
-      };
-      if (body.code !== 0) {
-        console.warn('[Auth:getPricingCatalog] server rejected pricing catalog request:', serializeForLog({
-          code: body.code,
-          message: body.message,
-        }));
-        return { success: false, error: body.message || 'Failed to load pricing catalog.' };
-      }
-      const textModels = Array.isArray(body.data?.textModels) ? body.data.textModels : [];
-      const imageModels = Array.isArray(body.data?.imageModels) ? body.data.imageModels : [];
-      const videoModels = Array.isArray(body.data?.videoModels) ? body.data.videoModels : [];
-      console.log(
-        '[Auth:getPricingCatalog] loaded public pricing catalog: '
-        + `${textModels.length} text, ${imageModels.length} image, ${videoModels.length} video models.`,
-      );
-      return { success: true, textModels, imageModels, videoModels };
-    } catch (error) {
-      console.error('[Auth:getPricingCatalog] pricing catalog request failed:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-      };
-    } finally {
-      clearTimeout(timeout);
-    }
-  });
+  // Only the verified UCAS catalog is authoritative in this build.
+  ipcMain.handle(AuthIpcChannel.GetPricingCatalog, () => ({
+    success: true, textModels: [], imageModels: [], videoModels: [],
+  }));
 
   const getContextWindowOwnerKey = () => {
     const owner = getCurrentMediaAccountScope()?.ownerAccountKey;
@@ -11121,7 +10940,7 @@ if (!gotTheLock) {
     isAuthGateBlocked,
   });
 
-  registerDecisionModelHandlers({
+  const registerDecisionTools = () => registerDecisionModelHandlers({
     getStore: () => getStore(),
     setDecisionToolHandler: handler => getMcpRuntime().setDecisionToolHandler(handler),
     syncOpenClawConfig,
@@ -11131,7 +10950,8 @@ if (!gotTheLock) {
     getService: getContextCleanupService,
   });
 
-  registerUworkHandlers({ account: uworkAccount, window: () => mainWindow, blocked: isAuthGateBlocked,
+  registerUworkHandlers({ account: uworkAccount, window: () => uworkDesktop.login ?? mainWindow, blocked: isAuthGateBlocked,
+    confirmSignOut: async () => !hasUnsafeDocumentEdits() || showAppQuitConfirmation(hasUnsafeDocumentEdits, mainWindow),
     install: (zip, signal, marketSlug) => getSkillManager().downloadSkill(zip, signal, { marketSlug }),
   });
   registerProviderModelDiscoveryHandlers();
@@ -15776,24 +15596,23 @@ if (!gotTheLock) {
   );
 
   ipcMain.handle(AppUpdateIpc.GetState, async () => {
-    return getAppUpdateCoordinator().getState();
+    return uworkUpdates.getState();
   });
 
   ipcMain.handle(AppUpdateIpc.CheckNow, async (_event, options?: { manual?: boolean }) => {
-    return getAppUpdateCoordinator().checkNow(options);
+    return uworkUpdates.checkNow(options);
   });
 
   ipcMain.handle(AppUpdateIpc.RetryDownload, async () => {
-    const state = await getAppUpdateCoordinator().retryDownload();
-    return { success: true, state };
+    return uworkUpdates.retryDownload();
   });
 
   ipcMain.handle(AppUpdateIpc.InstallReady, async () => {
-    return getAppUpdateCoordinator().installReadyUpdate();
+    return uworkUpdates.installReadyUpdate();
   });
 
   ipcMain.handle(AppUpdateIpc.GetCompletedUpdate, async () => {
-    return { version: getAppUpdateCoordinator().consumeCompletedUpdateVersion() };
+    return { version: uworkUpdates.consumeCompletedUpdateVersion() };
   });
 
   // Installing quits the app, so the renderer asks before interrupting a
@@ -16790,7 +16609,7 @@ if (!gotTheLock) {
   const hasUnsafeDocumentEdits = () => hasUnsafeMarkdownEdits() || officeEditing.hasUnsafeEdits();
 
   app.on('before-quit', e => {
-    if (isCleanupFinished) return;
+    if (isCleanupFinished || (!store && uworkDesktop.login)) return;
 
     e.preventDefault();
     if (isCleanupInProgress) {
@@ -16856,6 +16675,27 @@ if (!gotTheLock) {
     await app.whenReady();
     profiler.measure('app.whenReady');
     console.log('[Main] initApp: app is ready');
+    installUworkNetworkPolicy(session.defaultSession);
+    if (!await uworkDesktop.unlock(uworkAccount, {
+      devUrl: isDev ? DEV_SERVER_URL : undefined, preload: PRELOAD_PATH,
+      renderer: path.join(__dirname, '../dist'),
+      restart: () => { relaunchApp(); quitAppWithoutConfirmation('uwork-sign-out'); },
+    })) return;
+    let startupDataMigrationRestoreResult: DataMigrationLastRestoreResult | null = null;
+    try {
+      startupDataMigrationRestoreResult = performPendingDataMigrationRestoreSync({
+        appDataPath: app.getPath('appData'), safeStorage,
+        userDataPath: app.getPath('userData'),
+        rollbackRootPath: path.join(app.getPath('appData'), `${APP_PROFILE_NAME}-migration-rollbacks`),
+        defaultWorkingDirectory: getDefaultCoworkProjectDirectory(),
+      });
+    } catch (error) {
+      console.error('[DataMigration] pending restore failed before opening the employee store:', error);
+    }
+    if (startupDataMigrationRestoreResult) {
+      const status = startupDataMigrationRestoreResult.status;
+      console.log(`[DataMigration] pending restore finished with status ${status}`);
+    }
 
     // Immutable Vite deps cached before vite.config.ts switched them to no-cache
     // can stop the dev renderer from mounting. One-time; awaited before any window.
@@ -16914,6 +16754,11 @@ if (!gotTheLock) {
     profiler.mark('initStore');
     console.log('[Main] initApp: starting initStore()');
     store = await initStore();
+    // Both registrations instantiate MCP and its local credentials.
+    registerMediaGeneration();
+    registerDecisionTools();
+    uworkSessionActive = true;
+    void uworkAccount.sync(false).catch(error => console.warn('[UWork] Initial model sync failed', error));
     refreshEndpointsTestMode(store);
     profiler.measure('initStore');
     console.log('[Main] initApp: store initialized');
@@ -17399,6 +17244,7 @@ if (!gotTheLock) {
     profiler.mark('createWindow');
     console.log('[Main] initApp: creating window');
     createWindow();
+    uworkDesktop.dismissLogin();
     profiler.measure('createWindow');
     if (ENABLE_DESKTOP_COMPANION) {
       desktopCompanionManager = new DesktopCompanionManager({

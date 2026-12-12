@@ -9,6 +9,7 @@ interface Deps {
   account: UworkAccount;
   window(): BrowserWindow | null;
   blocked(): boolean;
+  confirmSignOut(): Promise<boolean>;
   install(zip: string, signal: AbortSignal, marketSlug: string): Promise<{ success: boolean; error?: string }>;
 }
 
@@ -22,23 +23,26 @@ export function registerUworkHandlers(deps: Deps) {
       }
       return action(...args);
     };
-  let restore: Promise<void> | undefined;
-  ipcMain.handle(UworkChannel.state, checked(async () => {
-    restore ??= account.restore();
-    await restore;
-    return account.state();
+  ipcMain.handle(UworkChannel.state, checked(() => account.state()));
+  ipcMain.handle(UworkChannel.signIn, checked((org: string) => {
+    if (!deps.blocked()) throw new Error('Sign out before changing accounts');
+    return account.signIn(org, deps.window());
   }));
-  ipcMain.handle(UworkChannel.signIn, checked((org: string) => account.signIn(org, deps.window())));
-  ipcMain.handle(UworkChannel.signOut, checked(() => account.signOut()));
+  ipcMain.handle(UworkChannel.signOut, checked(async () => {
+    if (!account.hasVerifiedSession() || await deps.confirmSignOut()) account.signOut();
+  }));
   ipcMain.handle(UworkChannel.models, checked((create: boolean, generation: string) => {
     if (typeof generation !== 'string') throw new Error('Enterprise account binding required');
     return account.sync(create === true, generation);
   }));
   ipcMain.handle(UworkChannel.overview, checked(() => account.overview()));
   ipcMain.handle(UworkChannel.usage, checked((period: UsagePeriod, metric: UsageMetric) => account.usage(period, metric)));
-  ipcMain.handle(UworkChannel.catalog, checked(listCompanySkills));
+  ipcMain.handle(UworkChannel.catalog, checked(() => {
+    if (deps.blocked()) throw new Error('Sign in to UWork to view skills');
+    return listCompanySkills();
+  }));
   ipcMain.handle(UworkChannel.install, checked((slug: string, version: string) => {
-    if (deps.blocked()) throw new Error('Sign in to LobsterAI to install skills');
+    if (deps.blocked()) throw new Error('Sign in to UWork to install skills');
     return installCompanySkill(slug, version, (zip, signal) => deps.install(zip, signal, slug));
   }));
 }

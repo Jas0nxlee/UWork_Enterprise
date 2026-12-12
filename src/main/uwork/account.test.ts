@@ -8,7 +8,7 @@ import deployment from './organizations.json';
 const mock = vi.hoisted(() => ({ fetch: vi.fn(), open: vi.fn() }));
 vi.mock('electron', () => ({
   net: { fetch: mock.fetch },
-  safeStorage: { isEncryptionAvailable: () => true, encryptString: (s: string) => Buffer.from(s), decryptString: (b: Buffer) => b.toString() },
+  safeStorage: { getSelectedStorageBackend: () => 'gnome_libsecret', isEncryptionAvailable: () => true, encryptString: (s: string) => Buffer.from(s), decryptString: (b: Buffer) => b.toString() },
   BrowserWindow: class extends EventEmitter {
     webContents = Object.assign(new EventEmitter(), { setWindowOpenHandler: vi.fn(), session: { setPermissionRequestHandler: vi.fn() } });
     loadURL(url: string) { mock.open(url, this.webContents); return Promise.resolve(); }
@@ -22,7 +22,12 @@ const token = 'header.' + claims + '.signature';
 const auth = { token, user: { id: 'employee', name: 'Employee', org_id: org.orgId } };
 let values: Map<string, string>;
 let account: UworkAccount;
-const create = () => new UworkAccount({
+const create = (browser = 'qa-browser') => new UworkAccount({
+  profiles: {
+    browser, get grant() { return values.get('qa-grant'); },
+    bind: (_identity, encrypted) => { if (encrypted) values.set('qa-grant', encrypted); return 'qa'; },
+    forget: () => { values.delete('qa-grant'); },
+  },
   changed: () => {}, read: k => values.get(k), write: (k,v) => { if (v === null) values.delete(k); else values.set(k,v); },
 });
 beforeEach(() => {
@@ -56,6 +61,9 @@ describe('UWork account and model routing', () => {
   it('verifies the issuer, routes only authorized models, and keeps credentials out of public state', async () => {
     await account.signIn(org.orgId, null);
     expect(account.state().message).toBe('');
+    expect(account.hasVerifiedSession()).toBe(true);
+    expect(account.provider()).toBeNull();
+    await account.sync(false);
     expect(account.state().models.map(m => m.id)).toEqual(['ucas-glm']);
     expect(account.provider()?.apiKey).toBe('fixture-model-key');
     await expect(account.sync(true, 'previous-account')).rejects.toThrow('account has changed');
@@ -67,6 +75,14 @@ describe('UWork account and model routing', () => {
     account.signOut();
     expect(account.provider()).toBeNull();
     expect(account.state().models).toEqual([]);
+  });
+  it('rejects a copied encrypted grant from another browser profile before sending it', async () => {
+    await account.signIn(org.orgId, null);
+    mock.fetch.mockClear();
+    const wrongProfile = create('other-browser');
+    await wrongProfile.restore();
+    expect(wrongProfile.hasVerifiedSession()).toBe(false);
+    expect(mock.fetch).not.toHaveBeenCalled();
   });
   it('keeps the workbench locked when the issuer refuses to verify the login', async () => {
     const normal = mock.fetch.getMockImplementation()!;

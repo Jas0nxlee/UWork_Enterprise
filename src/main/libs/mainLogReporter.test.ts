@@ -18,6 +18,16 @@ const createStore = (initial: Record<string, unknown> = {}) => {
 };
 
 describe('MainLogReporter', () => {
+  test('the enterprise switch overrides existing opt-ins without creating an installation ID', async () => {
+    const store = createStore({ [LogReporterStoreKey.AppConfig]: { usageAnalyticsEnabled: true } });
+    const fetch = vi.fn();
+    const reporter = new MainLogReporter({ disabled: true, store, fetch, appVersion: '1.0.0' });
+    expect(reporter.captureContext()).toBeNull();
+    await expect(reporter.report({ action: LogReporterAction.ImPromptSubmit })).resolves.toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(store.values.has(LogReporterStoreKey.InstallationUuid)).toBe(false);
+  });
+
   test('builds an analyzer URL with fixed common parameters', () => {
     const result = new URL(buildMainLogUrl({
       action: LogReporterAction.ImPromptSubmit,

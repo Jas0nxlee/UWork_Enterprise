@@ -219,8 +219,9 @@ const DataPrivacySettingsSection: React.FC<DataPrivacySettingsSectionProps> = ({
       <SettingsRow>
         <SettingsToggleRow
           title={i18nService.t('usageAnalyticsEnabled')}
-          description={i18nService.t('usageAnalyticsEnabledDescription')}
-          checked={usageAnalyticsEnabled}
+          description={i18nService.t('uworkDiagnosticsDisabled')}
+          disabled
+          checked={usageAnalyticsEnabled && !window.electron.uwork}
           onToggle={onToggleUsageAnalytics}
         />
       </SettingsRow>

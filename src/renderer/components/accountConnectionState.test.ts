@@ -85,8 +85,9 @@ test('confirmed logged out users still get the login entry', () => {
   });
   const accountHtml = render(state, account);
   expect(accountHtml).toContain('立即登录');
-  expect(accountHtml).toContain('登录免费领300积分');
-  expect(accountHtml.indexOf('立即登录')).toBeLessThan(accountHtml.indexOf('登录免费领300积分'));
+  expect(accountHtml).not.toContain('登录免费领300积分');
+  expect(accountHtml).toContain('使用组织授权的模型');
+  expect(accountHtml.indexOf('立即登录')).toBeLessThan(accountHtml.indexOf('使用组织授权的模型'));
   expect(render(state, picker)).toContain('登录使用套餐模型');
 });
 

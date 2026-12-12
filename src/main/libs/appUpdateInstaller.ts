@@ -36,9 +36,6 @@ export const WindowsInstallerLauncherFallback = {
 } as const;
 
 function formatDownloadUrlForLog(rawUrl: string): string {
-  if (process.platform !== 'win32') {
-    return rawUrl;
-  }
   try {
     const url = new URL(rawUrl);
     return `${url.origin}${url.pathname}`;
@@ -86,6 +83,7 @@ export async function downloadUpdate(
   url: string,
   source: AppUpdateSource,
   onProgress: (progress: AppUpdateDownloadProgress) => void,
+  expectedSize?: number,
 ): Promise<AppUpdateDownloadResult> {
   if (activeDownloadController) {
     throw new Error('A download is already in progress');
@@ -111,7 +109,7 @@ export async function downloadUpdate(
   try {
     parsedUrl = new URL(url);
   } catch {
-    throw new Error(`Invalid download URL: ${url}`);
+    throw new Error('Invalid download URL');
   }
 
   const ext = path.extname(parsedUrl.pathname) || (process.platform === 'darwin' ? '.dmg' : '.exe');
@@ -145,12 +143,14 @@ export async function downloadUpdate(
   };
 
   try {
+    resetInactivityTimer();
     const response = await session.defaultSession.fetch(url, {
       signal: controller.signal,
       // Electron documents Response.url as unreliable for session.fetch().
       // Reject Windows redirects so the validated input remains the download
       // source without relying on that field for final-URL provenance.
-      ...(process.platform === 'win32' ? { redirect: 'error' as const } : {}),
+      ...(process.platform === 'win32' || expectedSize !== undefined ? { redirect: 'error' as const } : {}),
+      ...(expectedSize !== undefined ? { credentials: 'omit' as const, cache: 'no-store' as const } : {}),
     });
 
     console.log(`[AppUpdate] HTTP response: ${response.status} ${response.statusText}`);
@@ -164,7 +164,11 @@ export async function downloadUpdate(
     }
 
     const totalHeader = response.headers.get('content-length');
-    const total = totalHeader ? Number(totalHeader) : undefined;
+    const total = totalHeader ? Number(totalHeader) : expectedSize;
+    if (expectedSize !== undefined && total !== expectedSize) {
+      await response.body.cancel();
+      throw new Error('Unexpected update content length');
+    }
     console.log(`[AppUpdate] Content-Length: ${totalHeader ?? 'unknown'}`);
 
     let received = 0;
@@ -186,7 +190,7 @@ export async function downloadUpdate(
     emitProgress();
 
     await fs.promises.mkdir(updateDir, { recursive: true });
-    writeStream = fs.createWriteStream(downloadPath);
+    writeStream = fs.createWriteStream(downloadPath, { flags: 'wx', mode: 0o600 });
 
     const nodeStream = Readable.fromWeb(response.body as any);
 
@@ -195,6 +199,10 @@ export async function downloadUpdate(
 
     nodeStream.on('data', (chunk: Buffer) => {
       received += chunk.length;
+      if (expectedSize !== undefined && received > expectedSize) {
+        nodeStream.destroy(new Error('Installer size exceeded'));
+        return;
+      }
 
       // Reset inactivity timer on each chunk
       resetInactivityTimer();
@@ -256,7 +264,7 @@ export async function downloadUpdate(
     };
   } catch (error) {
     clearInactivityTimer();
-    console.error('[AppUpdate] Download error:', error);
+    console.error('[AppUpdate] Download error:', expectedSize === undefined ? error : 'Enterprise transfer failed');
 
     // Clean up partial download
     try {
@@ -286,6 +294,7 @@ export async function downloadUpdate(
 }
 
 export interface InstallUpdateOptions {
+  verifyMacBundle?: (source: string, target: string) => Promise<void>;
   /** Windows only: forward /NoDefenderExclusion to the installer (enterprise opt-out). */
   noDefenderExclusion?: boolean;
 }
@@ -312,7 +321,7 @@ export async function installUpdate(
   }
 
   if (process.platform === 'darwin') {
-    return installMacDmg(filePath);
+    return installMacDmg(filePath, options);
   }
   if (process.platform === 'win32') {
     return installWindowsNsis(filePath, options);
@@ -640,7 +649,10 @@ async function pathExists(targetPath: string): Promise<boolean> {
 
 async function removeDirBestEffort(dir: string): Promise<void> {
   try {
-    await fs.promises.rm(dir, { recursive: true, force: true });
+    // Electron's patched fs descends into app.asar as a virtual directory.
+    // The swap owns a real bundle and must unlink the archive as a file.
+    const disk: typeof fs = process.versions.electron ? require('original-fs') : fs;
+    await disk.promises.rm(dir, { recursive: true, force: true });
   } catch (error) {
     console.warn(`[AppUpdate] failed to remove ${dir}:`, error);
   }
@@ -665,7 +677,7 @@ async function cleanupSwapLeftovers(targetApp: string): Promise<void> {
     return;
   }
   for (const entry of entries) {
-    if (!prefixes.some((prefix) => entry.startsWith(prefix))) {
+    if (!prefixes.some(prefix => entry.startsWith(prefix) && /^[0-9]+$/.test(entry.slice(prefix.length)))) {
       continue;
     }
     const leftover = path.join(targetDir, entry);
@@ -787,7 +799,7 @@ async function swapInstallMacApp(sourceApp: string, targetApp: string): Promise<
   }
 }
 
-async function installMacDmg(dmgPath: string): Promise<void> {
+async function installMacDmg(dmgPath: string, options?: InstallUpdateOptions): Promise<void> {
   let mountPoint: string | null = null;
   let attachedDevEntries: string[] = [];
   let explicitMountDir: string | null = null;
@@ -822,7 +834,7 @@ async function installMacDmg(dmgPath: string): Promise<void> {
         console.error(
           `[AppUpdate] retry attach still returned no mount point, raw output:\n${attach.rawOutput}`,
         );
-        await openDmgForManualInstall(dmgPath);
+        if (!options?.verifyMacBundle) await openDmgForManualInstall(dmgPath);
         throw new Error(
           'Failed to determine mount point from hdiutil output (volume mount failed)',
         );
@@ -843,18 +855,21 @@ async function installMacDmg(dmgPath: string): Promise<void> {
     console.log(`[AppUpdate] Source app: ${sourceApp}`);
 
     // Determine target path: current running app location
-    // process.resourcesPath is .app/Contents/Resources, go up 3 levels
-    const currentAppPath = path.resolve(process.resourcesPath, '..', '..', '..');
+    // process.resourcesPath is .app/Contents/Resources.
+    const currentAppPath = path.resolve(process.resourcesPath, '..', '..');
     let targetApp: string;
 
     if (currentAppPath.endsWith('.app')) {
       targetApp = currentAppPath;
+    } else if (options?.verifyMacBundle) {
+      throw new Error('Cannot identify running enterprise application');
     } else {
       // Fallback to /Applications
       targetApp = `/Applications/${appBundle}`;
     }
     console.log(`[AppUpdate] Target app: ${targetApp}`);
 
+    await options?.verifyMacBundle?.(sourceApp, targetApp);
     await swapInstallMacApp(sourceApp, targetApp);
 
     // Detach DMG (timeout 30s)

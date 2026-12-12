@@ -1145,7 +1145,7 @@ const Settings: React.FC<SettingsProps> = ({
   const [developerModeEnabled, setDeveloperModeEnabled] = useState(false);
   const [autoLaunch, setAutoLaunchState] = useState(false);
   const [useSystemProxy, setUseSystemProxy] = useState(false);
-  const [usageAnalyticsEnabled, setUsageAnalyticsEnabled] = useState(true);
+  const [usageAnalyticsEnabled, setUsageAnalyticsEnabled] = useState(false);
   const [taskCompletionNotificationMode, setTaskCompletionNotificationMode] =
     useState<TaskCompletionNotificationMode>(TaskCompletionNotificationMode.Unfocused);
   const [permissionNotificationsEnabled, setPermissionNotificationsEnabled] = useState(true);

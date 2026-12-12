@@ -19,8 +19,13 @@ interface Ports {
   read(key: string): string | undefined;
   write(key: string, value: string | null): void;
   changed(): void;
+  profiles: {
+    readonly browser: string;
+    readonly grant?: string;
+    bind(identity: VerifiedIdentity, encrypted?: string): string;
+    forget(): void;
+  };
 }
-const grantKey = 'uwork.account.v1';
 
 export class UworkAccount {
   private generation = randomUUID();
@@ -63,8 +68,9 @@ export class UworkAccount {
     this.keyRequired = false;
   }
   signOut() {
+    // Do not relaunch into an old encrypted grant if removal failed.
+    this.ports.profiles.forget();
     this.reset();
-    this.ports.write(grantKey, null);
     this.ports.changed();
   }
   private closeWindow() {
@@ -83,9 +89,10 @@ export class UworkAccount {
   private async activate(identity: VerifiedIdentity, signal: AbortSignal) {
     const verified = await this.refresh(identity, signal);
     signal.throwIfAborted();
-    if (safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')) {
-      this.ports.write(grantKey, safeStorage.encryptString(JSON.stringify(verified)).toString('base64'));
-    }
+    const encrypted = safeStorage.isEncryptionAvailable()
+        && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
+      ? safeStorage.encryptString(JSON.stringify({ ...verified, browser: this.ports.profiles.browser })).toString('base64') : undefined;
+    this.ports.profiles.bind(verified, encrypted);
     this.identity = verified;
     this.pending = false;
     this.closeWindow();
@@ -97,14 +104,14 @@ export class UworkAccount {
     };
     expire();
     this.ports.changed();
-    await this.sync(false);
   }
   async restore() {
     const signal = this.controller.signal;
-    const saved = this.ports.read(grantKey);
+    const saved = this.ports.profiles.grant;
     if (!saved) return;
     try {
-      const stored = JSON.parse(safeStorage.decryptString(Buffer.from(saved, 'base64'))) as VerifiedIdentity;
+      const stored = JSON.parse(safeStorage.decryptString(Buffer.from(saved, 'base64'))) as VerifiedIdentity & { browser: string };
+      if (stored.browser !== this.ports.profiles.browser) throw new Error('UWork browser profile mismatch');
       if (!deployment.organizations.some(org => org.orgId === stored.orgId)) throw new Error('Unknown organization');
       await this.activate(stored, signal);
     } catch (error) {
@@ -177,6 +184,7 @@ export class UworkAccount {
     return result;
   }
   async signIn(orgId: string, parent: BrowserWindow | null) {
+    if (this.identity) throw new Error('Sign out before changing accounts');
     const org = deployment.organizations.find(o => o.orgId === orgId);
     if (!org) throw new Error('Unknown organization');
     this.signOut();

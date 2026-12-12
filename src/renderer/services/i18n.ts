@@ -18,7 +18,7 @@ export type LanguageType = 'zh' | 'en';
 // 语言文本映射
 const translations: Record<LanguageType, Record<string, string>> = {
   zh: {
-    uworkTermsPending: '待完善',
+    uworkTermsPending: '企业微信用于验证身份，所选内容会发送至组织授权的模型或工具。可选使用统计已关闭。',
     uworkFirstRunDescription: "选择所属组织，用企业微信扫码，即可使用企业已开通的 UCAS 模型。",
     uworkReasoningLevels: "模型支持的推理强度",
     uworkOverview: "查看订阅和密钥概览",
@@ -5700,6 +5700,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     quitConfirmationUpdateFailed: '更新退出前确认设置失败',
     skipMissedJobs: '跳过未执行任务',
     skipMissedJobsDescription: '启动时跳过离线期间未触发的定时任务，不补充执行（保存后生效）',
+    uworkDiagnosticsDisabled: '企业版已停用上游使用统计和诊断上报。登录、模型和内部技能服务按需联网。',
     usageAnalyticsEnabled: '发送使用与诊断数据',
     usageAnalyticsEnabledDescription:
       '上报基础使用统计与运行诊断信息，帮助改进产品体验与稳定性。上报数据不包含对话内容、文件内容或 API Key。',
@@ -6227,7 +6228,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     workspaceDiffIncomplete: '部分文件超出读取限额，行数统计不完整。',
   },
   en: {
-    uworkTermsPending: 'Pending',
+    uworkTermsPending: 'WeCom verifies your identity. Selected content is sent to authorized models or tools. Optional usage analytics are off.',
     uworkFirstRunDescription: "Choose your organization and scan with WeCom to use your authorized UCAS models.",
     uworkReasoningLevels: "Supported reasoning levels",
     uworkOverview: "View subscriptions and masked keys",
@@ -12125,6 +12126,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     skipMissedJobs: 'Skip Missed Scheduled Jobs',
     skipMissedJobsDescription:
       'Skip jobs that were missed while the app was offline (applies after Save)',
+    uworkDiagnosticsDisabled: 'Upstream analytics and diagnostics are disabled. Sign-in, models and internal skills use the network as needed.',
     usageAnalyticsEnabled: 'Send Usage & Diagnostic Data',
     usageAnalyticsEnabledDescription:
       'Share basic usage statistics and runtime diagnostics to help improve product stability and experience. Reported data excludes chat content, file contents, and API keys.',

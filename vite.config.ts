@@ -106,6 +106,7 @@ export default defineConfig(({ command }) => {
         // 主进程入口文件
         entry: 'src/main/main.ts',
         vite: {
+          define: { __UWORK_TEST_RECIPIENT__: JSON.stringify(process.env.UWORK_TEST_RECIPIENT || '') },
           plugins: [silkWasmAssetPlugin()],
           resolve: {
             // Force Node/CJS entries for audio WASM decoders:
@@ -147,6 +148,11 @@ export default defineConfig(({ command }) => {
             minify: productionMinify,
           },
         },
+        onstart() {},
+      },
+      {
+        entry: 'src/main/uworkLoginPreload.ts',
+        vite: { build: { sourcemap: true, outDir: 'dist-electron', minify: productionMinify } },
         onstart() {},
       },
       {
@@ -237,6 +243,7 @@ export default defineConfig(({ command }) => {
       // sandboxed thumbnail page never shares chunks with the app entry.
       input: {
         main: path.resolve(__dirname, 'index.html'),
+        uworkLogin: path.resolve(__dirname, 'uwork-login.html'),
         wordPanel: path.resolve(__dirname, 'word-panel.html'),
         desktopCompanion: path.resolve(__dirname, 'desktop-companion.html'),
         companionComposer: path.resolve(__dirname, 'companion-composer.html'),

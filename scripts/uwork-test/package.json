@@ -1,0 +1,8 @@
+{
+  "name": "uwork-private-oss-test-channel",
+  "private": true,
+  "version": "1.0.0",
+  "devDependencies": {
+    "ali-oss": "6.23.0"
+  }
+}

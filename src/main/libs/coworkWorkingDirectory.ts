@@ -33,9 +33,17 @@ export interface CoworkWorkingDirectoryCheckOptions {
 const MISSING_PATH_ERROR_CODES = new Set(['ENOENT', 'ENOTDIR']);
 const WINDOWS_DRIVE_ROOT_PATTERN = /^[a-zA-Z]:\\?$/;
 
+let projectOwner: string | undefined;
+
+/** Bound once, before opening the employee store. Explicitly chosen directories are never rewritten. */
+export function bindCoworkProjectOwner(scope: string): void {
+  if (projectOwner || !/^[0-9a-f]{64}$/.test(scope)) throw new Error('Invalid UWork project scope');
+  projectOwner = scope;
+}
+
 export function getDefaultCoworkProjectDirectory(home = os.homedir(), platform = process.platform): string {
   const pathApi = platform === 'win32' ? path.win32 : path.posix;
-  return pathApi.join(home, 'UWork', 'project');
+  return pathApi.join(home, 'UWork', 'project', projectOwner ?? '');
 }
 
 const isMissingPathError = (error: unknown): boolean => {
