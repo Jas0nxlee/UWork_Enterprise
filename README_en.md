@@ -34,7 +34,9 @@ In Settings, open Internal Models to refresh the authorized model list and inspe
 
 On macOS, a normal in-place update uses the existing application data under `~/Library/Application Support/UWork Enterprise/`, including summoned experts, their memory, and user-installed skills. Task outputs stay in the working directory selected for the task.
 
-## What’s new in 2026.12.14
+## New on the main branch
+
+These two settings are available on `main`. The 2026.12.13 installers predate both changes.
 
 - **Settings → About → Download Center** opens the [download page](https://jas0nxlee.github.io/UWork_Enterprise/) for installers and checksums across all supported platforms.
 - **Settings → Data & Privacy → Backup & Migration** lets you review older UWork data. Under **Projects and chats from UWork**, choose **Read-only preview** to check chat titles, message counts and attachment status by project. If the project index is missing, select **Choose old data folder** and open `.uwork` or its parent folder. The preview runs locally and leaves the original files untouched. It does not import data.

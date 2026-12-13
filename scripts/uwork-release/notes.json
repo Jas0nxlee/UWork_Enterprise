@@ -1,11 +1,11 @@
 {
-  "version": "2026.12.14",
+  "version": "2026.12.13",
   "zh": [
-    "在「设置 → 关于 → 下载中心」获取 Mac、Windows 和 Linux 安装包及校验文件。",
-    "在「设置 → 数据与隐私 → 备份与迁移」只读预览旧版 UWork 项目，核对会话标题、消息数量和附件状态。预览不会导入数据或修改旧版文件。"
+    "启动后自动检查更新，发现新版时提醒你下载。",
+    "分别提供 Mac、Windows 和 Linux 安装包，下载完成后自动核对文件。"
   ],
   "en": [
-    "Open Settings → About → Download Center to get installers and checksums for Mac, Windows and Linux.",
-    "In Settings → Data & Privacy → Backup & Migration, preview older UWork projects and check chat titles, message counts and attachment status. The preview leaves the original files unchanged and does not import data."
+    "UWork checks for new versions after startup and lets you choose when to download.",
+    "Separate Mac, Windows and Linux packages are verified after download."
   ]
 }
