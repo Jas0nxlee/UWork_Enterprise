@@ -6,7 +6,7 @@ UWork is a desktop AI workspace for employees. Sign in with WeCom to chat with y
 
 ## Downloads and updates
 
-The [latest release](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest) provides a DMG for Apple Silicon, an offline installer for Windows x64 and an AppImage for Linux x64. Installers and checksums are also public on OSS. WeCom sign-in is required to use the workspace.
+Visit the [UWork Enterprise download page](https://jas0nxlee.github.io/UWork_Enterprise/) for the latest Apple Silicon DMG, Windows x64 offline installer or Linux x64 AppImage. Installers and checksums come directly from Beijing OSS. The [GitHub release](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest) also hosts these files. WeCom sign-in is required to use the workspace.
 
 Starting with 2026.12.13, the app checks for updates after sign-in and every 15 minutes while running. Choose Download Update and wait for verification. On macOS choose Restart to Update. On Windows and Linux choose Show Installer, quit UWork and install manually. Earlier pilot builds require a one-time manual upgrade.
 

@@ -1,5 +1,5 @@
 name: UWork enterprise release
-run-name: UWork · macOS + Windows + Linux · ${{ github.event_name }}
+run-name: UWork · ${{ inputs.page_only && 'Download page' || 'macOS + Windows + Linux' }} · ${{ github.event_name }}
 
 on:
   push:
@@ -9,6 +9,10 @@ on:
     inputs:
       sync_only:
         description: 'Only re-verify the published release for this version and sync it to OSS'
+        type: boolean
+        default: false
+      page_only:
+        description: 'Refresh only the employee download page from the existing signed release'
         type: boolean
         default: false
 
@@ -36,12 +40,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
           SYNC_ONLY: ${{ inputs.sync_only }}
+          PAGE_ONLY: ${{ inputs.page_only }}
         run: |
           set -euo pipefail
           current=$(jq -r .version package.json)
           test "$current" = "$(jq -r .version package-lock.json)"
           test "$current" = "$(jq -r '.packages[""].version' package-lock.json)"
-          if [[ "$SYNC_ONLY" == true ]]; then
+          if [[ "$SYNC_ONLY" == true && "$PAGE_ONLY" == true ]]; then
+            echo 'Choose only one recovery option' >&2
+            exit 1
+          fi
+          if [[ "$SYNC_ONLY" == true || "$PAGE_ONLY" == true ]]; then
             echo 'build=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -204,3 +213,91 @@ jobs:
           UWORK_MANIFEST_PRIVATE_KEY: ${{ secrets.UWORK_MANIFEST_PRIVATE_KEY }}
           UWORK_RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
         run: node scripts/uwork-release/mirror.cjs
+
+  download-page:
+    needs: [plan, mirror]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.mirror.result == 'success' || inputs.page_only == true)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      manifest_hash: ${{ steps.generate.outputs.manifest_hash }}
+      page_hash: ${{ steps.generate.outputs.page_hash }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Read the public release and install the locked OSS client
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/published-release.json"
+          npm ci --prefix scripts/uwork-release --ignore-scripts --no-audit --no-fund
+      - name: Authorize the OSS page upload through GitHub OIDC
+        uses: aliyun/configure-aliyun-credentials-action@1e5248c8d5d93a8781ac344a68e19a43341e79e6
+        id: sts
+        with:
+          oidc-provider-arn: ${{ vars.UWORK_ALIYUN_OIDC_PROVIDER_ARN }}
+          role-to-assume: ${{ vars.UWORK_ALIYUN_ROLE_ARN }}
+          role-session-name: uwork-page-${{ github.run_id }}
+          role-session-expiration: 900
+          audience: sts.aliyuncs.com
+      - name: Check the signed manifest and all downloads, then upload and read back index.html
+        id: generate
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ steps.sts.outputs.aliyun-access-key-id }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ steps.sts.outputs.aliyun-access-key-secret }}
+          ALIYUN_SECURITY_TOKEN: ${{ steps.sts.outputs.aliyun-security-token }}
+          UWORK_OSS_BUCKET: ${{ vars.UWORK_OSS_BUCKET }}
+          UWORK_OSS_ENDPOINT: ${{ vars.UWORK_OSS_ENDPOINT }}
+          UWORK_OSS_REGION: ${{ vars.UWORK_OSS_REGION }}
+          UWORK_OSS_PREFIX: ${{ vars.UWORK_OSS_PREFIX }}
+        run: node scripts/uwork-release/download-page.cjs
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: ${{ runner.temp }}/uwork-page
+
+  pages:
+    needs: download-page
+    if: "!cancelled() && needs.download-page.result == 'success'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Refuse an old page if the signed pointer has advanced
+        env:
+          EXPECTED: ${{ needs.download-page.outputs.manifest_hash }}
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --max-time 30 https://uwork-enterprise-updates-bj.oss-cn-beijing.aliyuncs.com/uwork-enterprise/releases/latest.json -o latest.json
+          echo "$EXPECTED  latest.json" | sha256sum -c -
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        id: deployment
+      - name: Verify the public page against the bytes read back from OSS
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED: ${{ needs.download-page.outputs.page_hash }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..15}; do
+            if curl -fsS --max-time 15 "$PAGE_URL?rev=$EXPECTED" -o index.html &&
+               echo "$EXPECTED  index.html" | sha256sum -c -; then
+              echo "Employee downloads: $PAGE_URL" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

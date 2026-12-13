@@ -24,8 +24,15 @@ const { releaseDocument, mirrorRelease, checkPrevious } = require('../scripts/uw
   mirrorRelease(client: Store, dir: string, files: Files, bytes: Buffer, fetcher: typeof fetch, key: string): Promise<void>;
   checkPrevious(previous: Buffer | null, candidate: Buffer, key: string): void;
 };
+const { publishPage } = require('../scripts/uwork-release/download-page.cjs') as {
+  publishPage(client: Store, github: unknown, fetcher: typeof fetch, publicKey: string): Promise<{
+    content: Buffer;
+    manifestHash: string;
+  }>;
+};
 const revision = 'd'.repeat(40);
 const latest = ReleaseChannel.prefix + 'latest.json';
+const page = ReleaseChannel.prefix + 'index.html';
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const key = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
 const roots: string[] = [];
@@ -65,10 +72,22 @@ async function fixture() {
     expect(target.search).toBe('');
     expect(options).toMatchObject({ credentials: 'omit', redirect: 'error', cache: 'no-store' });
     const data = objects.get(target.pathname.slice(1));
+    if (data && new Headers(options?.headers).get('range') === 'bytes=0-0') {
+      return new Response(new Uint8Array(data.subarray(0, 1)), {
+        status: 206, headers: { 'Content-Range': 'bytes 0-0/' + data.length },
+      });
+    }
     return data ? new Response(new Uint8Array(data)) : new Response(null, { status: 404 });
   };
   const run = (reader = read) => mirrorRelease(client, dir, files, bytes, reader, key);
-  return { dir, files, bytes, objects, read, run };
+  const github = {
+    id: 42, draft: false, prerelease: false, tag_name: 'uwork-v' + version, published_at: '2026-01-01',
+    target_commitish: revision,
+    assets: Object.entries(files).map(([name, file], id) => ({
+      id, name, state: 'uploaded', size: file.size, digest: 'sha256:' + file.sha256,
+    })),
+  };
+  return { dir, files, bytes, objects, read, run, github, client };
 }
 
 test('publishes exactly six objects before the pointer and all clients verify the same public manifest', async () => {
@@ -121,4 +140,62 @@ test('a rollback, an unsigned existing pointer and a changed release with the sa
   expect(() => releaseDocument(files, revision, generateKeyPairSync('ed25519').privateKey, key)).toThrow();
   delete files[installers[2]];
   expect(() => releaseDocument(files, revision, privateKey, key)).toThrow();
+});
+
+test('the employee page comes from OSS and contains exactly three verified direct downloads', async () => {
+  const { run, client, objects, github, read, files, bytes } = await fixture();
+  await run();
+  const put = vi.spyOn(client, 'put');
+  const { content, manifestHash } = await publishPage(client, github, read, key);
+  expect(put).toHaveBeenCalledExactlyOnceWith(page, content, expect.objectContaining({ mime: 'text/html; charset=utf-8' }));
+  expect(objects.get(page)).toEqual(content);
+  expect(objects.get(latest)).toEqual(bytes);
+  expect(manifestHash).toBe(createHash('sha256').update(bytes).digest('hex'));
+  const html = content.toString();
+  expect(html).not.toMatch(/<script|{{|[?&]Signature=/i);
+  const urls = installers.map(name => new URL(version + '/' + name, releaseManifestUrl).href);
+  expect(Array.from(html.matchAll(/class="button" href="([^"]+)"/g), match => match[1])).toEqual(urls);
+  for (const [i, url] of urls.entries()) {
+    expect(html).toContain('href="' + url + '.sha256"');
+    expect(html).toContain(files[installers[i]].sha256);
+  }
+  expect((await publishPage(client, github, read, key)).content).toEqual(content);
+});
+
+test('a missing installer, bad checksum or changed pointer preserves the previous page', async () => {
+  const { run, client, objects, github, read } = await fixture();
+  await run();
+  const previous = Buffer.from('previous page');
+  objects.set(page, previous);
+  for (const unavailable of [installers[0], installers[1] + '.sha256', latest]) {
+    const partial: typeof fetch = async (url, options) => String(url).endsWith(unavailable)
+      ? new Response(null, { status: 403 }) : read(url, options);
+    await expect(publishPage(client, github, partial, key)).rejects.toThrow();
+    expect(objects.get(page)).toEqual(previous);
+  }
+  const checksum = ReleaseChannel.prefix + version + '/' + installers[2] + '.sha256';
+  objects.set(checksum, Buffer.alloc(objects.get(checksum)!.length));
+  await expect(publishPage(client, github, read, key)).rejects.toThrow('digest mismatch');
+  expect(objects.get(page)).toEqual(previous);
+});
+
+test('the page rejects drafts, stale metadata, tampering and a failed OSS readback', async () => {
+  const { run, client, objects, github, bytes, read } = await fixture();
+  await run();
+  for (const change of [{ draft: true }, { prerelease: true }, { target_commitish: 'f'.repeat(40) }]) {
+    await expect(publishPage(client, { ...github, ...change }, read, key)).rejects.toThrow();
+  }
+  const envelope = JSON.parse(bytes.toString());
+  objects.set(latest, Buffer.from(JSON.stringify({ ...envelope, signature: envelope.signature + '!' })));
+  await expect(publishPage(client, github, read, key)).rejects.toThrow('Untrusted');
+  envelope.release.packages[0].filename = '../redirect.html';
+  objects.set(latest, Buffer.from(JSON.stringify(envelope)));
+  await expect(publishPage(client, github, read, key)).rejects.toThrow('Untrusted');
+  envelope.signature = sign(null, Buffer.from(JSON.stringify(envelope.release)), privateKey).toString('base64');
+  objects.set(latest, Buffer.from(JSON.stringify(envelope)));
+  await expect(publishPage(client, github, read, key)).rejects.toThrow('invalid release package');
+  expect(objects.has(page)).toBe(false);
+  objects.set(latest, bytes);
+  const broken: Store = { ...client, get: async name => name === page ? { content: Buffer.alloc(0) } : client.get(name) };
+  await expect(publishPage(broken, github, read, key)).rejects.toThrow('readback');
 });

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="下载 UWork 企业版桌面客户端，支持 macOS、Windows 和 Linux。安装后使用企业微信扫码登录。">
+  <meta name="theme-color" content="#f6f8fc">
+  <link rel="icon" type="image/png" href="data:image/png;base64,{{icon}}">
+  <title>下载 UWork 企业版 · macOS、Windows 和 Linux</title>
+  <style>
+    :root{color-scheme:light;--ink:#111c33;--muted:#53637e;--blue:#2354df;--line:#dfe6f1}
+    *{box-sizing:border-box}
+    body{margin:0;color:var(--ink);background:#f6f8fc;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:var(--blue);text-underline-offset:4px}
+    :focus-visible{outline:3px solid #0a4fde;outline-offset:4px}
+    svg{display:block;flex:none}
+    h1,h2,h3,p{margin:0}
+    .wrap{max-width:1140px;margin:auto;padding:0 32px}
+    .bar,.brand,.nav,.release,.os,.button,.guide h2,summary,.check a,footer{display:flex;align-items:center}
+    header{background:white;border-bottom:1px solid #e7ebf2}
+    .bar{justify-content:space-between;height:72px}
+    .brand{font-size:24px;font-weight:770;letter-spacing:-1px;gap:8px}
+    .brand img{width:38px;height:38px;margin-left:-2px}
+    .brand span{color:#394962;font-size:14px;font-weight:500;letter-spacing:.4px;line-height:18px;border-left:1px solid #cfd7e4;margin-left:6px;padding-left:14px}
+    .nav{gap:7px;font-size:14px;font-weight:500;color:#344562;text-decoration:none;padding:9px 0}
+    .nav:hover,summary:hover{color:var(--blue)}
+    .hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 80% 50%,#cbddff99,transparent 54%),linear-gradient(110deg,#f4f8ff,#e6eeff 70%,#edf5ff);border-bottom:1px solid #e4ebfa}
+    .hero .wrap{position:relative;padding-top:51px;padding-bottom:99px}
+    .release{gap:9px;font-weight:600;font-size:14px;color:#2651b2;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+    .release::before{content:"";width:7px;height:7px;margin:0 3px;border-radius:50%;background:#2461ed;box-shadow:0 0 0 4px #dce8ff}
+    h1{font-size:clamp(36px,4.2vw,50px);line-height:1.22;font-weight:720;letter-spacing:-1.7px;margin:12px 0}
+    h1 b{font-weight:780;letter-spacing:-2.4px}
+    .hero p{font-size:16px;color:#465b7c}
+    .art{position:absolute;right:3.3%;top:0;bottom:46px;width:38%;z-index:-1;display:grid;place-items:center}
+    .orbit{position:absolute;width:160%;height:auto}
+    .tile{position:relative;width:146px;height:146px;transform:rotate(-10deg);filter:drop-shadow(-4px 15px 17px #2b4a953b)}
+    .tile::before,.tile::after{content:"";position:absolute;inset:7%;border-radius:23%;border:1px solid #fff;background:linear-gradient(145deg,#ffffffb8,#ffffff33);box-shadow:0 8px 16px #557acc25;z-index:-1}
+    .tile::before{transform:translate(40px,11px) rotate(24deg);background:linear-gradient(145deg,#b4d6ff,#6f9aff)}
+    .tile::after{transform:translate(21px,6px) rotate(12deg)}
+    .tile img{width:100%;height:100%}
+    .cards{position:relative;margin-top:-54px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+    article,.guide{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 20px #22438008,0 2px 5px #22438004}
+    article{padding:28px 27px 16px;min-width:0}
+    .os{gap:17px}
+    .os>svg{width:46px;height:46px}
+    h2{font-size:24px;font-weight:680;letter-spacing:-.6px;line-height:1.34}
+    .os p,.meta,summary,.guide p,footer{color:var(--muted);font-size:14px}
+    .os p{margin-top:2px}
+    .button{justify-content:center;gap:9px;min-height:48px;border-radius:11px;background:var(--blue);color:white;font-size:16px;text-decoration:none;font-weight:600;margin:25px 0 10px;box-shadow:0 3px 6px #1a4ada14}
+    .button:hover{background:#1542c2}
+    .button:active{background:#1237a1}
+    .meta{text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+    .check{margin-top:18px;border-top:1px solid #e9edf5;padding-top:7px}
+    summary{justify-content:space-between;min-height:36px;list-style:none;cursor:pointer;font-size:13px}
+    summary::-webkit-details-marker{display:none}
+    summary::after{content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;width:7px;height:7px;margin-right:4px;transform:translateY(-2px) rotate(45deg)}
+    details[open] summary::after{transform:translateY(2px) rotate(225deg)}
+    code{display:block;overflow-wrap:anywhere;user-select:all;font:13px/1.65 ui-monospace,Consolas,monospace;padding:10px 11px;background:#f4f6fb;border-radius:8px}
+    .check a{width:fit-content;font-size:13px;padding:10px 0 3px}
+    .guide{margin-top:26px;padding:24px 29px 16px;scroll-margin-top:18px}
+    .guide h2{gap:10px;letter-spacing:0;font-size:18px;margin-bottom:8px}
+    .guide h2 svg{color:var(--blue)}
+    .row{display:grid;grid-template-columns:104px 1fr;gap:12px;padding:13px 0}
+    .row+.row{border-top:1px solid #edf0f5}
+    h3{font-size:15px;font-weight:600}
+    .guide p{line-height:1.75}
+    footer{justify-content:space-between;gap:12px;padding:21px 2px 34px;font-size:13px}
+    @media(max-width:940px){
+      .wrap{padding:0 22px}.cards{gap:13px}article{padding:22px 18px 13px}.os{gap:12px}.os>svg{width:38px;height:38px}
+      .os p{font-size:13px}.tile{width:124px;height:124px}.art{right:1%}.hero p{max-width:55%}
+    }
+    @media(max-width:760px){
+      .wrap{padding:0 18px;max-width:560px}.bar{height:62px}.brand{font-size:21px;gap:6px}.brand img{width:33px;height:33px}
+      .brand span{margin-left:4px;padding-left:10px;font-size:13px}.nav{font-size:13px;gap:5px}.nav svg{width:16px}
+      .hero .wrap{padding-top:31px;padding-bottom:55px}.hero p{font-size:14px;max-width:none}.release{font-size:13px}
+      h1{font-size:clamp(25px,7.3vw,35px);letter-spacing:-1px;margin:9px 0}h1 b{letter-spacing:-1.2px}
+      .art{width:22%;top:25px;bottom:auto;right:5%;height:76px}.tile{height:61px;width:61px}
+      .tile::before{transform:translate(15px,5px) rotate(24deg)}.tile::after{transform:translate(8px,3px) rotate(12deg)}
+      .orbit{width:245%}.cards{margin-top:-30px;grid-template-columns:1fr;gap:14px}
+      article{padding:20px 20px 10px;border-radius:16px}.os{gap:13px}.os>svg{width:39px;height:39px}
+      h2{font-size:21px}.button{margin:16px 0 6px;min-height:45px;font-size:15px}.check{margin-top:11px;padding-top:3px}
+      .guide{margin-top:16px;padding:20px 20px 10px;border-radius:16px}.guide h2{font-size:17px;margin:0}.row{grid-template-columns:1fr;gap:4px}
+      footer{display:block;line-height:2;font-size:12px}footer a{display:block;width:fit-content}
+    }
+    @media(max-width:360px){.art{display:none}.brand span{display:none}}
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="book" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/>
+      </g>
+    </symbol>
+    <symbol id="down" viewBox="0 0 24 24">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 15v4c0 1 .8 2 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="data:image/png;base64,{{icon}}" alt="">UWork<span>企业版</span></div>
+      <a class="nav" href="#install"><svg width="18" height="18" aria-hidden="true"><use href="#book"/></svg>安装指南</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="release">最新版本 {{version}}</div>
+        <h1>下载 <b>UWork</b> 企业版</h1>
+        <p>按电脑系统选择版本，安装后使用企业微信扫码登录。</p>
+        <div class="art" aria-hidden="true">
+          <svg class="orbit" viewBox="0 0 600 320" fill="none">
+            <g transform="rotate(-16 300 160)" stroke="#fff">
+              <ellipse cx="300" cy="160" rx="286" ry="114" stroke-opacity=".65"/>
+              <ellipse cx="300" cy="160" rx="232" ry="89" stroke-width="1.5"/>
+              <ellipse cx="300" cy="160" rx="182" ry="65" stroke-dasharray="3 5"/>
+              <circle cx="91" cy="121" r="5" fill="#86aeff" stroke-width="2"/>
+              <circle cx="484" cy="214" r="4.5" fill="#699dff" stroke-width="2"/>
+              <circle cx="444" cy="120" r="4" fill="#fff"/>
+            </g>
+          </svg>
+          <div class="tile"><img alt="" src="data:image/png;base64,{{hero}}"></div>
+        </div>
+      </div>
+    </section>
+    <div class="wrap">
+      <section class="cards" aria-label="选择操作系统">
+        <article>
+          <div class="os">
+            <svg viewBox="0 0 48 48" aria-hidden="true" fill="#161c28">
+              <path d="M25 12C25 6 29 2 35 1c0 6-4 11-10 11ZM42 33c-2 6-6 13-11 13-3 0-4-2-8-2s-5 2-8 2C10 46 3 34 3 25c0-8 5-13 12-13 4 0 6 2 9 2 2 0 6-3 10-2 4 0 7 2 9 5-9 5-8 13-1 16Z" transform="translate(2 0) scale(.96)"/>
+            </svg>
+            <div><h2>macOS</h2><p>Apple 芯片（M 系列）</p></div>
+          </div>
+          <a class="button" href="{{darwin.url}}"><svg width="19" height="19" aria-hidden="true"><use href="#down"/></svg>下载 macOS 版</a>
+          <p class="meta">DMG　·　{{darwin.size}}</p>
+          <details class="check"><summary>SHA-256 校验值</summary><code>{{darwin.sha256}}</code><a href="{{darwin.url}}.sha256">下载 macOS 校验文件</a></details>
+        </article>
+        <article>
+          <div class="os">
+            <svg viewBox="0 0 48 48" aria-hidden="true" fill="#1476eb">
+              <path d="M3 3h20v20H3zm22 0h20v20H25zM3 25h20v20H3zm22 0h20v20H25z"/>
+            </svg>
+            <div><h2>Windows</h2><p>x64（Intel / AMD）</p></div>
+          </div>
+          <a class="button" href="{{win32.url}}"><svg width="19" height="19" aria-hidden="true"><use href="#down"/></svg>下载 Windows 版</a>
+          <p class="meta">EXE　·　{{win32.size}}</p>
+          <details class="check"><summary>SHA-256 校验值</summary><code>{{win32.sha256}}</code><a href="{{win32.url}}.sha256">下载 Windows 校验文件</a></details>
+        </article>
+        <article>
+          <div class="os">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#192131" d="M24 1c-7 0-10 5-10 12 0 9-10 13-9 22 0 5 6 11 19 11s19-6 19-11c1-9-9-13-9-22C34 6 31 1 24 1Z"/>
+              <g fill="white"><path d="M24 16c-7 0-15 18-11 23 4 5 18 5 22 0 4-5-4-23-11-23Z"/><ellipse cx="20" cy="13" rx="3.1" ry="4.8"/><ellipse cx="28" cy="13" rx="3.1" ry="4.8"/></g>
+              <g fill="#192131"><ellipse cx="21" cy="14" rx="1.5" ry="2.6"/><ellipse cx="27" cy="14" rx="1.5" ry="2.6"/></g>
+              <path fill="#ffb228" stroke="#dc820d" stroke-width=".75" d="M17 17q7-6 14 0-7 8-14 0ZM12 33c-4-2-3 4-8 4l-1 6 13 4c6 0-1-10-4-14Zm24 0c4-2 3 4 8 4l1 6-13 4c-6 0 1-10 4-14Z"/>
+            </svg>
+            <div><h2>Linux</h2><p>x86-64 架构</p></div>
+          </div>
+          <a class="button" href="{{linux.url}}"><svg width="19" height="19" aria-hidden="true"><use href="#down"/></svg>下载 Linux 版</a>
+          <p class="meta">AppImage　·　{{linux.size}}</p>
+          <details class="check"><summary>SHA-256 校验值</summary><code>{{linux.sha256}}</code><a href="{{linux.url}}.sha256">下载 Linux 校验文件</a></details>
+        </article>
+      </section>
+      <section class="guide" id="install" aria-labelledby="guide-title">
+        <h2 id="guide-title"><svg width="21" height="21" aria-hidden="true"><use href="#book"/></svg>安装指南</h2>
+        <div class="row"><h3>macOS</h3><p>在「关于本机」确认芯片为 Apple M 系列。打开 DMG，将 UWork 企业版拖入「应用程序」。此版本未经 Apple 开发者签名和公证。</p></div>
+        <div class="row"><h3>Windows</h3><p>退出正在运行的 UWork，双击 EXE 按提示安装。此安装包未做代码签名，系统可能提示无法验证发布者。</p></div>
+        <div class="row"><h3>Linux</h3><p>将 AppImage 保存到常用目录，在文件属性的「权限」中允许作为程序执行，然后双击运行。</p></div>
+      </section>
+      <footer><span>遇到系统安全提示或无法安装时，请联系企业 IT 管理员。</span><a href="https://github.com/Jas0nxlee/UWork_Enterprise/releases/tag/uwork-v{{version}}">在 GitHub 查看此版本 ↗</a></footer>
+    </div>
+  </main>
+</body>
+</html>

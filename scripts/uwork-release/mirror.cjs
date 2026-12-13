@@ -49,15 +49,22 @@ function releaseDocument(files, commit, privateKey, publicKey = channel.publicKe
   return bytes;
 }
 
-function checkPrevious(previous, candidate, publicKey) {
-  if (previous === null) return;
+function verifiedRelease(previous, publicKey = channel.publicKey) {
   if (previous.length > sizeLimit) throw new PublishingError('Oversized current manifest');
   const { release, signature } = JSON.parse(previous.toString('utf8'));
   const key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), type: 'spki', format: 'der' });
-  if (!verify(null, Buffer.from(JSON.stringify(release)), key, Buffer.from(signature, 'base64'))
+  const proof = Buffer.from(signature, 'base64');
+  if (key.asymmetricKeyType !== 'ed25519' || proof.toString('base64') !== signature
+    || !verify(null, Buffer.from(JSON.stringify(release)), key, proof)
     || release.product !== channel.product || release.channel !== channel.channel || !validVersion(release.version)) {
     throw new PublishingError('Untrusted current manifest');
   }
+  return release;
+}
+
+function checkPrevious(previous, candidate, publicKey) {
+  if (previous === null) return;
+  const release = verifiedRelease(previous, publicKey);
   if (release.version === version && previous.equals(candidate)) return;
   const parts = release.version.split('.').map(Number);
   const next = version.split('.').map(Number);
@@ -84,16 +91,17 @@ async function readPublic(key, info, fetcher) {
   if (length !== info.size || hash.digest('hex') !== info.sha256) throw new PublishingError('OSS digest mismatch: ' + key);
 }
 
+async function currentManifest(client) {
+  try {
+    return (await client.get(latest, { headers: { Range: 'bytes=0-' + sizeLimit } })).content;
+  } catch (error) {
+    if (error.status === 404 && error.code === 'NoSuchKey') return null;
+    throw error;
+  }
+}
+
 async function mirrorRelease(client, dir, files, bytes, fetcher = fetch, publicKey = channel.publicKey) {
-  const current = async () => {
-    try {
-      return (await client.get(latest, { headers: { Range: 'bytes=0-' + sizeLimit } })).content;
-    } catch (error) {
-      if (error.status === 404 && error.code === 'NoSuchKey') return null;
-      throw error;
-    }
-  };
-  const before = await current();
+  const before = await currentManifest(client);
   checkPrevious(before, bytes, publicKey);
   const jobs = await Promise.allSettled(installers.map(async name => {
     for (const file of [name, name + '.sha256']) {
@@ -117,7 +125,7 @@ async function mirrorRelease(client, dir, files, bytes, fetcher = fetch, publicK
     }
   }));
   for (const result of jobs) if (result.status === 'rejected') throw result.reason;
-  const existing = await current();
+  const existing = await currentManifest(client);
   checkPrevious(existing, bytes, publicKey);
   if (!existing?.equals(bytes)) {
     if (before ? !before.equals(existing ?? Buffer.alloc(0)) : existing !== null) {
@@ -131,7 +139,7 @@ async function mirrorRelease(client, dir, files, bytes, fetcher = fetch, publicK
   await readPublic(latest, { size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }, fetcher);
 }
 
-async function main() {
+function createPublisher() {
   const env = process.env;
   const { UWORK_OSS_BUCKET: bucket, UWORK_OSS_ENDPOINT: endpoint, UWORK_OSS_REGION: region, UWORK_OSS_PREFIX: prefix } = env;
   if (env.GITHUB_REPOSITORY !== repo || env.GITHUB_REF !== 'refs/heads/main'
@@ -140,6 +148,16 @@ async function main() {
     || !env.ALIYUN_SECURITY_TOKEN || !env.ALIYUN_ACCESS_KEY_ID || !env.ALIYUN_ACCESS_KEY_SECRET) {
     throw new PublishingError('OSS destination or temporary publisher identity is missing or invalid');
   }
+  const OSS = require('ali-oss');
+  return new OSS({
+    accessKeyId: env.ALIYUN_ACCESS_KEY_ID, accessKeySecret: env.ALIYUN_ACCESS_KEY_SECRET,
+    stsToken: env.ALIYUN_SECURITY_TOKEN, endpoint, region: 'oss-' + region,
+    bucket, authorizationV4: true, secure: true, timeout: 900000,
+  });
+}
+
+async function main() {
+  const env = process.env;
   const dir = path.join(env.RUNNER_TEMP, 'uwork-public');
   const files = await verifyFiles(dir);
   const commit = env.UWORK_RELEASE_COMMIT || env.GITHUB_SHA;
@@ -148,12 +166,7 @@ async function main() {
   });
   delete env.UWORK_MANIFEST_PRIVATE_KEY;
   const bytes = releaseDocument(files, commit, privateKey);
-  const OSS = require('ali-oss');
-  const client = new OSS({
-    accessKeyId: env.ALIYUN_ACCESS_KEY_ID, accessKeySecret: env.ALIYUN_ACCESS_KEY_SECRET,
-    stsToken: env.ALIYUN_SECURITY_TOKEN, endpoint, region: 'oss-' + region,
-    bucket, authorizationV4: true, secure: true, timeout: 900000,
-  });
+  const client = createPublisher();
   await mirrorRelease(client, dir, files, bytes);
   console.log('Published all three UWork targets', version, commit, publicBase + latest);
 }
@@ -165,4 +178,6 @@ if (require.main === module) main().catch(error => {
   process.exitCode = 1;
 });
 
-module.exports = { releaseDocument, mirrorRelease, checkPrevious };
+module.exports = {
+  releaseDocument, mirrorRelease, checkPrevious, verifiedRelease, currentManifest, createPublisher, readPublic,
+};

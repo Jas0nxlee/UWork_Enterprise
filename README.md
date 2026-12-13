@@ -6,7 +6,7 @@ UWork 是面向企业员工的桌面 AI 工作台。用企业微信登录后，�
 
 ## 安装和更新
 
-从 [GitHub 正式版](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest) 下载 Mac Apple Silicon 的 DMG、Windows x64 的离线 EXE 或 Linux x64 的 AppImage。安装包和校验文件也同步到北京 OSS，下载链接公开可读。使用工作台需要企业微信登录。
+打开 [UWork 企业版下载页](https://jas0nxlee.github.io/UWork_Enterprise/)，按电脑系统选择 Mac Apple Silicon、Windows x64 或 Linux x64。页面随正式版更新，安装包和校验文件从北京 OSS 直接下载。也可从 [GitHub 正式版](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest) 下载。使用工作台需要企业微信登录。
 
 从 2026.12.13 起，登录后应用会在启动时和运行期间检查更新。发现新版后点击「下载更新」，完成校验后，Mac 可选「重启完成更新」，Windows 和 Linux 可选「显示安装包」，退出应用后手动安装。之前的内测版需先手动覆盖安装一次。
 
