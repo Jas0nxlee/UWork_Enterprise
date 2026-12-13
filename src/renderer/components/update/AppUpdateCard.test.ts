@@ -93,3 +93,12 @@ describe('AppUpdateCard', () => {
     expect(html).toContain('animate-spin');
   });
 });
+
+test('an available package asks for download and a standalone installer is never offered as a restart', () => {
+  const available = createState(AppUpdateStatus.Available);
+  expect(renderCard(available)).toContain('下载更新');
+  const ready = createState(AppUpdateStatus.Ready);
+  const html = renderCard({ ...ready, info: { ...ready.info!, revealOnReady: true } });
+  expect(html).toContain('显示安装包');
+  expect(html).not.toContain('重启完成更新');
+});

@@ -1,0 +1,11 @@
+{
+  "version": "2026.12.13",
+  "zh": [
+    "启动后自动检查更新，发现新版时提醒你下载。",
+    "分别提供 Mac、Windows 和 Linux 安装包，下载完成后自动核对文件。"
+  ],
+  "en": [
+    "UWork checks for new versions after startup and lets you choose when to download.",
+    "Separate Mac, Windows and Linux packages are verified after download."
+  ]
+}

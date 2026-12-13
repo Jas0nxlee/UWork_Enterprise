@@ -3,93 +3,101 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import {
-  isNewerBuild, parseTestTicket, readTestTicket, TestChannel, verifiedManifest, verifyInstaller,
+  fetchRelease, isNewerBuild, ReleaseChannel, releaseManifestUrl, supportedTarget, verifiedManifest, verifyInstaller,
 } from './updateManifest';
 
-const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const recipient = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
-const hash = (value: Buffer) => createHash('sha256').update(value).digest('hex');
-const bytes = Buffer.from('mock image');
-const manifest = {
-  product: TestChannel.product, platform: TestChannel.platform, arch: TestChannel.arch, channel: TestChannel.channel,
-  version: '2026.12.12', sha256: hash(bytes), size: bytes.length, commit: 'a'.repeat(40),
-};
-const prefix = 'https://' + TestChannel.host + TestChannel.prefix + manifest.version + '/' + manifest.sha256;
-const raw = Buffer.from(JSON.stringify(manifest));
-const now = Date.now();
-const ticket = {
-  manifestUrl: prefix + '.json?test=1', packageUrl: prefix + '.dmg?test=1', expiresAt: now + 300000,
-  version: manifest.version, commit: manifest.commit, sha256: manifest.sha256, manifestSha256: hash(raw),
-};
+const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+const key = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+const bytes = Buffer.from('fixture');
+const hash = createHash('sha256').update(bytes).digest('hex');
+const version = '2026.12.13';
+const packages = ReleaseChannel.targets.map(({ platform, arch, suffix }) => ({
+  platform, arch, filename: 'UWork-Enterprise-' + version + '-' + suffix, size: bytes.length, sha256: hash,
+}));
+const release = { product: ReleaseChannel.product, channel: ReleaseChannel.channel, version, commit: 'a'.repeat(40), packages };
+const [mac, windows, linux] = packages;
+
 function seal(data: unknown) {
-  const message = Buffer.from(JSON.stringify(data));
-  return JSON.stringify({ payload: message.toString('base64'), signature: sign('sha256', message, privateKey).toString('base64') });
+  return Buffer.from(JSON.stringify({
+    release: data, signature: sign(null, Buffer.from(JSON.stringify(data)), privateKey).toString('base64'),
+  }));
 }
 
-describe('private enterprise updates', () => {
-  test('disabled by default, no reuse of legacy update state or downloaded bytes', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uwork-channel-'));
-    try {
-      fs.writeFileSync(path.join(root, 'app-update.json'), JSON.stringify(ticket));
-      expect(readTestTicket(root, recipient)).toBeNull();
-      fs.writeFileSync(path.join(root, TestChannel.file), seal(ticket), { mode: 0o600 });
-      expect(readTestTicket(root, '')).toBeNull();
-      if (process.platform === TestChannel.platform) {
-        expect(readTestTicket(root, recipient)).toEqual(ticket);
-        fs.chmodSync(path.join(root, TestChannel.file), 0o644);
-        expect(readTestTicket(root, recipient)).toBeNull();
-      }
-    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+describe('public UWork updates', () => {
+  test.each(ReleaseChannel.targets)('selects only the $platform $arch package, without a ticket', target => {
+    const selected = verifiedManifest(seal(release), target.platform, target.arch, key);
+    expect(selected.url).toBe('https://' + ReleaseChannel.host + '/' + ReleaseChannel.prefix + version
+      + '/UWork-Enterprise-' + version + '-' + target.suffix);
+    expect(supportedTarget(target.platform, target.arch)).toBe(true);
+    expect(new URL(selected.url).search).toBe('');
   });
 
-  test('only a signed unexpired enrollment can select these two exact HTTPS objects', () => {
-    const valid = seal(ticket);
-    expect(parseTestTicket(valid, recipient, now)).toEqual(ticket);
-    expect(() => parseTestTicket(valid, recipient, ticket.expiresAt)).toThrow();
-    expect(() => parseTestTicket(valid.replace('"payload":"', '"payload":"ab'), recipient, now)).toThrow();
-    for (const address of [
-      'https://lobsterai.youdao.com/download.dmg', ticket.packageUrl.replace('test/', 'prod/'),
-      ticket.packageUrl.replace('https:', 'http:'), ticket.packageUrl.replace('.com/', '.com:9443/'),
-      ticket.packageUrl.replace('https://', 'https://user@'), ticket.packageUrl + '#fragment',
-      ticket.packageUrl.replace('.dmg', '.exe'), ticket.packageUrl.replace(TestChannel.host, TestChannel.host + '.example.org'),
-    ]) expect(() => parseTestTicket(seal({ ...ticket, packageUrl: address }), recipient, now)).toThrow();
+  test('rejects an unknown publisher, modified or oversized metadata, and the previous invitation format', () => {
+    const msg = seal(release);
+    expect(() => verifiedManifest(msg, mac.platform, mac.arch)).toThrow();
+    expect(() => verifiedManifest(Buffer.from(msg.toString().replace(hash, '0'.repeat(64))), mac.platform, mac.arch, key)).toThrow();
+    expect(() => verifiedManifest(Buffer.alloc(ReleaseChannel.maxManifestBytes + 1), mac.platform, mac.arch, key)).toThrow();
+    expect(() => verifiedManifest(Buffer.from('{"payload":"legacy","signature":"old"}'), mac.platform, mac.arch, key)).toThrow();
+    expect(() => verifiedManifest(msg, 'darwin', 'x64', key)).toThrow();
+    expect(supportedTarget('linux', 'arm64')).toBe(false);
   });
 
-  test('rejects a mismatched product, platform, channel, digest, revision, version or size', () => {
-    expect(verifiedManifest(raw, ticket)).toEqual(manifest);
-    expect(() => verifiedManifest(Buffer.concat([raw, bytes]), ticket)).toThrow();
-    for (const change of [
-      { product: 'com.lobsterai.app' }, { platform: 'win32' }, { arch: 'x64' }, { channel: 'stable' },
-      { sha256: '0'.repeat(64) }, { commit: '0'.repeat(40) }, { version: '2026.12.13' },
-      { size: 0 }, { size: TestChannel.maxInstallerBytes + 1 },
-    ]) {
-      const next = Buffer.from(JSON.stringify({ ...manifest, ...change }));
-      expect(() => verifiedManifest(next, { ...ticket, manifestSha256: hash(next) })).toThrow();
+  test('even a signed release must match product, channel, revision, filenames, size and the complete matrix', () => {
+    for (const override of [
+      { product: 'com.lobsterai.app' }, { channel: 'test' }, { commit: 'short' }, { version: '2026.2.30' },
+      { packages: [mac, windows] }, { packages: [mac, mac, linux] }, { url: 'https://example.com' },
+      { packages: [mac, windows, { ...linux, filename: '../attack.AppImage' }] },
+      { packages: [mac, windows, { ...linux, size: 0 }] },
+      { packages: [mac, windows, { ...linux, size: ReleaseChannel.maxInstallerBytes + 1 }] },
+      { packages: [mac, windows, { ...linux, sha256: 'no' }] },
+      { packages: [mac, { ...windows, arch: 'arm64' }, linux] },
+      { packages: [{ ...mac, filename: windows.filename }, windows, linux] },
+      { packages: [{ ...mac, url: 'https://example.com/install' }, windows, linux] },
+    ]) expect(() => verifiedManifest(seal({ ...release, ...override }), mac.platform, mac.arch, key)).toThrow();
+  });
+
+  test('uses an anonymous, cache-free GET and refuses redirection, partial bodies or oversized responses', async () => {
+    const mock = vi.fn(async () => new Response('not available', { status: 403 }));
+    await expect(fetchRelease(mock, mac.platform, mac.arch)).rejects.toThrow();
+    expect(mock).toHaveBeenCalledWith(releaseManifestUrl, expect.objectContaining({
+      credentials: 'omit', redirect: 'error', cache: 'no-store',
+    }));
+    expect(mock).toHaveBeenCalledTimes(1);
+    await expect(fetchRelease(async () => new Response('x', { status: 206 }), mac.platform, mac.arch)).rejects.toThrow();
+    await expect(fetchRelease(async () => new Response(new Uint8Array(17000)), mac.platform, mac.arch)).rejects.toThrow('Oversized');
+  });
+
+  test('only real release dates can supersede an installed version, including a local release candidate', () => {
+    expect(isNewerBuild(version, '2026.12.9')).toBe(true);
+    expect(isNewerBuild(version, version + '-rc.1')).toBe(true);
+    expect(isNewerBuild('2028.2.29', version)).toBe(true);
+    for (const value of [version, '2026.12.14', 'unknown', '2027.1.1-rc.1']) {
+      expect(isNewerBuild(version, value)).toBe(false);
+    }
+    for (const value of ['2027.2.29', '2027.1.1-beta', '2027.3.32', '2027.1.01']) {
+      expect(isNewerBuild(value, version)).toBe(false);
     }
   });
 
-  test('only exact release builds can supersede the installed version', () => {
-    expect(isNewerBuild(manifest.version, '2026.12.9')).toBe(true);
-    expect(isNewerBuild(manifest.version, '2026.12.12-rc.1')).toBe(true);
-    for (const value of [manifest.version, '2026.12.13', 'unknown', '2027.1.1-rc.1']) {
-      expect(isNewerBuild(manifest.version, value)).toBe(false);
-    }
-    expect(isNewerBuild('2026.12.13-beta', manifest.version)).toBe(false);
-  });
-
-  test('detects replacement between download and installation, even at the same size', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uwork-dmg-'));
-    const file = path.join(root, 'fixture.dmg');
+  test('detects replacement, including a same-size replacement or a symbolic link', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uwork-release-'));
+    const file = path.join(root, mac.filename);
     try {
       fs.writeFileSync(file, bytes);
-      await verifyInstaller(file, manifest);
+      await verifyInstaller(file, mac);
+      if (process.platform !== 'win32') {
+        fs.symlinkSync(file, file + '.link');
+        await expect(verifyInstaller(file + '.link', mac)).rejects.toThrow('size');
+      }
       fs.writeFileSync(file, Buffer.alloc(bytes.length));
-      await expect(verifyInstaller(file, manifest)).rejects.toThrow('digest');
+      await expect(verifyInstaller(file, mac)).rejects.toThrow('digest');
       fs.writeFileSync(file, '');
-      await expect(verifyInstaller(file, manifest)).rejects.toThrow('size');
-    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+      await expect(verifyInstaller(file, mac)).rejects.toThrow('size');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

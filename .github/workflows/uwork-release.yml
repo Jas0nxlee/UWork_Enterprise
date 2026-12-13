@@ -1,0 +1,206 @@
+name: UWork enterprise release
+run-name: UWork · macOS + Windows + Linux · ${{ github.event_name }}
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+    inputs:
+      sync_only:
+        description: 'Only re-verify the published release for this version and sync it to OSS'
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: uwork-enterprise-release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'Jas0nxlee/UWork_Enterprise' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compare the version against the start of this push
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          SYNC_ONLY: ${{ inputs.sync_only }}
+        run: |
+          set -euo pipefail
+          current=$(jq -r .version package.json)
+          test "$current" = "$(jq -r .version package-lock.json)"
+          test "$current" = "$(jq -r '.packages[""].version' package-lock.json)"
+          if [[ "$SYNC_ONLY" == true ]]; then
+            echo 'build=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            old=$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$BEFORE" \
+              --jq '.content' | base64 --decode | jq -r .version)
+            if [[ "$old" == "$current" ]]; then
+              echo 'build=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo 'build=true' >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: mac-arm64
+            runner: macos-15
+          - target: win-x64
+            runner: windows-2022
+          - target: linux-x64
+            runner: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Configure Windows paths and checked-in patch line endings
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Install Linux runtime libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 libsecret-1-0 libasound2t64 libgbm1
+      - name: Prepare the pinned toolchain
+        run: |
+          npm install --global npm@11.21.3 --no-audit --no-fund
+          npm ci --no-audit --no-fund
+          node -e "require('electron')"
+      - name: Verify offline installer patches and prepare Windows dependencies
+        if: runner.os == 'Windows'
+        run: |
+          npm run verify:installer-patches
+          npm run build:selection-hook
+          npm run setup:python-runtime -- --required
+          npm run setup:mingit -- --required
+      - name: Install locked skill dependencies
+        if: runner.os != 'macOS'
+        run: |
+          npm ci --prefix SKILLs/imap-smtp-email --omit=dev --no-audit --no-fund
+          npm ci --prefix SKILLs/pptx --omit=dev --no-audit --no-fund
+          node -e "require('./SKILLs/pptx/node_modules/sharp')"
+      - name: Verify DSH startup, RPC and account isolation
+        run: |
+          npm run dsh:runtime:host
+          npm run dsh:upgrade-check
+          npm run dsh:runtime:verify
+          npm run dsh:e2e
+      - name: Test, build and verify the native package
+        run: |
+          npm test -- tests/uwork src/main/uwork src/main/libs/mainLogReporter src/main/libs/appUpdate src/main/libs/coworkWorkingDirectory src/renderer/config.test.ts src/renderer/components/accountConnectionState src/renderer/components/skills/bundledSkillNames src/renderer/components/update
+          npm run compile:electron
+          npm run build
+          node scripts/uwork-release/package.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: uwork-${{ matrix.target }}
+          path: ${{ runner.temp }}/uwork-public/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: uwork-*
+          path: ${{ runner.temp }}/uwork-public/
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Verify all three installers, stage a draft and publish one GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/uwork-release/release.cjs publish
+
+  mirror:
+    needs: [plan, publish]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.publish.result == 'success' || inputs.sync_only == true)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Download all six assets from the published tag and verify their digests
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_ONLY: ${{ inputs.sync_only }}
+        run: |
+          npm ci --prefix scripts/uwork-release --ignore-scripts --no-audit --no-fund
+          node scripts/uwork-release/release.cjs fetch
+      - name: Authorize the publisher through GitHub OIDC
+        uses: aliyun/configure-aliyun-credentials-action@1e5248c8d5d93a8781ac344a68e19a43341e79e6
+        id: sts
+        with:
+          oidc-provider-arn: ${{ vars.UWORK_ALIYUN_OIDC_PROVIDER_ARN }}
+          role-to-assume: ${{ vars.UWORK_ALIYUN_ROLE_ARN }}
+          role-session-name: uwork-${{ github.run_id }}
+          role-session-expiration: 3600
+          audience: sts.aliyuncs.com
+      - name: Verify the three public OSS downloads and update the signed manifest
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ steps.sts.outputs.aliyun-access-key-id }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ steps.sts.outputs.aliyun-access-key-secret }}
+          ALIYUN_SECURITY_TOKEN: ${{ steps.sts.outputs.aliyun-security-token }}
+          UWORK_OSS_BUCKET: ${{ vars.UWORK_OSS_BUCKET }}
+          UWORK_OSS_ENDPOINT: ${{ vars.UWORK_OSS_ENDPOINT }}
+          UWORK_OSS_REGION: ${{ vars.UWORK_OSS_REGION }}
+          UWORK_OSS_PREFIX: ${{ vars.UWORK_OSS_PREFIX }}
+          UWORK_MANIFEST_PRIVATE_KEY: ${{ secrets.UWORK_MANIFEST_PRIVATE_KEY }}
+          UWORK_RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
+        run: node scripts/uwork-release/mirror.cjs

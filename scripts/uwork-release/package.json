@@ -1,5 +1,5 @@
 {
-  "name": "uwork-private-oss-test-channel",
+  "name": "uwork-public-oss-release",
   "private": true,
   "version": "1.0.0",
   "devDependencies": {

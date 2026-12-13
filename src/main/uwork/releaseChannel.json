@@ -1,0 +1,24 @@
+{
+  "product": "io.github.jas0nxlee.uwork.enterprise",
+  "channel": "stable",
+  "host": "uwork-enterprise-updates-bj.oss-cn-beijing.aliyuncs.com",
+  "prefix": "uwork-enterprise/releases/",
+  "publicKey": "MCowBQYDK2VwAyEAI9m1Cptv7tHuEVlNEuKLvPCleqGEKDcMCGUCOwFfbzE=",
+  "targets": [
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "suffix": "mac-arm64.dmg"
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "suffix": "win-x64.exe"
+    },
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "suffix": "linux-x64.AppImage"
+    }
+  ]
+}

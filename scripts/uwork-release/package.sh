@@ -3,10 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 test "$(uname -sm)" = 'Darwin arm64'
-test -n "$UWORK_TEST_RECIPIENT"
 test -f dist/uwork-login.html
 test -f dist-electron/uworkLoginPreload.js
-grep -qF -- "$UWORK_TEST_RECIPIENT" dist-electron/main.js
 out=$1
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
@@ -18,9 +16,9 @@ fi
 export LOBSTERAI_BUILD_OUTPUT_DIR="$out/build"
 export CSC_IDENTITY_AUTO_DISCOVERY=false
 node_modules/.bin/electron-builder --mac dir --arm64 \
-  --config scripts/electron-builder-config.cjs \
+  --config scripts/uwork-release/builder.cjs \
   --config.electronDist="$PWD/node_modules/electron/dist" \
-  --config.mac.sign="$PWD/scripts/uwork-test/adhoc-sign.cjs" \
+  --config.mac.sign="$PWD/scripts/uwork-release/adhoc-sign.cjs" \
   --config.extraMetadata.version="$version" --publish never
 app="$out/build/mac-arm64/UWork 企业版.app"
 info="$app/Contents/Info.plist"

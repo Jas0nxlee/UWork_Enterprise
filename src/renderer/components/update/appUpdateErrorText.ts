@@ -3,6 +3,7 @@ import {
   APP_UPDATE_FILE_INVALID_ERROR,
   APP_UPDATE_GRAY_UNAVAILABLE_ERROR,
   APP_UPDATE_URL_UNTRUSTED_ERROR,
+  AppUpdateFailure,
 } from '../../../shared/appUpdate/constants';
 import { i18nService } from '../../services/i18n';
 
@@ -11,6 +12,9 @@ import { i18nService } from '../../services/i18n';
  * an OS/network message shown as-is.
  */
 export const formatAppUpdateError = (message: string): string => {
+  if (message === AppUpdateFailure.Check) return i18nService.t('updateCheckFailed');
+  if (message === AppUpdateFailure.Download) return i18nService.t('updateTransferFailed');
+  if (message === AppUpdateFailure.Install) return i18nService.t('updateApplyFailed');
   if (message === APP_UPDATE_GRAY_UNAVAILABLE_ERROR) {
     return i18nService.t('updateGrayUnavailable');
   }

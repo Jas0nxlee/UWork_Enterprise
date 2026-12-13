@@ -66,7 +66,7 @@ const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
           : i18nService.t('updateAvailableTitle');
 
   const confirmLabel = canInstall
-    ? i18nService.t(isInstallError ? 'updateRetry' : 'updateReadyConfirm')
+    ? i18nService.t(isInstallError ? 'updateRetry' : updateInfo.revealOnReady ? 'updateReveal' : 'updateReadyConfirm')
     : isManualUrl
       ? i18nService.t('updateAvailableConfirm')
       : isError
@@ -138,6 +138,10 @@ const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
                 </ul>
               )}
             </div>
+          )}
+
+          {canInstall && updateInfo.revealOnReady && (
+            <p className="mt-4 text-sm leading-relaxed text-secondary">{i18nService.t('updatePackageReady')}</p>
           )}
 
           {isDownloading && (

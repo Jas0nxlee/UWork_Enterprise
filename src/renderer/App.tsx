@@ -1280,6 +1280,12 @@ const App: React.FC = () => {
     if (!updateInfo) return;
 
     if (appUpdateState.readyFilePath) {
+      if (updateInfo.revealOnReady) {
+        setShowUpdateModal(false);
+        const result = await window.electron.appUpdate.installReady().catch(() => null);
+        if (!result?.success) showToast(i18nService.t('updateRevealFailed'));
+        return;
+      }
       await requestInstallReadyUpdate();
       return;
     }
@@ -1955,24 +1961,19 @@ const App: React.FC = () => {
       lastCheckTime = now;
       console.log(`[App] auto update check triggered, reason=${reason}, at=${new Date(now).toISOString()}`);
       const ok = await runUpdateCheck();
-      // 失败的检查不占用 2 小时轮询窗口：释放门槛让 30 分钟心跳、
-      // 窗口重新可见或网络恢复时能尽快重试。
+      // Allow an earlier retry after connectivity is restored.
       if (!ok && !cancelled && lastCheckTime === now) {
         lastCheckTime = 0;
       }
     };
 
     // 启动后错峰检查更新，避免缓存安装包的 SHA-256 校验与首屏和引擎冷启动争抢 CPU/磁盘
+    let timer: number | undefined;
     const startupTimer = window.setTimeout(() => {
-      if (!cancelled) {
-        void maybeCheck('startup');
-      }
+      if (cancelled) return;
+      void maybeCheck('startup');
+      timer = window.setInterval(() => { void maybeCheck('heartbeat'); }, APP_UPDATE_HEARTBEAT_INTERVAL_MS);
     }, APP_UPDATE_STARTUP_DELAY_MS);
-
-    // 心跳：每 30 分钟检测是否距上次检查已超过 2 小时
-    const timer = window.setInterval(() => {
-      void maybeCheck('heartbeat');
-    }, APP_UPDATE_HEARTBEAT_INTERVAL_MS);
 
     // 窗口恢复可见时检测（覆盖休眠唤醒场景）
     const handleVisibilityChange = () => {

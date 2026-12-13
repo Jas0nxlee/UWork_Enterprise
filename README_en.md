@@ -4,6 +4,14 @@ UWork is a desktop AI workspace for employees. Sign in with WeCom to chat with y
 
 [简体中文](README.md) · [Development guide](CONTRIBUTING.md)
 
+## Downloads and updates
+
+The [latest release](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest) provides a DMG for Apple Silicon, an offline installer for Windows x64 and an AppImage for Linux x64. Installers and checksums are also public on OSS. WeCom sign-in is required to use the workspace.
+
+Starting with 2026.12.13, the app checks for updates after sign-in and every 15 minutes while running. Choose Download Update and wait for verification. On macOS choose Restart to Update. On Windows and Linux choose Show Installer, quit UWork and install manually. Earlier pilot builds require a one-time manual upgrade.
+
+The Mac app uses an ad hoc signature and has no Developer ID signature or notarization. The Windows installer is unsigned. Check the source and SHA-256 and follow your organization's device policy.
+
 ## Getting started
 
 1. Open UWork Enterprise, select your organization, and scan the sign-in code with WeCom.
@@ -29,7 +37,7 @@ npm ci
 npm run electron:dev:dsh
 ```
 
-To build the Apple Silicon installer, run `npm run dist:mac:arm64`. The output is written to `release/`. See the [development guide](CONTRIBUTING.md) for other build targets.
+See the [enterprise release workflow](docs/uwork-enterprise-release.md) and the [developer guide](CONTRIBUTING.md).
 
 ## License
 

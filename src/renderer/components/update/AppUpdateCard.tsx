@@ -201,7 +201,7 @@ const AppUpdateCard: React.FC<AppUpdateCardProps> = ({
   const primaryLabel = isInstalling
     ? i18nService.t('updateInstallingShort')
     : isReady
-      ? i18nService.t('updateRestartNow')
+      ? i18nService.t(updateInfo.revealOnReady ? 'updateReveal' : 'updateRestartNow')
       : isError
         ? i18nService.t('updateRetry')
         : i18nService.t('updateAvailableConfirm');

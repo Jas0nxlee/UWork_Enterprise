@@ -106,7 +106,6 @@ export default defineConfig(({ command }) => {
         // 主进程入口文件
         entry: 'src/main/main.ts',
         vite: {
-          define: { __UWORK_TEST_RECIPIENT__: JSON.stringify(process.env.UWORK_TEST_RECIPIENT || '') },
           plugins: [silkWasmAssetPlugin()],
           resolve: {
             // Force Node/CJS entries for audio WASM decoders:

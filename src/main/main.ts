@@ -518,7 +518,6 @@ import { isDecisionModelActive } from './libs/decisionModelConfig';
 import { DesktopNotificationManager } from './libs/desktopNotificationManager';
 import { clearLegacyDevelopmentServerHttpCache } from './libs/developmentHttpCache';
 import {
-  buildDevelopmentProtocolArgs,
   DevelopmentProtocolSwitch,
   resolveDevelopmentLaunchContext,
 } from './libs/developmentProtocolContext';
@@ -5305,20 +5304,7 @@ if (!gotTheLock) {
   }
   app.quit();
 } else {
-  // Register custom protocol for OAuth callback
-  if (!app.isPackaged) {
-    // The OS does not inherit our shell environment. Replay the profile before
-    // acquiring the single-instance lock, and the renderer URL for cold launches.
-    app.setAsDefaultProtocolClient('lobsterai', process.execPath, buildDevelopmentProtocolArgs({
-      entryPoint: path.resolve(process.argv[1]),
-      userDataDir: app.getPath('userData'),
-      isDev,
-      serverUrl: DEV_SERVER_URL,
-    }));
-  } else {
-    app.setAsDefaultProtocolClient('lobsterai');
-  }
-
+  // UWork sign-in uses the enterprise HTTPS callback. Leave the upstream protocol untouched.
   const authLoginAttempt = new AuthLoginAttempt();
   const authCallbackRouter = new AuthCallbackRouter({
     acceptsCallback: () => authLoginAttempt.acceptsCallback(),

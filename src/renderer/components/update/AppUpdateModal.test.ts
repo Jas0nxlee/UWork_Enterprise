@@ -76,3 +76,11 @@ describe('AppUpdateModal', () => {
     expect(html).toContain('重试');
   });
 });
+
+test('a standalone download tells the user where to finish the update', () => {
+  const ready = createState(AppUpdateStatus.Ready);
+  const html = renderModal({ ...ready, info: { ...ready.info!, revealOnReady: true } });
+  expect(html).toContain('显示安装包');
+  expect(html).toContain('手动安装');
+  expect(html).not.toContain('立即更新');
+});

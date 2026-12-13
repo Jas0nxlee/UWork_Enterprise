@@ -1,103 +1,127 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import fs from 'node:fs';
-import path from 'node:path';
 
-export const TestChannel = {
-  product: 'io.github.jas0nxlee.uwork.enterprise',
-  platform: 'darwin',
-  arch: 'arm64',
-  channel: 'test',
+import { z } from 'zod';
+
+import channel from './releaseChannel.json';
+
+export const ReleaseChannel = {
+  ...channel,
   executable: 'UWork 企业版',
-  host: 'uwork-enterprise-updates-bj.oss-cn-beijing.aliyuncs.com',
-  prefix: '/uwork-enterprise/test/',
-  file: 'uwork-test-channel.json',
+  macPlatform: 'darwin',
+  macArch: 'arm64',
+  linuxPlatform: 'linux',
   maxManifestBytes: 16384,
-  maxInstallerBytes: 4 * 1024 ** 3,
+  maxInstallerBytes: 2 * 1024 ** 3 - 1,
 } as const;
 
-export interface TestManifest {
-  product: string;
-  platform: string;
-  arch: string;
-  channel: string;
-  commit: string;
-  version: string;
-  sha256: string;
-  size: number;
-}
+const base = 'https://' + channel.host + '/' + channel.prefix;
+export const releaseManifestUrl = base + 'latest.json';
 
-interface TestTicket {
-  manifestUrl: string;
-  packageUrl: string;
-  expiresAt: number;
-  manifestSha256: string;
-  sha256: string;
-  version: string;
-  commit: string;
+function buildDate(version: string): number {
+  if (!/^20\d\d\.([1-9]|1[012])\.([1-9]|[12]\d|3[01])$/.test(version)) return NaN;
+  const [year, month, day] = version.split('.').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() + 1 === month ? date.getTime() : NaN;
 }
-
-const digest = /^[0-9a-f]{64}$/;
-const versionPattern = /^(20\d{2})\.([1-9]|1[012])\.([1-9]|[12]\d|3[01])$/;
-const revision = /^[0-9a-f]{40}$/;
 
 export function isNewerBuild(next: string, installed: string): boolean {
-  if (!versionPattern.test(next)) return false;
-  const base = installed.replace(/-rc\.[1-9]\d*$/, '');
-  if (!versionPattern.test(base)) return false;
-  const a = next.split('.').map(Number);
-  const b = base.split('.').map(Number);
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
-  return installed !== base;
+  const stable = installed.replace(/-rc\.[1-9]\d*$/, '');
+  return buildDate(next) > buildDate(stable)
+    || (next === stable && stable !== installed && Number.isFinite(buildDate(next)));
 }
 
-// The enrollment utility authenticates the digest against the private GitHub
-// draft. Neither the OSS object nor a writable preferences file can supply a key.
-export function parseTestTicket(raw: string, recipient: string, now: number): TestTicket {
-  const { payload, signature } = JSON.parse(raw);
-  const key = createPublicKey({ key: Buffer.from(recipient, 'base64'), type: 'spki', format: 'der' });
-  const data = Buffer.from(payload, 'base64');
-  if (key.asymmetricKeyType !== 'rsa' || !verify('sha256', data, key, Buffer.from(signature, 'base64'))) {
-    throw new Error('Untrusted update ticket');
-  }
-  const ticket: TestTicket = JSON.parse(data.toString('utf8'));
-  if (!Number.isSafeInteger(ticket.expiresAt) || ticket.expiresAt <= now || ticket.expiresAt > now + 3600000
-    || !versionPattern.test(ticket.version) || !digest.test(ticket.sha256) || !revision.test(ticket.commit)
-    || !digest.test(ticket.manifestSha256)) throw new Error('Invalid or expired update ticket');
-  const prefix = TestChannel.prefix + ticket.version + '/' + ticket.sha256;
-  for (const [address, suffix] of [[ticket.manifestUrl, '.json'], [ticket.packageUrl, '.dmg']]) {
-    const url = new URL(address);
-    if (url.protocol !== 'https:' || url.host !== TestChannel.host || url.username || url.password
-        || url.hash || !url.search || url.pathname !== prefix + suffix) throw new Error('Unexpected update address');
-  }
-  return ticket;
+const assetSchema = z.object({
+  platform: z.string(),
+  arch: z.string(),
+  filename: z.string(),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  size: z.number().int().positive().max(ReleaseChannel.maxInstallerBytes),
+}).strict();
+const notes = z.array(z.string().trim().min(1).max(240)).max(8);
+const releaseSchema = z.object({
+  product: z.literal(channel.product),
+  channel: z.literal(channel.channel),
+  version: z.string().refine(v => Number.isFinite(buildDate(v))),
+  commit: z.string().regex(/^[0-9a-f]{40}$/),
+  packages: z.array(assetSchema).length(channel.targets.length),
+  notes: z.object({ zh: notes, en: notes }).strict().optional(),
+}).strict();
+const signedSchema = z.object({
+  release: z.record(z.string(), z.unknown()),
+  signature: z.string().regex(/^[A-Za-z0-9+/]{86}==$/),
+}).strict();
+
+export type UpdatePackage = z.infer<typeof assetSchema> & {
+  version: string;
+  commit: string;
+  url: string;
+  notes?: { zh: string[]; en: string[] };
+};
+
+export function supportedTarget(platform: string, arch: string): boolean {
+  return channel.targets.some(t => t.platform === platform && t.arch === arch);
 }
 
-export function readTestTicket(base: string, recipient: string): TestTicket | null {
-  if (!recipient) return null;
+// A public object is not the trust anchor. The release key ships with the app,
+// and neither the manifest nor the renderer can choose a new host or path.
+export function verifiedManifest(
+  raw: Buffer, platform: string, arch: string, publicKey = channel.publicKey,
+): UpdatePackage {
+  if (raw.length > ReleaseChannel.maxManifestBytes) throw new Error('Manifest exceeds size limit');
+  const envelope = signedSchema.parse(JSON.parse(raw.toString('utf8')));
+  const key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), type: 'spki', format: 'der' });
+  const signature = Buffer.from(envelope.signature, 'base64');
+  if (key.asymmetricKeyType !== 'ed25519' || signature.toString('base64') !== envelope.signature
+    || !verify(null, Buffer.from(JSON.stringify(envelope.release)), key, signature)) {
+    throw new Error('Invalid UWork release signature');
+  }
+  const release = releaseSchema.parse(envelope.release);
+  for (const target of channel.targets) {
+    const asset = release.packages.find(p => p.platform === target.platform && p.arch === target.arch);
+    if (!asset || asset.filename !== 'UWork-Enterprise-' + release.version + '-' + target.suffix) {
+      throw new Error('Missing or incorrect release asset');
+    }
+  }
+  const selected = release.packages.find(p => p.platform === platform && p.arch === arch);
+  if (!selected) throw new Error('Unsupported UWork target');
+  return {
+    ...selected, version: release.version, commit: release.commit, notes: release.notes,
+    url: base + release.version + '/' + selected.filename,
+  };
+}
+
+export async function fetchRelease(
+  fetcher: typeof fetch, platform: string, arch: string,
+): Promise<UpdatePackage> {
+  const response = await fetcher(releaseManifestUrl, {
+    credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(30000),
+  });
+  if (response.status !== 200 || !response.body) {
+    await response.body?.cancel();
+    throw new Error('Unavailable update manifest');
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
   try {
-    const file = path.join(base, TestChannel.file);
-    const stat = fs.lstatSync(file);
-    if (!stat.isFile() || stat.size > 32768 || (stat.mode & 0o077) || stat.uid !== process.getuid?.()) return null;
-    return parseTestTicket(fs.readFileSync(file, 'utf8'), recipient, Date.now());
-  } catch {
-    return null;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > ReleaseChannel.maxManifestBytes) {
+        await reader.cancel();
+        throw new Error('Oversized update manifest');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
   }
+  return verifiedManifest(Buffer.concat(chunks), platform, arch);
 }
 
-export function verifiedManifest(raw: Buffer, ticket: TestTicket): TestManifest {
-  if (raw.length > TestChannel.maxManifestBytes
-      || createHash('sha256').update(raw).digest('hex') !== ticket.manifestSha256) {
-    throw new Error('Unexpected update manifest digest');
-  }
-  const item: TestManifest = JSON.parse(raw.toString('utf8'));
-  if (item.product !== TestChannel.product || item.platform !== TestChannel.platform || item.arch !== TestChannel.arch
-      || item.channel !== TestChannel.channel || item.commit !== ticket.commit || item.version !== ticket.version
-      || item.sha256 !== ticket.sha256 || !Number.isSafeInteger(item.size) || item.size <= 0
-      || item.size > TestChannel.maxInstallerBytes) throw new Error('Invalid enterprise manifest');
-  return item;
-}
-
-export async function verifyInstaller(file: string, manifest: TestManifest): Promise<void> {
+export async function verifyInstaller(file: string, manifest: Pick<UpdatePackage, 'size' | 'sha256'>): Promise<void> {
   const stat = await fs.promises.lstat(file);
   if (!stat.isFile() || stat.size !== manifest.size) throw new Error('Unexpected installer size');
   const hash = createHash('sha256');

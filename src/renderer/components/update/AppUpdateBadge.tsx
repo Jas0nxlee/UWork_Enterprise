@@ -23,7 +23,7 @@ const AppUpdateBadge: React.FC<AppUpdateBadgeProps> = ({ updateState, onClick })
   const isError = updateState.status === AppUpdateStatus.Error;
 
   const label = isReady
-    ? i18nService.t('updateReadyPill')
+    ? i18nService.t(updateInfo.revealOnReady ? 'updateReveal' : 'updateReadyPill')
     : isError
       ? i18nService.t('updateErrorPill')
       : i18nService.t('updateAvailablePill');

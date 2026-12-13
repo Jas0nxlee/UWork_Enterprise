@@ -4,6 +4,14 @@ UWork 是面向企业员工的桌面 AI 工作台。用企业微信登录后，�
 
 [English](README_en.md) · [开发与打包](CONTRIBUTING_zh.md)
 
+## 安装和更新
+
+从 [GitHub 正式版](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest) 下载 Mac Apple Silicon 的 DMG、Windows x64 的离线 EXE 或 Linux x64 的 AppImage。安装包和校验文件也同步到北京 OSS，下载链接公开可读。使用工作台需要企业微信登录。
+
+从 2026.12.13 起，登录后应用会在启动时和运行期间检查更新。发现新版后点击「下载更新」，完成校验后，Mac 可选「重启完成更新」，Windows 和 Linux 可选「显示安装包」，退出应用后手动安装。之前的内测版需先手动覆盖安装一次。
+
+Mac 版使用本地临时签名，尚无 Apple Developer ID 签名及公证。Windows 安装包没有 Authenticode 签名。首次运行可能出现系统提示。请先核对安装包来源和 SHA-256，遵循所在组织的设备管理要求。
+
 ## 第一次使用
 
 1. 打开 UWork 企业版，选择所属组织，用企业微信扫码登录。
@@ -33,7 +41,7 @@ npm ci
 npm run electron:dev:dsh
 ```
 
-构建 Apple Silicon 安装包可运行 `npm run dist:mac:arm64`，产物位于 `release/`。其他平台的构建要求见[开发指南](CONTRIBUTING_zh.md)。
+企业版使用[三平台发布流程](docs/uwork-enterprise-release.md)。开发环境和运行时构建要求见[开发指南](CONTRIBUTING_zh.md)。
 
 ## 许可证
 
