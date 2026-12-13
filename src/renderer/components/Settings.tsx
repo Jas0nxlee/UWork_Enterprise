@@ -1,4 +1,4 @@
-import { ArchiveBoxIcon, ArrowPathIcon, ArrowPathRoundedSquareIcon, ChatBubbleLeftIcon, CheckCircleIcon, CpuChipIcon, CubeIcon, EnvelopeIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, MagnifyingGlassIcon, ShieldCheckIcon, SignalIcon, SunIcon, TrashIcon, WrenchScrewdriverIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ArchiveBoxIcon, ArrowPathIcon, ArrowPathRoundedSquareIcon, ArrowTopRightOnSquareIcon, ChatBubbleLeftIcon, CheckCircleIcon, CpuChipIcon, CubeIcon, EnvelopeIcon, ExclamationTriangleIcon, GlobeAltIcon, InformationCircleIcon, MagnifyingGlassIcon, ShieldCheckIcon, SignalIcon, SunIcon, TrashIcon, WrenchScrewdriverIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -36,6 +36,7 @@ import {
 import { thinkingConfigFromLevels } from '../../shared/providers/modelThinking';
 import { isUrlOnDomain } from '../../shared/url/hostname';
 import { defaultConfig, FontPreferences, getVisibleProviders, isCustomProvider, normalizeFontPreference, resolveArtifactAutoPreviewEnabled, ShortcutAction, type ShortcutConfig } from '../config';
+import { UWORK_DOWNLOAD_CENTER_URL } from '../constants/app';
 import { OPEN_SOURCE_ENTERPRISE_UI_KEY } from '../constants/openSource';
 import { useSkin } from '../providers/SkinProvider';
 import { apiService } from '../services/api';
@@ -78,12 +79,7 @@ import RemoteControlIcon from './icons/RemoteControlIcon';
 import IMSettings from './im/IMSettings';
 import { RemoteDeviceHelp } from './remote/RemoteDeviceHelp';
 import { RemoteDeviceSettings } from './remote/RemoteDeviceSettings';
-import {
-  AboutEngineAcknowledgement,
-  AboutOpenSourceAction,
-  AboutOpenSourceRows,
-  AboutOpenSourceStarPrompt,
-} from './settings/AboutOpenSource';
+import { AboutEngineAcknowledgement } from './settings/AboutOpenSource';
 import BrowserWebAccessSettings from './settings/BrowserWebAccessSettings';
 import { hasCloudSyncAttention } from './settings/CloudSyncSettingsCard';
 import DataMigrationDialogs from './settings/DataMigrationDialogs';
@@ -569,10 +565,6 @@ const reportAboutAction = (
     result,
     missingEntryCount: options.missingEntryCount,
   });
-};
-
-const reportAboutOpenSourceAction = (action: AboutOpenSourceAction): void => {
-  reportAboutAction(action, 'success');
 };
 
 const reportAgentEngineSettingChanged = (
@@ -1393,7 +1385,7 @@ const Settings: React.FC<SettingsProps> = ({
   const [testModeUnlocked, setTestModeUnlocked] = useState(false);
   const [updateCheckStatus, setUpdateCheckStatus] = useState<'idle' | 'checking' | 'upToDate' | 'error' | 'downloading' | 'ready'>('idle');
   const [appUpdateState, setAppUpdateState] = useState<AppUpdateRuntimeState | null>(null);
-  const showOpenSourceEntries = enterpriseConfig?.ui?.[OPEN_SOURCE_ENTERPRISE_UI_KEY] !== 'hide';
+  const showEngineAcknowledgement = enterpriseConfig?.ui?.[OPEN_SOURCE_ENTERPRISE_UI_KEY] !== 'hide';
 
   useEffect(() => {
     window.electron.appInfo.getVersion().then(setAppVersion);
@@ -5188,7 +5180,18 @@ const Settings: React.FC<SettingsProps> = ({
                   )}
                 </div>
               </div>
-              {showOpenSourceEntries && <AboutOpenSourceRows onAction={reportAboutOpenSourceAction} />}
+              <a
+                href={UWORK_DOWNLOAD_CENTER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 hover:bg-surface-raised focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              >
+                <span className={`shrink-0 ${SETTINGS_ITEM_TITLE_TEXT} text-foreground`}>{i18nService.t('aboutDownloadCenter')}</span>
+                <span className={`ml-auto flex min-w-0 items-center gap-1.5 ${SETTINGS_DESCRIPTION_TEXT} text-secondary group-hover:text-foreground`}>
+                  <span className="break-all underline decoration-secondary/40 underline-offset-2">{UWORK_DOWNLOAD_CENTER_URL}</span>
+                  <ArrowTopRightOnSquareIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </span>
+              </a>
               {testModeUnlocked && (
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
                   <span className={`shrink-0 ${SETTINGS_ITEM_TITLE_TEXT} text-foreground`}>{i18nService.t('testMode')}</span>
@@ -5211,8 +5214,6 @@ const Settings: React.FC<SettingsProps> = ({
               )}
             </div>
 
-            {showOpenSourceEntries && <AboutOpenSourceStarPrompt onAction={reportAboutOpenSourceAction} />}
-
             {/* Footer */}
             <div className="mt-auto w-full pt-14 pb-2 flex flex-col items-center">
               <div className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-2 ${SETTINGS_DESCRIPTION_TEXT} text-secondary`}>
@@ -5231,11 +5232,11 @@ const Settings: React.FC<SettingsProps> = ({
                 </button>
               </div>
 
-              {showOpenSourceEntries && (
-                <AboutEngineAcknowledgement onAction={reportAboutOpenSourceAction} />
+              {showEngineAcknowledgement && (
+                <AboutEngineAcknowledgement onAction={() => reportAboutAction('open_source_engine_repo', 'success')} />
               )}
 
-              <p className={`${showOpenSourceEntries ? 'mt-4' : 'mt-5'} text-center text-xs text-secondary`}>
+              <p className={`${showEngineAcknowledgement ? 'mt-4' : 'mt-5'} text-center text-xs text-secondary`}>
                 UWork
               </p>
             </div>
