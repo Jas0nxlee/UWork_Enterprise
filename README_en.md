@@ -6,9 +6,17 @@ UWork is a desktop AI workspace for employees. Sign in with WeCom to chat with y
 
 ## Downloads and updates
 
-Visit the [UWork Enterprise download page](https://jas0nxlee.github.io/UWork_Enterprise/) for the latest Apple Silicon DMG, Windows x64 offline installer or Linux x64 AppImage. Installers and checksums come directly from Beijing OSS. The [GitHub release](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest) also hosts these files. WeCom sign-in is required to use the workspace.
+**[Download UWork Enterprise](https://jas0nxlee.github.io/UWork_Enterprise/)** · [Latest GitHub release](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest)
 
-Starting with 2026.12.13, the app checks for updates after sign-in and every 15 minutes while running. Choose Download Update and wait for verification. On macOS choose Restart to Update. On Windows and Linux choose Show Installer, quit UWork and install manually. Earlier pilot builds require a one-time manual upgrade.
+The download page lists the latest installers and SHA-256 checksums hosted on Beijing OSS. Anyone can download the files. Sign in with WeCom to use the workspace. Earlier pilot builds require a one-time manual upgrade.
+
+Starting with [2026.12.13](https://github.com/Jas0nxlee/UWork_Enterprise/releases/tag/uwork-v2026.12.13), UWork checks for updates when you enter the workspace and every 15 minutes while running. You can also choose **Settings → About → Check for Updates**. When a new version is available, choose **Download Update** and wait for verification.
+
+| Platform | Installer | After UWork verifies the download |
+| --- | --- | --- |
+| Mac (Apple Silicon) | DMG | Finish your current task and choose **Restart to Update**. |
+| Windows x64 | Offline EXE | Choose **Show Installer**, quit UWork and run the installer. |
+| Linux x64 | AppImage | Choose **Show Installer**, quit UWork and move the new file to your applications folder. |
 
 The Mac app uses an ad hoc signature and has no Developer ID signature or notarization. The Windows installer is unsigned. Check the source and SHA-256 and follow your organization's device policy.
 
@@ -25,6 +33,13 @@ The internal skill marketplace is in the Skills tab alongside built-in skills. I
 In Settings, open Internal Models to refresh the authorized model list and inspect requests, token usage, success rate, and cost for a selected period. Find local task outputs in My Files.
 
 On macOS, a normal in-place update uses the existing application data under `~/Library/Application Support/UWork Enterprise/`, including summoned experts, their memory, and user-installed skills. Task outputs stay in the working directory selected for the task.
+
+## New on the main branch
+
+These two settings are available on `main`. The 2026.12.13 installers predate both changes.
+
+- **Settings → About → Download Center** opens the [download page](https://jas0nxlee.github.io/UWork_Enterprise/) for installers and checksums across all supported platforms.
+- **Settings → Data & Privacy → Backup & Migration** lets you review older UWork data. Under **Projects and chats from UWork**, choose **Read-only preview** to check chat titles, message counts and attachment status by project. If the project index is missing, select **Choose old data folder** and open `.uwork` or its parent folder. The preview runs locally and leaves the original files untouched. It does not import data.
 
 ## Run from source
 

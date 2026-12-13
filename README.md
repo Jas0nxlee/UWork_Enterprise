@@ -6,9 +6,17 @@ UWork 是面向企业员工的桌面 AI 工作台。用企业微信登录后，�
 
 ## 安装和更新
 
-打开 [UWork 企业版下载页](https://jas0nxlee.github.io/UWork_Enterprise/)，按电脑系统选择 Mac Apple Silicon、Windows x64 或 Linux x64。页面随正式版更新，安装包和校验文件从北京 OSS 直接下载。也可从 [GitHub 正式版](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest) 下载。使用工作台需要企业微信登录。
+**[下载 UWork 企业版](https://jas0nxlee.github.io/UWork_Enterprise/)** · [GitHub 正式版](https://github.com/Jas0nxlee/UWork_Enterprise/releases/latest)
 
-从 2026.12.13 起，登录后应用会在启动时和运行期间检查更新。发现新版后点击「下载更新」，完成校验后，Mac 可选「重启完成更新」，Windows 和 Linux 可选「显示安装包」，退出应用后手动安装。之前的内测版需先手动覆盖安装一次。
+下载页随正式版更新，安装包和 SHA-256 校验文件从北京 OSS 直接下载。下载无需登录，进入工作台需用企业微信扫码。使用早期内测版的员工需先手动覆盖安装一次。
+
+从 [2026.12.13](https://github.com/Jas0nxlee/UWork_Enterprise/releases/tag/uwork-v2026.12.13) 起，UWork 进入工作台后会检查更新，运行期间每 15 分钟检查一次。也可以在「设置 → 关于」中点击「检查更新」。发现新版后，点击「下载更新」，等待校验完成。
+
+| 电脑系统 | 安装包 | 应用内下载并校验后 |
+| --- | --- | --- |
+| Mac（Apple Silicon） | DMG | 完成当前任务，点击「重启完成更新」。 |
+| Windows x64 | 离线 EXE | 点击「显示安装包」，退出 UWork 后运行安装程序。 |
+| Linux x64 | AppImage | 点击「显示安装包」，退出 UWork 后将新文件移至常用应用目录。 |
 
 Mac 版使用本地临时签名，尚无 Apple Developer ID 签名及公证。Windows 安装包没有 Authenticode 签名。首次运行可能出现系统提示。请先核对安装包来源和 SHA-256，遵循所在组织的设备管理要求。
 
@@ -29,6 +37,13 @@ Mac 版使用本地临时签名，尚无 Apple Developer ID 签名及公证。Wi
 | 我的文件 → 本地产物 | 查看任务生成的本地文件。 |
 
 普通覆盖安装会沿用应用的用户数据。在 macOS 上，已召唤的专家、专家记忆和自行安装的技能位于 `~/Library/Application Support/UWork Enterprise/`。任务生成的文件保存在执行任务时选定的工作目录。
+
+## 主线新增功能
+
+以下两个入口已加入 `main`，尚未包含在 2026.12.13 正式版安装包中。
+
+- **设置 → 关于 → 下载中心**　直接打开[企业版下载页](https://jas0nxlee.github.io/UWork_Enterprise/)，可获取其他平台的安装包和校验文件。
+- **设置 → 数据与隐私 → 备份与迁移**　在「旧版 UWork 项目与会话」中点击「只读预览」，按项目核对会话标题、消息数量和附件状态。若未找到项目索引，点击「选择旧版数据目录」，选择 `.uwork` 文件夹或其上级目录。预览仅在本机运行，不会导入数据或修改旧版文件。
 
 ## 从源码启动
 
