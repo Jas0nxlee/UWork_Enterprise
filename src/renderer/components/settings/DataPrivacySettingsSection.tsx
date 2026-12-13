@@ -8,6 +8,7 @@ import type {
 import { i18nService } from '../../services/i18n';
 import CloudSyncSettingsCard from './CloudSyncSettingsCard';
 import DataMigrationRestoreReportCard from './DataMigrationRestoreReportCard';
+import LegacyUworkPreview from './LegacyUworkPreview';
 import ManualDataMigrationAction from './ManualDataMigrationAction';
 import { SettingsGroup, SettingsRow, SettingsToggleRow } from './SettingsLayout';
 import { SETTINGS_DESCRIPTION_TEXT, SETTINGS_ITEM_TITLE_TEXT } from './settingsTypography';
@@ -111,6 +112,7 @@ const DataPrivacySettingsSection: React.FC<DataPrivacySettingsSectionProps> = ({
     </SettingsGroup>
 
     <SettingsGroup title={i18nService.t('settingsGroupBackupMigration')}>
+      <LegacyUworkPreview disabled={isBackingUpData || isRestoringData || isPreviewingData} />
       {lastRestoreResult && (
         <SettingsRow>
           <DataMigrationRestoreReportCard

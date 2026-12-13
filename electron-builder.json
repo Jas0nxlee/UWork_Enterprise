@@ -312,6 +312,7 @@
   "npmRebuild": false,
   "includeSubNodeModules": true,
   "asarUnpack": [
+    "dist-electron/uworkPreviewWorker.js",
     "dist-electron/remote*Worker.{js,cjs}",
     "node_modules/@img/**",
     "node_modules/@koromix/**",

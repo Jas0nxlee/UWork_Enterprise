@@ -394,6 +394,7 @@ contextBridge.exposeInMainWorld('electron', {
   },
   uwork: {
     state: () => ipcRenderer.invoke(UworkChannel.state),
+    previewLegacy: (chooseDirectory?: boolean) => ipcRenderer.invoke(UworkChannel.previewLegacy, chooseDirectory),
     overview: () => ipcRenderer.invoke(UworkChannel.overview),
     onChange: (callback: () => void) => {
       const listener = () => callback();

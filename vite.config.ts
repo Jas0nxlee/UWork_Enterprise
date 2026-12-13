@@ -206,6 +206,17 @@ export default defineConfig(({ command }) => {
         },
         onstart() {},
       },
+      {
+        entry: 'src/main/uwork/legacyPreview/uworkPreviewWorker.ts',
+        vite: {
+          build: {
+            outDir: 'dist-electron',
+            sourcemap: true,
+            rollupOptions: { external: ['node:sqlite'] },
+          },
+        },
+        onstart() {},
+      },
       ...remoteWorkerBuilds(),
     ]),
     renderer(),

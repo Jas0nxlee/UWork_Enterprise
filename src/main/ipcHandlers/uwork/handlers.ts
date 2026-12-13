@@ -1,8 +1,10 @@
-import { type BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { type BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
 
-import { UworkChannel } from '../../../shared/uwork/constants';
+import { LegacyPreviewStatus, UworkChannel } from '../../../shared/uwork/constants';
+import type { LegacyPreview } from '../../../shared/uwork/types';
 import type { UworkAccount } from '../../uwork/account';
 import type { UsageMetric, UsagePeriod } from '../../uwork/gatewayTypes';
+import { runLegacyPreview } from '../../uwork/legacyPreview/service';
 import { installCompanySkill, listCompanySkills } from '../../uwork/market/service';
 
 interface Deps {
@@ -24,6 +26,29 @@ export function registerUworkHandlers(deps: Deps) {
       return action(...args);
     };
   ipcMain.handle(UworkChannel.state, checked(() => account.state()));
+  let previewBusy = false;
+  ipcMain.handle(UworkChannel.previewLegacy, checked(async (chooseDirectory?: boolean): Promise<LegacyPreview> => {
+    const owner = deps.window();
+    const generation = account.state().account?.generation;
+    const authorized = () => owner && !owner.isDestroyed() && deps.window() === owner
+      && !deps.blocked() && account.hasVerifiedSession() && account.state().account?.generation === generation;
+    if (!generation || !authorized() || previewBusy) return { status: LegacyPreviewStatus.Unavailable };
+    previewBusy = true;
+    try {
+      let selected: string | undefined;
+      if (chooseDirectory === true) {
+        const pick = await dialog.showOpenDialog(owner, { properties: ['openDirectory', 'showHiddenFiles'] });
+        if (pick.canceled || !pick.filePaths[0] || !authorized()) return { status: LegacyPreviewStatus.Cancelled };
+        selected = pick.filePaths[0];
+      }
+      const result = await runLegacyPreview(selected);
+      return authorized() ? result : { status: LegacyPreviewStatus.Cancelled };
+    } catch {
+      return { status: LegacyPreviewStatus.Unavailable };
+    } finally {
+      previewBusy = false;
+    }
+  }));
   ipcMain.handle(UworkChannel.signIn, checked((org: string) => {
     if (!deps.blocked()) throw new Error('Sign out before changing accounts');
     return account.signIn(org, deps.window());
