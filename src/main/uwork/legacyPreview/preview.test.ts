@@ -84,11 +84,35 @@ function preview(env: NodeJS.ProcessEnv = {}) {
   return previewLegacyUwork({ home, env: { HOME: home, UWORK_DATA_BASE_DIR: path.dirname(root), ...env }, scratch });
 }
 
+function proofBytes(name: string, size: number): Buffer {
+  if (process.platform !== 'win32' || !name.endsWith('-shm') || size < 128) {
+    return fs.readFileSync(name);
+  }
+
+  // SQLite reserves bytes 120–127 for mandatory WAL locks on Windows.
+  // Read all other bytes without disturbing the open writer or its transaction.
+  const bytes = Buffer.alloc(size);
+  const fd = fs.openSync(name, 'r');
+  try {
+    for (const [start, end] of [[0, 120], [128, size]]) {
+      let offset = start;
+      while (offset < end) {
+        const read = fs.readSync(fd, bytes, offset, end - offset, offset);
+        if (!read) throw new Error('Unexpected end of SQLite shared memory');
+        offset += read;
+      }
+    }
+    return bytes;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function fileProof(files: string[]) {
   return files.flatMap(file => ['', '-wal', '-shm', '-journal'].map(suffix => {
     const name = file + suffix;
     const stat = fs.statSync(name, { throwIfNoEntry: false });
-    return stat ? [stat.mtimeMs, createHash('sha256').update(fs.readFileSync(name)).digest('hex')] : null;
+    return stat ? [stat.mtimeMs, createHash('sha256').update(proofBytes(name, stat.size)).digest('hex')] : null;
   }));
 }
 
