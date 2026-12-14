@@ -95,6 +95,12 @@ const createEventId = (): string => (
   ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 );
 
+// Local diagnostics use the UWork prefix. Keep the original action on the wire.
+const diagnosticAction = (action: string): string =>
+  action.startsWith(LogReporterActionPrefix.LobsterAI)
+    ? `uwork_${action.slice(LogReporterActionPrefix.LobsterAI.length)}`
+    : action;
+
 const writeReporterLog = (level: 'debug' | 'warn', message: string, error?: unknown): void => {
   if (level === 'warn') {
     if (error === undefined) {
@@ -263,8 +269,9 @@ const sendPendingEvent = async (
   ]);
   if (!cachedInstallationId) return 'uuid_unavailable';
 
+  const action = diagnosticAction(event.params.action);
   try {
-    writeReporterLog('debug', `sending event ${event.params.action}`);
+    writeReporterLog('debug', `sending event ${action}`);
     const response = await window.electron.api.fetch({
       url: buildLogUrl(event.params, {
         eventId: event.eventId,
@@ -282,14 +289,14 @@ const sendPendingEvent = async (
     if (!response.ok) {
       writeReporterLog(
         'warn',
-        `event ${event.params.action} failed with status ${response.status}`,
+        `event ${action} failed with status ${response.status}`,
       );
       return 'failed';
     }
-    writeReporterLog('debug', `sent event ${event.params.action} successfully`);
+    writeReporterLog('debug', `sent event ${action} successfully`);
     return 'sent';
   } catch (error) {
-    writeReporterLog('warn', `event ${event.params.action} failed`, error);
+    writeReporterLog('warn', `event ${action} failed`, error);
     return 'failed';
   }
 };
@@ -338,7 +345,7 @@ export const reportYdAnalyzer = async (
   options: ReportYdAnalyzerOptions = {},
 ): Promise<boolean> => {
   if (configService.getConfig().usageAnalyticsEnabled === false) {
-    writeReporterLog('debug', `skipped event ${params.action} because usage analytics is disabled`);
+    writeReporterLog('debug', `skipped event ${diagnosticAction(params.action)} because usage analytics is disabled`);
     return false;
   }
 
@@ -348,7 +355,7 @@ export const reportYdAnalyzer = async (
   }
 
   if (!params.action.startsWith(LogReporterActionPrefix.LobsterAI)) {
-    writeReporterLog('warn', 'skipped an event without the LobsterAI action prefix');
+    writeReporterLog('warn', 'skipped an event with an invalid UWork analytics action prefix');
     return false;
   }
 
@@ -356,7 +363,7 @@ export const reportYdAnalyzer = async (
   const result = await sendPendingEvent(event);
   if (result === 'uuid_unavailable') {
     enqueuePendingAnalyticsEvent(event);
-    writeReporterLog('debug', `queued event ${params.action} until the installation uuid is ready`);
+    writeReporterLog('debug', `queued event ${diagnosticAction(params.action)} until the installation uuid is ready`);
     return true;
   }
   return result === 'sent';

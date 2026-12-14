@@ -929,7 +929,7 @@ export class LobsterMemoryService {
     if (relativeCheck.startsWith('..') || path.isAbsolute(relativeCheck)) {
       throw new Error(
         `Refusing path outside agent workspace: ${relPath}. `
-        + 'lobster_memory_get only reads relative paths inside the agent memory workspace (e.g. MEMORY.md, memory/YYYY-MM-DD.md, global/MEMORY.md); use the `read` tool for project files.',
+        + 'uwork_memory_get only reads relative paths inside the agent memory workspace (e.g. MEMORY.md, memory/YYYY-MM-DD.md, global/MEMORY.md); use the `read` tool for project files.',
       );
     }
     if (!fs.existsSync(resolved)) return null;

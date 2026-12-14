@@ -1,5 +1,28 @@
+import { createHash } from 'node:crypto';
+
 import { getCoworkLlmTrace, isValidLlmTraceId, parseLlmTraceparent } from '../../shared/cowork/llmTurnUsage';
 import { type ModelPresetId, parseModelPresetId } from '../../shared/modelPresets/constants';
+
+// Bind the local trace to the exact server and account without copying the
+// network endpoint into messages. Existing messages keep their original URL.
+export type LlmUsageOrigin = { sessionId: string; ownerAccountKey: string } & (
+  | { serverKey: string; serverBaseUrl?: never }
+  | { serverBaseUrl: string; serverKey?: never }
+);
+
+export function usageServerKey(serverBaseUrl: string): string {
+  return `uwork:v1:${createHash('sha256').update(serverBaseUrl).digest('hex')}`;
+}
+
+export function matchesUsageOrigin(
+  origin: LlmUsageOrigin, ownerAccountKey: string | undefined, serverBaseUrl: string,
+): boolean {
+  if (!ownerAccountKey || origin.ownerAccountKey !== ownerAccountKey || !serverBaseUrl) return false;
+  if ('serverKey' in origin) {
+    return !('serverBaseUrl' in origin) && origin.serverKey === usageServerKey(serverBaseUrl);
+  }
+  return origin.serverBaseUrl === serverBaseUrl;
+}
 
 const MAX_CONTEXTS = 512;
 export type LlmUsageContext = {

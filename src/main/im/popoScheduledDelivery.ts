@@ -27,7 +27,7 @@ export function popoScheduleInstruction(event: DshImInboundEvent): string {
   const mentions = event.replyContext?.popoMentionUids;
   const ids = Array.isArray(mentions) ? mentions.filter(isPopoMentionUid) : [];
   return [
-    'For a requested scheduled POPO group reminder, call lobster_schedule with popoGroup and the requested popoAtUids. The scheduler sends the result. Keep the task prompt about the reminder content.',
+    'For a requested scheduled POPO group reminder, call uwork_schedule with popoGroup and the requested popoAtUids. The scheduler sends the result. Keep the task prompt about the reminder content.',
     event.chatType === ImPeerKind.Group ? 'Use popoGroup="current" for this group.' : 'For a group named by ID use that group number.',
     isPopoMentionUid(event.senderId) ? `The sender ("me") has POPO UID ${event.senderId}.` : '',
     ids.length ? `Native mentions in this message (excluding this bot): ${ids.join(', ')}.` : '',
@@ -53,7 +53,7 @@ export function readPopoScheduleDelivery(
 const LEGACY_AT_LINE = /(?:^|\n)\[AT:([^\]\r\n]+)\]\s*$/;
 
 export function scheduledPopoInstruction(delivery: ScheduledTaskDelivery): string {
-  return 'LobsterAI will deliver your final text to the configured POPO group. Write the reminder itself; no send tool or connector setup is needed. '
+  return 'UWork will deliver your final text to the configured POPO group. Write the reminder itself; no send tool or connector setup is needed. '
     + (delivery.popoAtUids?.length ? 'The selected members will be mentioned automatically.'
       : 'Only if the task explicitly asks to mention specific members, end the message with [AT:uid1,uid2] using their exact account addresses or numeric AppIDs from the task. Do not invent accounts.');
 }

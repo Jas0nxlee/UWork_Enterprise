@@ -81,7 +81,7 @@ enum ConversationShareDocument {
         .website-qr { width:78px; height:78px; flex:none; image-rendering:pixelated; }
         </style></head><body><main id="capture"><header><div class="brand">\(logo)\(escape(L10n.text("usage.share_brand")))</div><h1>\(escape(title))</h1><div class="date">\(escape(dateLabel))</div></header>
         \(sections)
-        <footer><span>\(escape(L10n.text("conversation.share.disclaimer")))</span><img class="website-qr" src="share-website-qr.png" alt="LobsterAI"></footer></main>
+        <footer><span>\(escape(L10n.text("conversation.share.disclaimer")))</span><img class="website-qr" src="share-website-qr.png" alt="UWork"></footer></main>
         <script>window.shareConfiguration=\(json);</script>
         <script src="katex.min.js"></script><script src="math-layout.js"></script><script src="conversation-share.js"></script>
         </body></html>

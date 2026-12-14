@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Repository guidance for coding agents working on LobsterAI. Source code,
+Repository guidance for coding agents working on UWork. Source code,
 `package.json`, and current tests are the authority: when this file, older
 docs, generated runtime workspaces, bundled DSH output, or agent memory
 notes disagree with them, trust the source and verify before acting.
@@ -17,13 +17,13 @@ next to it, so edit `AGENTS.md`.
 
 ## Project Snapshot
 
-LobsterAI is an Electron + React desktop application: a desktop agent that
+UWork is an Electron + React desktop application: a desktop agent that
 works with local projects, files, browser previews, IM channels, skills, MCP
 servers, scheduled tasks, and rich artifacts.
 
 Names that are easy to misread:
 
-- `Cowork` is LobsterAI's product/session layer: sessions, messages,
+- `Cowork` is UWork's product/session layer: sessions, messages,
   permission presets (`read-only`, `workspace-write`, `danger-full-access`)
   and approvals, UI state, persistence, context usage, artifacts, and IPC
   contracts. Names such as `cowork:*` and `claude_session_id` come from
@@ -32,7 +32,7 @@ Names that are easy to misread:
   `CoworkAgentEngine` is `'dsh'`. The main process starts DSH, syncs app
   settings, and translates DSH events into the Cowork stream.
 - The session cwd is the working directory users select. Agent instructions
-  and memory live under `userData/workspaces/<agentId>/`. LobsterAI's DSH
+  and memory live under `userData/workspaces/<agentId>/`. UWork's DSH
   profile lives under `userData/dsh-profile/`, separate from standalone DSH.
 
 Beyond `src/main/`, `src/renderer/`, and `scripts/`:
@@ -41,7 +41,7 @@ Beyond `src/main/`, `src/renderer/`, and `scripts/`:
 - `src/common/`: small pure helpers compiled into both processes.
 - `src/scheduledTask/`: scheduled task model and policies. The SQLite
   scheduler in `src/main/scheduledTask/` runs tasks through DSH.
-- `dsh-bundles/`: LobsterAI's two first-party Cordis bundles layered onto DSH:
+- `dsh-bundles/`: UWork's two first-party Cordis bundles layered onto DSH:
   `lobsterai-host/` (`@lobsterai/dsh-bundle`: host tools, model/web-search/MCP
   bridges, persona/memory scoping, progressive tool disclosure, approval
   guards, multi-agent delegation, ops RPC, and upstream telemetry disabling)

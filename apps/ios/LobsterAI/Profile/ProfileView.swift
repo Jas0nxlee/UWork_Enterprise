@@ -1603,7 +1603,7 @@ private final class TestModeLogoControl: UIButton {
         super.init(frame: .zero)
         clipsToBounds = true
         layer.cornerRadius = 18
-        accessibilityLabel = "LobsterAI"
+        accessibilityLabel = L10n.source("UWork")
         accessibilityIdentifier = "profile.about.logo"
         addTarget(self, action: #selector(recordTap), for: .touchUpInside)
         inactiveObserver = NotificationCenter.default.addObserver(

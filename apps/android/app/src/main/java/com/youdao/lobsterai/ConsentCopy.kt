@@ -4,8 +4,8 @@ internal object ConsentCopy {
     fun text(key: String, language: AppLanguage): String =
         (if (language == AppLanguage.SIMPLIFIED_CHINESE) chinese else english).getValue(key)
     private val chinese = mapOf(
-        "welcome" to "欢迎使用 LobsterAI",
-        "introduction" to "感谢您选择 LobsterAI。我们重视您的隐私与个人信息安全。",
+        "welcome" to "欢迎使用 UWork",
+        "introduction" to "感谢您选择 UWork。我们重视您的隐私与个人信息安全。",
         "read" to "开始使用前，请阅读并了解",
         "agreement" to "《LobsterAI服务协议》",
         "privacy" to "《LobsterAI个人信息处理规则》",
@@ -18,8 +18,8 @@ internal object ConsentCopy {
         "link_error" to "暂时无法打开链接，请稍后重试。",
     )
     private val english = mapOf(
-        "welcome" to "Welcome to LobsterAI",
-        "introduction" to "Thank you for choosing LobsterAI. Your privacy and the security of your personal information matter to us.",
+        "welcome" to "Welcome to UWork",
+        "introduction" to "Thank you for choosing UWork. Your privacy and the security of your personal information matter to us.",
         "read" to "Before getting started, please read and understand the ",
         "agreement" to "LobsterAI Service Agreement",
         "privacy" to "LobsterAI Personal Information Processing Rules",

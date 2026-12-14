@@ -32,9 +32,9 @@ class ConversationShareSaveActivity : ComponentActivity() {
         }
         if (Build.VERSION.SDK_INT >= 29) save { source ->
             val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "LobsterAI-${System.currentTimeMillis()}.png")
+                put(MediaStore.Images.Media.DISPLAY_NAME, "UWork-${System.currentTimeMillis()}.png")
                 put(MediaStore.Images.Media.MIME_TYPE,"image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/LobsterAI")
+                put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/UWork")
                 put(MediaStore.Images.Media.IS_PENDING,1)
             }
             val uri=checkNotNull(contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values))
@@ -42,7 +42,7 @@ class ConversationShareSaveActivity : ComponentActivity() {
                 contentResolver.openOutputStream(uri)!!.use { output -> contentResolver.openInputStream(source)!!.use { it.copyTo(output) } }
                 check(contentResolver.update(uri,ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING,0) },null,null)==1)
             } catch(e: Exception) { contentResolver.delete(uri,null,null);throw e }
-        } else document.launch("LobsterAI-${System.currentTimeMillis()}.png")
+        } else document.launch("UWork-${System.currentTimeMillis()}.png")
     }
     private fun save(write: (Uri) -> Unit) {
         lifecycleScope.launch {

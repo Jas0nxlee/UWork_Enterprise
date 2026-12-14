@@ -270,7 +270,7 @@ internal fun HomeInlineModelChip(label: String, icon: ModelIconIdentity?, isCust
     }
 }
 
-private val mainAgentAliases = setOf("main", "lobster", "lobsterai", "lobster ai", "主 agent", "主agent",
+private val mainAgentAliases = setOf("main", "uwork", "lobster", "lobsterai", "lobster ai", "主 agent", "主agent",
     "主助手", "main agent", "primary agent", "default agent")
 
 internal fun agentDisplayName(id: String, name: String, main: Boolean): String {

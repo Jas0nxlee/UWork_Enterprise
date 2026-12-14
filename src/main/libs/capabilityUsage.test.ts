@@ -1,7 +1,17 @@
 import path from 'path';
 import { expect, test } from 'vitest';
 
-import { classifyCapability, getResourceAnalyticsSalt } from './capabilityUsage';
+import { UWorkToolName } from '../../shared/dshEngine/toolNames';
+import { CapabilityKind, classifyCapability, getResourceAnalyticsSalt } from './capabilityUsage';
+
+test.each([
+  ['lobsterai_image_generate', UWorkToolName.ImageGenerate],
+  ['lobsterai_video_generate', UWorkToolName.VideoGenerate],
+])('counts legacy %s and public %s as the same media capability', (legacy, name) => {
+  const expected = { capabilityKind: CapabilityKind.Media, toolName: name };
+  expect(classifyCapability(name, {}, [], 'salt')).toEqual(expected);
+  expect(classifyCapability(legacy, {}, [], 'salt')).toEqual(expected);
+});
 
 test('recognizes pinned OpenClaw MCP namespaces without uploading server or tool names', () => {
   const params = classifyCapability('private-server__private-query', {}, [], 'salt');

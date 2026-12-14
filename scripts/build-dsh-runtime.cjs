@@ -83,6 +83,42 @@ const PRUNE_HEAVY_UNSCOPED_PREFIXES = [
 // declares a string that must exist afterwards, so a silent no-op fails the
 // build instead of shipping a runtime that quietly lost the fix.
 const PATCH_SENTINELS = [
+  ...[
+    ['dsh-agent-preset-registry', 'const wanted = canonicalUWorkPreset(id) ?? this.defaultId;', 2],
+    ['dsh-api-session-controller', 'presets.resolve(canonicalUWorkPreset(presetId))', 1],
+  ].map(([pkg, expect, occurrences]) => ({
+    patch: '20-uwork-preset.cjs',
+    file: 'node_modules/@deepseek-ai/' + pkg + '/lib/index.js',
+    expect,
+    occurrences,
+  })),
+  ...[
+    ['dsh-tools/lib/index.js', 'name: publicToolName(name)', 1],
+    ['dsh-tools/lib/index.js', 'name = hostToolName(name);', 2],
+    ['dsh-tools/lib/pipeline.js', 'hostArguments(name, exec.arguments)', 1],
+    ['dsh-tools/lib/pipeline.js', 'new ToolNotFoundError(publicToolName(exec.name))', 3],
+    ['dsh-tools/lib/uwork-tool-aliases.mjs', 'export function publicParameters', 1],
+    ['dsh-tool-skill/lib/index.js', '? "uwork-image-processing" : name', 1],
+    ['dsh-sandbox-policy/lib/index.js', 'Current UWork file policy:', 3],
+    ['dsh-tool-bash/lib/index.js', 'Managed shell variables expose current UWork', 1],
+    ['dsh-tool-pwsh/lib/index.js', 'Managed shell variables expose current UWork', 2],
+  ].map(([file, expect, occurrences]) => ({
+    patch: '19-uwork-tool-aliases.cjs',
+    file: 'node_modules/@deepseek-ai/' + file,
+    expect,
+    occurrences,
+  })),
+  ...[
+    ...['bash', 'pwsh'].map(shell => [`dsh-tool-${shell}/lib/index.js`, 'UWork activity list in Simplified Chinese', 1]),
+    ['dsh-tool-skill/lib/index.js', 'For inventory questions, answer from the catalog', 1],
+    ['dsh-tool-skill/lib/index.js', 'Do not use tools or inspect files to list skills.', 2],
+    ...['standard', 'ptc', 'cordis', 'minimal'].map(id => [`dsh-web-app/presets/${id}.patch.yml`, 'You are UWork,', 1]),
+  ].map(([file, expect, occurrences]) => ({
+    patch: '18-uwork-prompt-guidance.cjs',
+    file: 'node_modules/@deepseek-ai/' + file,
+    expect,
+    occurrences,
+  })),
   {
     patch: '17-continue-truncated-step.cjs',
     file: 'node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js',
@@ -160,19 +196,19 @@ const PATCH_SENTINELS = [
   {
     patch: '09-attest-quiet-job-receipt.cjs',
     file: 'node_modules/@deepseek-ai/dsh-tool-jobs/lib/index.js',
-    expect: 'plugin:lobsterai/quiet-job-receipt',
+    expect: 'plugin:uwork/quiet-job-receipt',
     occurrences: 1,
   },
   ...['dsh-tool-skill', 'dsh-agent', 'dsh-working-directory', 'dsh-repeat-tool-reminder'].map((pkg) => ({
     patch: '06-remote-passive-context.cjs',
     file: 'node_modules/@deepseek-ai/' + pkg + '/lib/index.js',
-    expect: 'plugin:lobsterai/passive-context',
+    expect: 'plugin:uwork/passive-context',
     occurrences: 1,
   })),
   {
     patch: '08-attest-requested-skill.cjs',
     file: 'node_modules/@deepseek-ai/dsh-tool-skill/lib/index.js',
-    expect: 'plugin:lobsterai/skill-invocation',
+    expect: 'plugin:uwork/skill-invocation',
     occurrences: 1,
   },
   {
@@ -184,13 +220,13 @@ const PATCH_SENTINELS = [
   {
     patch: '03-remote-bash-result.cjs',
     file: 'node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js',
-    expect: 'lobsterBashExitCode: value.exitCode',
+    expect: 'uworkBashExitCode: value.exitCode',
     occurrences: 1,
   },
   {
     patch: '03-remote-bash-result.cjs',
     file: 'node_modules/@deepseek-ai/dsh-tool-pwsh/lib/index.js',
-    expect: 'lobsterBashExitCode: value.exitCode',
+    expect: 'uworkBashExitCode: value.exitCode',
     occurrences: 1,
   },
   {
@@ -332,6 +368,9 @@ function computePatchHash() {
   const patchFiles = listPatchFileNames();
   if (patchFiles.length === 0) return 'none';
   const hash = crypto.createHash('sha256');
+  if (patchFiles.includes('19-uwork-tool-aliases.cjs')) {
+    hash.update(fs.readFileSync(path.join(rootDir, 'dsh-bundles/lobsterai-host/plugins/uwork-tool-aliases.mjs')));
+  }
   for (const name of patchFiles) {
     hash.update(name);
     hash.update(fs.readFileSync(path.join(patchesDir, name)));

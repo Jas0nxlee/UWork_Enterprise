@@ -37,7 +37,7 @@ internal fun RemoteReplyErrorCard(text: String, isHistoricalTurn: Boolean = fals
     val title = first?.takeUnless { line -> keys.any { line.startsWith("$it:") } }
         ?: L10n.source("执行出错")
     val modelSource = field("modelSource")?.let {
-        if (it == "lobsterai-plan") L10n.source("LobsterAI 套餐") else it
+        if (it == "lobsterai-plan") L10n.source("UWork 套餐") else it
     }
     val model = listOfNotNull(field("model"), modelSource).joinToString(" · ")
     val details = (if (first == title) lines.drop(1) else lines).joinToString("\n")

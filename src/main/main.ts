@@ -123,8 +123,6 @@ import {
   COWORK_SEARCH_MESSAGE_PAGE_MAX_SIZE,
   COWORK_SEARCH_MESSAGE_PAGE_SIZE,
   COWORK_SESSION_PAGE_SIZE,
-  COWORK_TEMP_ATTACHMENTS_DIR_NAME,
-  COWORK_TEMP_DIR_NAME,
   CoworkContextUsageFailureReason,
   CoworkContextUsageSource,
   CoworkForkMode,
@@ -422,7 +420,7 @@ import {
   CoworkRuntimeLifecycleEvent,
 } from './libs/agentEngine';
 import { prepareMessageEdit, type PrepareMessageEditDeps } from './libs/agentEngine/prepareMessageEdit';
-import { getRetryableUserMessage } from './libs/agentEngine/prepareUnsentRetry';
+import { createSubmissionOwner, getRetryableUserMessage } from './libs/agentEngine/prepareUnsentRetry';
 import { CoworkRuntimeDiagnosticEvent } from './libs/agentEngine/types';
 import { pickChangedAgentPersona, seedAgentPersonaFiles, writeAgentPersonaFiles } from './libs/agentPersonaFiles';
 import { createDshSettingsWriteLease } from './libs/agentSettingsConversation/runtime';
@@ -442,6 +440,7 @@ import { CoworkAttachmentStageService } from './libs/attachments/coworkAttachmen
 import { readDshLocalFileAttachment } from './libs/attachments/dshLocalAttachmentReader';
 import { buildInitialStagedImagePreviews } from './libs/attachments/dshPromptAttachmentHelper';
 import { createElectronAttachmentImageEncoder } from './libs/attachments/electronImageEncoder';
+import { resolveInlineAttachmentDir } from './libs/attachments/pathAccess';
 import {
   createAuthRequiredIpcError,
   evaluateAuthAccessState,
@@ -610,7 +609,15 @@ import { getKeyfromAttribution, initializeKeyfromAttribution } from './libs/keyf
 import { LibraryThumbnailRenderer } from './libs/libraryThumbnailRenderer';
 import { LibraryThumbnailService } from './libs/libraryThumbnailService';
 import { shouldRejectNativeLibraryThumbnail } from './libs/libraryThumbnailValidation';
-import { configureLlmUsageContextResolver, configureUsageTitleReporter, getMediaUsageContext, registerLlmUsageContext, reportUsageSessionTitle } from './libs/llmUsageContext';
+import {
+  configureLlmUsageContextResolver,
+  configureUsageTitleReporter,
+  getMediaUsageContext,
+  matchesUsageOrigin,
+  registerLlmUsageContext,
+  reportUsageSessionTitle,
+  usageServerKey,
+} from './libs/llmUsageContext';
 import {
   resolveLobsterBrowserMcpStdioLaunch,
 } from './libs/lobsterBrowserMcpServer';
@@ -1941,17 +1948,6 @@ const inferAttachmentExtension = (fileName: string, mimeType?: string): string =
   return '';
 };
 
-const resolveInlineAttachmentDir = (cwd?: string): string => {
-  const trimmed = typeof cwd === 'string' ? cwd.trim() : '';
-  if (trimmed) {
-    const resolved = path.resolve(trimmed);
-    if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
-      return path.join(resolved, COWORK_TEMP_DIR_NAME, COWORK_TEMP_ATTACHMENTS_DIR_NAME, 'manual');
-    }
-  }
-  return path.join(app.getPath('temp'), 'lobsterai', 'attachments');
-};
-
 const ensurePngFileName = (value: string): string => {
   return value.toLowerCase().endsWith('.png') ? value : `${value}.png`;
 };
@@ -1966,7 +1962,7 @@ const buildLogExportFileName = (): string => {
   const now = new Date();
   const datePart = `${now.getFullYear()}${padTwoDigits(now.getMonth() + 1)}${padTwoDigits(now.getDate())}`;
   const timePart = `${padTwoDigits(now.getHours())}${padTwoDigits(now.getMinutes())}${padTwoDigits(now.getSeconds())}`;
-  return `lobsterai-logs-${datePart}-${timePart}.zip`;
+  return `${APP_DISPLAY_NAME}-logs-${datePart}-${timePart}.zip`;
 };
 
 const truncateIpcString = (value: string, maxChars: number): string => {
@@ -5301,7 +5297,7 @@ const gotTheLock = app.requestSingleInstanceLock();
 
 if (!gotTheLock) {
   if (isDev) {
-    console.warn('[Main] Development startup skipped: another LobsterAI instance is already running. Quit that instance and restart electron:dev to load the current source.');
+    console.warn('[Main] Development startup skipped: another UWork instance is already running. Quit that instance and restart electron:dev to load the current source.');
   }
   app.quit();
 } else {
@@ -6015,7 +6011,7 @@ if (!gotTheLock) {
         reason: 'enterprise-account-context-invalidated',
         restartGatewayIfRunning: quotaGateChanged,
       }).catch(error => {
-        console.warn('[EnterpriseAccount] failed to sync OpenClaw after context invalidation:', error);
+        console.warn('[EnterpriseAccount] failed to sync UWork after context invalidation:', error);
       });
     }
 
@@ -6179,7 +6175,7 @@ if (!gotTheLock) {
         reason: `token-refresh:${result.reason}`,
         restartGatewayIfRunning: false,
       }).catch((error) => {
-        console.warn('[Auth] post-refresh OpenClaw config sync failed:', error);
+        console.warn('[Auth] post-refresh UWork config sync failed:', error);
       });
     },
     onLifecycleEvent: emitAuthLifecycleEvent,
@@ -6790,13 +6786,14 @@ if (!gotTheLock) {
       if (admittedScope && !isMediaAccountScopeSnapshotCurrent(admittedScope, scope)) {
         return { ...context, owner: null };
       }
-      persisted = { sessionId: target.sessionId, ownerAccountKey: scope.ownerAccountKey, serverBaseUrl: getServerApiBaseUrl() };
+      persisted = {
+        sessionId: target.sessionId, ownerAccountKey: scope.ownerAccountKey, serverKey: usageServerKey(getServerApiBaseUrl()),
+      };
       getCoworkStore().updateMessage(target.sessionId, target.message.id, {
         metadata: { ...target.message.metadata, llmTrace: { ...trace, usageContext: persisted } },
       });
     }
-    const sameOwner = persisted.ownerAccountKey === scope?.ownerAccountKey
-      && persisted.serverBaseUrl === getServerApiBaseUrl();
+    const sameOwner = matchesUsageOrigin(persisted, scope?.ownerAccountKey, getServerApiBaseUrl());
     return {
       ...context,
       sessionId: target.sessionId,
@@ -6811,9 +6808,7 @@ if (!gotTheLock) {
     const persisted = message.metadata?.llmTrace?.usageContext;
     if (!persisted) return false;
     const scope = getCurrentMediaAccountScope();
-    return Boolean(scope)
-      && persisted.ownerAccountKey === scope.ownerAccountKey
-      && persisted.serverBaseUrl === getServerApiBaseUrl();
+    return matchesUsageOrigin(persisted, scope?.ownerAccountKey, getServerApiBaseUrl());
   };
 
   coworkTurnUsageService = new CoworkTurnUsageService({
@@ -6993,7 +6988,7 @@ if (!gotTheLock) {
     };
     if (shouldSyncServerModelConfig(configSyncOptions)) {
       console.log(
-        `[Auth:getModels] syncing OpenClaw config for ${serverModelIds.length} server model(s); `
+        `[Auth:getModels] syncing UWork config for ${serverModelIds.length} server model(s); `
         + `metadataChanged=${serverModelsChanged} missingFromConfig=${serverModelsMissingFromConfig} `
         + `forced=${options.forceConfigSync === true}`,
       );
@@ -7008,7 +7003,7 @@ if (!gotTheLock) {
         await syncPromise;
       } else {
         syncPromise.catch((error) => {
-          console.warn('[Auth:getModels] failed to sync OpenClaw config after loading server models:', error);
+          console.warn('[Auth:getModels] failed to sync UWork config after loading server models:', error);
         });
       }
     } else {
@@ -8951,7 +8946,7 @@ if (!gotTheLock) {
       // decide whether its rendered changes require a restart instead of
       // forcing one before the post-login server-model metadata sync.
       syncOpenClawConfig({ reason: MEDIA_ENTITLEMENT_SYNC_REASON, restartGatewayIfRunning: false }).catch((error) => {
-        console.warn('[Auth] failed to sync OpenClaw config after quota gate changed:', error);
+        console.warn('[Auth] failed to sync UWork config after quota gate changed:', error);
       });
       return true;
     }
@@ -9006,7 +9001,7 @@ if (!gotTheLock) {
           reason: syncReason,
           restartGatewayIfRunning: false,
         }).catch(error => {
-          console.warn('[Auth] failed to sync OpenClaw config after auth cleanup:', error);
+          console.warn('[Auth] failed to sync UWork config after auth cleanup:', error);
         });
       }
     }
@@ -9284,7 +9279,7 @@ if (!gotTheLock) {
           reason: 'auth-exchange-rollback',
           restartGatewayIfRunning: false,
         }).catch(syncError => {
-          console.warn('[Auth] failed to sync OpenClaw config after exchange rollback:', syncError);
+          console.warn('[Auth] failed to sync UWork config after exchange rollback:', syncError);
         });
         console.warn('[Auth] rolled back local credentials after an incomplete exchange');
       }
@@ -10735,7 +10730,7 @@ if (!gotTheLock) {
       return { success: true, state };
     } catch (error) {
       console.error('[AgentBrowserHost] In-app browser action failed:', error);
-      const message = !current() ? t('authAccountChanged') : error instanceof Error ? error.message : 'LobsterAI in-app browser action failed.';
+      const message = !current() ? t('authAccountChanged') : error instanceof Error ? error.message : 'UWork in-app browser action failed.';
       return {
         success: false,
         state: {
@@ -10836,7 +10831,7 @@ if (!gotTheLock) {
           const host = getAgentBrowserHost();
           const currentState = host.getState();
           const currentTab = currentState.tabs.find(tab => tab.pageId === currentState.selectedPageId);
-          if (!currentTab) throw new Error('No LobsterAI browser page is open.');
+          if (!currentTab) throw new Error('No UWork browser page is open.');
           const nextFactor = action === AgentBrowserHostMenuAction.ZoomOut
             ? currentTab.zoomFactor - AgentBrowserZoom.Step
             : action === AgentBrowserHostMenuAction.ZoomIn
@@ -10991,7 +10986,7 @@ if (!gotTheLock) {
     if (!remoteCredentialsAllowed) throw new Error(t('authAccountChanged'));
     if (!isMediaAccountScopeSnapshotCurrent(scope, getCurrentMediaAccountScope())) throw new Error(t('authAccountChanged'));
   };
-  const submissionOwner = (scope: MediaAccountScope | null) => JSON.stringify([getServerApiBaseUrl(), scope?.ownerAccountKey ?? null]);
+  const submissionOwner = (scope: MediaAccountScope | null) => createSubmissionOwner(getServerApiBaseUrl(), scope?.ownerAccountKey ?? null);
   const sessionTitleGenerator = new SessionTitleGenerator({
     getAuth: () => {
       const tokens = getAuthTokens();
@@ -13151,7 +13146,7 @@ if (!gotTheLock) {
           : session,
       };
     } catch (error) {
-      console.warn('[OpenClawSessionIpc.Patch] failed:', error);
+      console.warn('[UWorkSessionIpc.Patch] failed:', error);
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Failed to patch session',
@@ -13201,7 +13196,7 @@ if (!gotTheLock) {
       const workspace = resolveExistingAgentWorkspacePath(options?.agentId);
       writeBootstrapFile(workspace, filename, content);
       syncOpenClawConfig({ reason: 'bootstrap-updated' }).catch(err => {
-        console.error('[OpenClaw] config sync after bootstrap-updated failed:', err);
+        console.error('[UWork] config sync after bootstrap-updated failed:', err);
       });
       return { success: true };
     } catch (error) {
@@ -14834,7 +14829,7 @@ if (!gotTheLock) {
           };
         }
 
-        const dir = resolveInlineAttachmentDir(options?.cwd);
+        const dir = resolveInlineAttachmentDir(app.getPath('temp'), options?.cwd);
         await fs.promises.mkdir(dir, { recursive: true });
         const coworkTempRoot = findCoworkTempRoot(dir);
         if (coworkTempRoot) {
@@ -16254,7 +16249,7 @@ if (!gotTheLock) {
         try {
           getCronJobService().startPolling();
         } catch (err) {
-          console.warn('[Main] LobsterScheduler not available yet:', err);
+          console.warn('[Main] UWork scheduler not available yet:', err);
         }
       }
     };
@@ -16745,12 +16740,12 @@ if (!gotTheLock) {
     }, 60_000);
     registerSkinElectronIntegration(getSkinRuntimeController().store);
 
-    profiler.mark('legacyOpenClawMigrationV2');
+    profiler.mark('uworkLegacyMigrationV2');
     runPreBootLegacyOpenClawMigration({
       userDataDir: app.getPath('userData'),
       sqlitePath: path.join(app.getPath('userData'), DB_FILENAME),
     });
-    profiler.measure('legacyOpenClawMigrationV2');
+    profiler.measure('uworkLegacyMigrationV2');
 
     profiler.mark('initStore');
     console.log('[Main] initApp: starting initStore()');
@@ -17168,7 +17163,7 @@ if (!gotTheLock) {
       try {
         getCronJobService().startPolling();
       } catch (err) {
-        console.warn('[Main] LobsterScheduler start failed after DSH boot:', err);
+        console.warn('[Main] UWork scheduler start failed after DSH boot:', err);
       }
       void migrateScheduledTaskAnnounceJobs(scheduledTaskHandlerDeps).catch(err => {
         console.warn('[Main] Scheduled task IM announce job normalization failed:', err);
@@ -17372,7 +17367,7 @@ if (!gotTheLock) {
     manager.onSkillsChanged(skillChangeBatch => {
       if (isAuthGateBlocked()) return;
       syncOpenClawConfig({ reason: 'skills-changed', skillChangeBatch }).catch(error => {
-        console.warn('[Main] Failed to sync OpenClaw config after skills change:', error);
+        console.warn('[Main] Failed to sync UWork config after skills change:', error);
       });
     });
 

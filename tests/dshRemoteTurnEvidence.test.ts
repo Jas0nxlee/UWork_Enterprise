@@ -242,6 +242,8 @@ test.each([
     inbox(4, [notice]), inbox(5, [], 1), row(6, 'user/message', input('a')), row(7, 'user/message', notice)];
   expect(inspectRemoteTurn(prefix, 0, 'a').canCancel).toBe(true);
   expect(inspectRemoteTurn([...prefix, end(8, 1)], 0, 'a').status).toBe('succeeded');
+  const upgraded = prefix.map(e => e === proof ? { ...proof, type: 'plugin:uwork/passive-context' } : e);
+  expect(inspectRemoteTurn(upgraded, 0, 'a').canCancel).toBe(true);
   expect(inspectRemoteTurn(prefix.filter(e => e !== proof), 0, 'a').canCancel).toBe(false);
   const spoof = { ...notice, id: 'foreign', source: { ...source, rpcId: 'b' } };
   expect(inspectRemoteTurn([...prefix, row(8, 'user/message', spoof)], 0, 'a').canCancel).toBe(false);
@@ -718,6 +720,10 @@ test('send_message fails closed on error results, inherited/unknown children, sh
     end(10, 1),
   ];
   expect(inspectRemoteTurn(failedSend, 0, 'req-fail')).toMatchObject({ status: 'unknown', hasActiveRun: false });
+  for (const meta of [{ uworkToolResult: { isError: true } }, { lobsterToolResult: { isError: true } }]) {
+    const fromHost = failedSend.map(event => event.seq === 6 ? row(6, 'tool/result', { callId: 'sm-err', meta }) : event);
+    expect(inspectRemoteTurn(fromHost, 0, 'req-fail')).toMatchObject({ status: 'unknown', hasActiveRun: false });
+  }
 
   // 2. Inherited subagent/catalog entry must not be attributed to this session
   const inheritedCatalog = [

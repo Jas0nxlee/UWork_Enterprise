@@ -11,7 +11,7 @@
 "common.back" = "返回";
 
 "login.title" = "手机号登录";
-"login.headline" = "欢迎登录 LobsterAI";
+"login.headline" = "欢迎登录 UWork";
 "login.phone.placeholder" = "请输入手机号";
 "login.code.placeholder" = "请输入验证码";
 "login.code.send" = "获取验证码";
@@ -55,7 +55,7 @@
 
 "app.protocol_block.title" = "远控环境版本未就绪";
 "app.protocol_block.later" = "稍后";
-"app.launch.headline" = "我是 LobsterAI";
+"app.launch.headline" = "我是 UWork";
 "app.launch.subtitle" = "全场景办公助手 Agent";
 "app.launch_ad.badge" = "广告";
 "app.launch_ad.skip" = "跳过";
@@ -67,7 +67,7 @@
 "profile.load_failed" = "无法获取个人信息，请重新加载。";
 "profile.language.title" = "语言";
 "profile.privacy.title" = "隐私与权限";
-"profile.privacy.usage_analytics.title" = "帮助改进 LobsterAI";
+"profile.privacy.usage_analytics.title" = "帮助改进 UWork";
 "profile.privacy.usage_analytics.description" = "允许发送基础使用统计，帮助我们改进功能体验。不会上传对话内容、文件内容或 API Key。";
 "profile.about.test_mode" = "测试模式";
 "profile.about.title" = "关于我们";
@@ -199,7 +199,7 @@
 "%lld分%lld秒" = "%lld分%lld秒";
 "%lld时%lld分%lld秒" = "%lld时%lld分%lld秒";
 "Agent 列表 · %lld" = "Agent 列表 · %lld";
-"LobsterAI" = "LobsterAI";
+"UWork" = "UWork";
 "·" = "·";
 "浙ICP备2023037206号-67A" = "浙ICP备2023037206号-67A";
 "仅显示当前账号可同步的会话；旧版未关联账号的历史仍保留在电脑端。" = "仅显示当前账号可同步的会话；旧版未关联账号的历史仍保留在电脑端。";
@@ -342,7 +342,7 @@
 "登录未完成，请重试" = "登录未完成，请重试";
 "登录后同步任务" = "登录后同步任务";
 "已登录" = "已登录";
-"未获得麦克风权限，请在系统设置中允许 LobsterAI 使用麦克风。" = "未获得麦克风权限，请在系统设置中允许 LobsterAI 使用麦克风。";
+"未获得麦克风权限，请在系统设置中允许 UWork 使用麦克风。" = "未获得麦克风权限，请在系统设置中允许 UWork 使用麦克风。";
 "语音识别服务暂不可用，请检查网络后重试。" = "语音识别服务暂不可用，请检查网络后重试。";
 "当前无法获取麦克风输入，请检查音频设备后重试。" = "当前无法获取麦克风输入，请检查音频设备后重试。";
 "录音启动失败，请稍后重试。" = "录音启动失败，请稍后重试。";
@@ -594,7 +594,7 @@
 "无法使用照片" = "无法使用照片";
 "无法保存命令恢复状态，请稍后重试。" = "无法保存命令恢复状态，请稍后重试。";
 "无法打开相机" = "无法打开相机";
-"未获得相机权限，请在系统设置中允许 LobsterAI 使用相机。" = "未获得相机权限，请在系统设置中允许 LobsterAI 使用相机。";
+"未获得相机权限，请在系统设置中允许 UWork 使用相机。" = "未获得相机权限，请在系统设置中允许 UWork 使用相机。";
 "无法打开选择器" = "无法打开选择器";
 "无法读取照片" = "无法读取照片";
 "暂不支持的内容类型" = "暂不支持的内容类型";
@@ -633,7 +633,7 @@
 "自定义" = "自定义";
 "设备已移除" = "设备已移除";
 "请先选择一台可远程控制的电脑。" = "请先选择一台可远程控制的电脑。";
-"请在电脑版 LobsterAI 登录同一账号，并打开“手机控制电脑”。" = "请在电脑版 LobsterAI 登录同一账号，并打开“手机控制电脑”。";
+"请在电脑端 UWork 登录同一账号，在“设置 → 设备管理”中开启“允许手机访问本机任务”。" = "请在电脑端 UWork 登录同一账号，在“设置 → 设备管理”中开启“允许手机访问本机任务”。";
 "读取了 %lld 个文件" = "读取了 %lld 个文件";
 "调用了 %lld 次工具" = "调用了 %lld 次工具";
 "跟随 Agent 默认配置" = "跟随 Agent 默认配置";
@@ -828,7 +828,7 @@
 "iap.restore.loading" = "正在恢复购买...";
 "iap.restore.success" = "已恢复有效订阅";
 "iap.restore.active_with_history" = "已确认当前 Apple 订阅有效。之前的购买记录仍待核实。";
-"iap.restore.account_active" = "当前 Apple 账号没有可恢复的有效订阅。你的 LobsterAI 会员权益仍然有效。";
+"iap.restore.account_active" = "当前 Apple 账号没有可恢复的有效订阅。你的 UWork 会员权益仍然有效。";
 "iap.restore.empty" = "暂无有效订阅";
 "iap.restore.failed_title" = "恢复购买失败";
 "iap.restore.failed" = "暂时无法确认订阅状态，请稍后重试。";
@@ -836,7 +836,7 @@
 "iap.manage" = "管理 Apple 订阅";
 "iap.support.retry" = "该交易需要人工核实，处理后请点击恢复购买重试。";
 "iap.support.copy" = "复制客服核实编号";
-"iap.support.help" = "请通过 LobsterAI 官方客服渠道提供此编号。处理完成后可点击恢复购买重试，请勿再次付款。";
+"iap.support.help" = "请通过 UWork 官方客服渠道提供此编号。处理完成后可点击恢复购买重试，请勿再次付款。";
 "iap.preview.notice" = "当前为套餐预览，实际商品、价格及权益以开通时展示为准。";
 
 "暂时无法加载会话" = "暂时无法加载会话";
@@ -950,8 +950,8 @@
 "iap.conflict.in_progress" = "订阅支付正在处理中，请稍后重新检查，避免重复付款。";
 "iap.conflict.payment" = "存在需要人工核对的订阅付款，请联系客服确认，避免重复付款。";
 "iap.conflict.recheck" = "重新检查";
-"iap.change.multiple_apple_plans" = "你的 LobsterAI 账号已享有%1$@，并关联了多笔有效的 Apple 订阅。打开 Apple 可查看或更改当前 Apple 账户的订阅。";
-"iap.change.separate_apple_plan" = "你的 LobsterAI 账号已享有%1$@。当前 Apple 账户订阅的是%2$@，可在 Apple 查看或更改这笔订阅。";
+"iap.change.multiple_apple_plans" = "你的 UWork 账号已享有%1$@，并关联了多笔有效的 Apple 订阅。打开 Apple 可查看或更改当前 Apple 账户的订阅。";
+"iap.change.separate_apple_plan" = "你的 UWork 账号已享有%1$@。当前 Apple 账户订阅的是%2$@，可在 Apple 查看或更改这笔订阅。";
 "iap.conflict.manage_apple" = "管理 Apple 订阅";
 
 /* Checkout stages share the existing primary action and restore link. */
@@ -996,12 +996,12 @@
 "devices.connection.removed" = "连接已断开，需在电脑端恢复";
 "devices.connection.recovery.title" = "如何恢复";
 "devices.connection.recovery.action" = "恢复帮助";
-"devices.connection.recovery.message" = "请在这台电脑上打开 LobsterAI，进入“手机控制电脑”相关设置，恢复远程连接。完成后，回到 App，点击右上角刷新查看连接状态。App 暂不支持直接重新连接电脑。";
-"devices.connection.recovery.upgradeMessage" = "请先将这台电脑上的 LobsterAI 更新至支持恢复连接的版本，再进入“手机控制电脑”相关设置，恢复远程连接。完成后，回到 App，点击右上角刷新查看连接状态。";
+"devices.connection.recovery.message" = "请在电脑端打开 UWork，进入“设置 → 设备管理”，重新开启“允许手机访问本机任务”，再刷新手机上的设备列表。";
+"devices.connection.recovery.upgradeMessage" = "请先更新电脑上的 UWork，再到“设置 → 设备管理”中开启“允许手机访问本机任务”，然后刷新设备列表。";
 "devices.connection.recovery.dismiss" = "知道了";
 "devices.connection.recovery.summary" = "远程同步与控制已暂停。请在电脑端恢复后刷新此列表。";
 "devices.connection.recovery.checkSummary" = "请检查电脑网络与远程连接";
-"devices.connection.recovery.checkMessage" = "请确认电脑已联网，并在 LobsterAI 中检查“手机控制电脑”相关设置。如果此前断开过电脑连接，请先在电脑端恢复；若提示需要更新，请先更新电脑版。完成后回到 App，点击右上角刷新。";
+"devices.connection.recovery.checkMessage" = "请确认电脑已联网，在电脑端 UWork 的“设置 → 设备管理”中检查“允许手机访问本机任务”。如有更新提示，请先更新电脑版，再刷新设备列表。";
 "devices.management.title" = "设备管理";
 "devices.management.expanded" = "已展开";
 "devices.management.collapsed" = "已收起";
@@ -1009,7 +1009,7 @@
 "devices.management.retireHint" = "移除电脑登记及所有手机授权。再次使用需在电脑端重新登记。";
 
 /* Conversation error card */
-"remote.error.lobsterPlan" = "LobsterAI 套餐";
+"remote.error.lobsterPlan" = "UWork 套餐";
 "remote.error.model" = "模型：%@";
 "remote.error.details" = "技术详情";
 "remote.error.expanded" = "已展开";
@@ -1101,7 +1101,7 @@
 "closure.lobster_both_reason" = "账户积分未清零且订阅尚未到期，无法注销";
 
 /* Device download introduction */
-"devices.download.message" = "电脑端安装 LobsterAI，手机随时派任务，结果随手可查看。";
+"devices.download.message" = "电脑端安装 UWork，手机随时派任务，结果随手可查看。";
 "devices.download.copy" = "复制官网下载地址";
 "devices.download.copied" = "官网地址已复制";
 "devices.download.share" = "分享官网下载地址";
@@ -1119,16 +1119,16 @@
 "devices.hero.feature3.title" = "后台长时执行，手机随时审批";
 "devices.hero.feature3.subtitle" = "离开工位也能实时查看进度并远程确认操作";
 "devices.download.sendToComputer" = "发送下载链接到电脑";
-"devices.download.shareMessage" = "在电脑浏览器打开下载 LobsterAI，即可用手机远程控制电脑执行任务：";
+"devices.download.shareMessage" = "请在电脑浏览器中打开这个链接，下载安装 UWork 企业版。";
 "devices.download.copyShort" = "复制链接";
 "devices.download.copiedShort" = "已复制";
 "devices.steps.title" = "3 步连接你的电脑";
-"devices.steps.1.title" = "电脑安装 LobsterAI 桌面版";
-"devices.steps.1.detail" = "在电脑浏览器打开 lobsterai.youdao.com 下载安装";
+"devices.steps.1.title" = "电脑安装 UWork 桌面版";
+"devices.steps.1.detail" = "在电脑浏览器中打开上方的 UWork 下载链接";
 "devices.steps.2.title" = "登录同一账号并开启远控";
-"devices.steps.2.detail" = "在电脑端设置中开启“手机控制电脑”";
-"devices.steps.3.title" = "回到 App 立即开始遥控";
-"devices.steps.3.detail" = "同账号电脑会自动关联，随时切过去发任务";
+"devices.steps.2.detail" = "在“设置 → 设备管理”中开启“允许手机访问本机任务”";
+"devices.steps.3.title" = "在企业微信中选择电脑";
+"devices.steps.3.detail" = "打开“企业微信 → 工作台 → UWork 远程控制”，选择这台电脑";
 "devices.steps.checkConnection" = "我已开启，检查连接";
 "devices.steps.checking" = "正在检测电脑…";
 "devices.onlineSlot.summary" = "在线 %lld / %lld";
@@ -1145,8 +1145,8 @@
 "devices.sync.error.syncOnlySummary" = "电脑端最近记录暂未更新";
 "devices.sync.error.action" = "查看原因";
 "devices.sync.error.helpTitle" = "记录同步异常";
-"devices.sync.error.helpMessage" = "电脑当前在线，仍可正常发送新任务，但历史记录同步暂时失败。请检查电脑网络是否稳定、确认桌面版 LobsterAI 正在运行，然后回到 App 点击刷新重试。";
-"devices.sync.error.syncOnlyHelpMessage" = "电脑当前在线，但历史记录同步暂时失败。请检查电脑网络是否稳定、确认桌面版 LobsterAI 正在运行，然后回到 App 点击刷新重试。";
+"devices.sync.error.helpMessage" = "电脑当前在线，仍可正常发送新任务，但历史记录同步暂时失败。请检查电脑网络是否稳定、确认桌面版 UWork 正在运行，然后回到 App 点击刷新重试。";
+"devices.sync.error.syncOnlyHelpMessage" = "电脑当前在线，但历史记录同步暂时失败。请检查电脑网络是否稳定、确认桌面版 UWork 正在运行，然后回到 App 点击刷新重试。";
 "devices.action.useComputer" = "切换到此电脑";
 "devices.action.startTask" = "向此电脑发任务";
 "devices.action.connect" = "连接此电脑";
@@ -1160,7 +1160,7 @@
 "devices.menu.retire" = "从账号移除此电脑";
 "devices.addAnother.title" = "连接另一台电脑";
 "devices.addAnother.subtitle" = "在公司或家里电脑安装，多机统一管理";
-"devices.addAnother.hint" = "在电脑端安装 LobsterAI、登录同一账号并开启“手机控制电脑”，回到此页刷新即可自动关联。";
+"devices.addAnother.hint" = "在电脑端登录同一企业账号，打开 UWork 的“设置 → 设备管理”，开启“允许手机访问本机任务”，再到企业微信工作台选择这台电脑。";
 "devices.mobileFooter.label" = "此手机：%@ · 识别码 %@";
 "deviceSwitcher.connect.title" = "连接你的电脑";
 "deviceSwitcher.connect.subtitle" = "用手机远程指挥电脑操作本地文件与工具";
@@ -1171,8 +1171,8 @@
 "remote.credits.purchase" = "去购买";
 
 // First-launch consent
-"consent.welcome" = "欢迎使用 LobsterAI";
-"consent.introduction" = "感谢您选择 LobsterAI。我们重视您的隐私与个人信息安全。";
+"consent.welcome" = "欢迎使用 UWork";
+"consent.introduction" = "感谢您选择 UWork。我们重视您的隐私与个人信息安全。";
 "consent.read" = "开始使用前，请阅读并了解";
 "consent.agreement" = "《LobsterAI服务协议》";
 "consent.privacy" = "《LobsterAI个人信息处理规则》";
@@ -1211,7 +1211,7 @@
 "usage.activity" = "Token 活动";
 "usage.year" = "近一年";
 "usage.share" = "分享";
-"usage.share_brand" = "LobsterAI 有道龙虾";
+"usage.share_brand" = "UWork";
 "usage.share_total" = "累计 Token";
 "usage.share_peak" = "峰值 Token";
 "usage.activity_mode" = "活动展示方式";
@@ -1376,7 +1376,7 @@
 "iap.preflight.history_rejected" = "有一笔 Apple 购买记录未能通过验证。请尝试恢复购买，如仍有问题请联系客服。本次尚未发起付款。";
 "iap.preflight.history_limit" = "Apple 订阅记录暂时无法完成检查，请联系客服。尚未发起购买。";
 "iap.preflight.recheck" = "订阅信息已变化或检查已过期，请重新点击订阅。尚未发起购买。";
-"iap.preflight.account_conflict" = "此 Apple 订阅已关联其他 LobsterAI 账号，请使用原账号或联系客服。尚未发起购买。";
+"iap.preflight.account_conflict" = "此 Apple 订阅已关联其他 UWork 账号，请使用原账号或联系客服。尚未发起购买。";
 "iap.preflight.review_required" = "暂时无法确认 Apple 订阅的账号归属。可点「恢复购买」同步订阅记录。如仍无法确认，请联系客服。尚未发起购买。";
 "iap.preflight.unavailable" = "暂时无法检查订阅，请稍后重试。尚未发起购买。";
 "iap.support.account_conflict" = "Apple 已返回购买成功，但订阅账号归属存在冲突，暂未开通权益。请勿重复购买，请联系客服并提供支持编号。";
@@ -1455,7 +1455,7 @@
 "pricing.day.SATURDAY" = "周六";
 "pricing.day.SUNDAY" = "周日";
 "pricing.headline" = "选择适合你的模型";
-"pricing.subtitle" = "对比 LobsterAI 提供的文本、图片、视频模型的能力与价格，帮你快速匹配你的工作流";
+"pricing.subtitle" = "对比 UWork 提供的文本、图片、视频模型的能力与价格，帮你快速匹配你的工作流";
 
 "pricing.current" = "当前";
 "pricing.range" = "%@ < 输入 ≤ %@ tokens";
@@ -1631,11 +1631,11 @@
 "help.title" = "帮助与反馈";
 "help.resources" = "获取帮助";
 "help.manual" = "用户手册";
-"help.manual.description" = "了解 LobsterAI 的功能与使用方法";
+"help.manual.description" = "了解 UWork 的功能与使用方法";
 "help.community" = "官方社群";
 "help.community.description" = "加入官方社群，与其他用户交流使用经验";
 "help.contact" = "联系我们";
-"help.feedback.description" = "告诉我们遇到的问题，帮助 LobsterAI 做得更好";
+"help.feedback.description" = "告诉我们遇到的问题，帮助 UWork 做得更好";
 "help.email" = "联系邮箱";
 "help.email.description" = "其他问题或合作咨询，欢迎来信";
 "help.copy" = "复制";
@@ -1835,7 +1835,7 @@
 "conversation.share.me" = "我";
 "conversation.share.back" = "返回";
 
-"conversation.share.assistant" = "有道龙虾";
+"conversation.share.assistant" = "UWork";
 "conversation.share.detail_title" = "查看长图";
 "conversation.share.selection_hint" = "仅分享勾选内容，可单独选择问题或回答";
 "conversation.share.scroll_hint" = "上下滑动查看完整长图";
@@ -2433,7 +2433,7 @@
 "电脑已离线" = "电脑已离线";
 "电脑已关闭远程控制" = "电脑已关闭远程控制";
 "电脑已移除" = "电脑已移除";
-"该任务记录暂未同步。在电脑上打开 LobsterAI 并保持联网，上线后将自动加载。" = "该任务记录暂未同步。在电脑上打开 LobsterAI 并保持联网，上线后将自动加载。";
+"该任务记录暂未同步。在电脑上打开 UWork 并保持联网，上线后将自动加载。" = "该任务记录暂未同步。在电脑上打开 UWork 并保持联网，上线后将自动加载。";
 "该任务记录暂未同步。请在电脑端开启远程控制后重新查看。" = "该任务记录暂未同步。请在电脑端开启远程控制后重新查看。";
 "该电脑已从账号中移除，无法继续加载未同步的消息。" = "该电脑已从账号中移除，无法继续加载未同步的消息。";
 "最近在线 %@" = "最近在线 %@";
@@ -2441,16 +2441,16 @@
 "电脑仍未上线" = "电脑仍未上线";
 "电脑端仍未开启远程控制" = "电脑端仍未开启远程控制";
 "remote.syncOnly.controlNotice.title" = "电脑未开启手机远程控制";
-"remote.syncOnly.controlNotice.detail" = "当前仅开启云端同步，草稿已保留。请在电脑端 LobsterAI 点击左下角“连接手机”并开启“允许手机连接此电脑”，或在“设置 → 设备管理”中开启。";
+"remote.syncOnly.controlNotice.detail" = "当前仅开启云端同步，草稿已保留。请在电脑端 UWork 的“设置 → 设备管理”中开启“允许手机访问本机任务”。";
 "remote.syncOnly.controlNotice.refresh" = "刷新状态";
 "remote.syncOnly.controlNotice.refreshing" = "刷新中…";
 "remote.syncOnly.compactStatus" = "电脑未开启手机远程控制（仅云端同步）· 点击刷新";
-"remote.syncOnly.inputGuide" = "电脑尚未开启手机远程控制。请在电脑端 LobsterAI 点击左下角“连接手机”并开启“允许手机连接此电脑”，或在“设置 → 设备管理”中开启后重试。";
-"remote.syncOnly.createGuide" = "当前电脑仅开启了云端同步，尚未开启手机远程控制。请在电脑端 LobsterAI 点击左下角“连接手机”并开启“允许手机连接此电脑”（或在“设置 → 设备管理”中开启）后再发送任务。";
+"remote.syncOnly.inputGuide" = "电脑尚未开启手机远程控制。请在电脑端 UWork 的“设置 → 设备管理”中开启“允许手机访问本机任务”后重试。";
+"remote.syncOnly.createGuide" = "目前仅同步任务记录。请在电脑端 UWork 的“设置 → 设备管理”中开启“允许手机访问本机任务”后再发送任务。";
 "remote.syncOnly.stillDisabledToast" = "电脑端仍未开启手机远程控制";
 "devices.status.syncOnly" = "在线 · 仅云端同步（未开远控）";
 "devices.action.viewTasks" = "查看同步任务";
-"devices.syncOnly.guide" = "当前仅同步任务记录。如需用手机发任务或继续对话，请在电脑端 LobsterAI 点击左下角“连接手机”开启“允许手机连接此电脑”（或在“设置 → 设备管理”中开启）。";
+"devices.syncOnly.guide" = "目前仅同步任务记录。如需发送任务或继续对话，请在电脑端 UWork 的“设置 → 设备管理”中开启“允许手机访问本机任务”。";
 "cloud.error.copyDiagnostics" = "复制诊断信息";
 "cloud.turn.budgetExceeded" = "本轮执行时间已用完。";
 "cloud.turn.externalResultUnconfirmed" = "本次回复未能完整保存。";

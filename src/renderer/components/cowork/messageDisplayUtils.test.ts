@@ -7,8 +7,12 @@ import {
   ModelReconnectStatus,
 } from '../../../common/coworkSystemMessages';
 import { CoworkTurnUsageStatus, TurnUsageModelType } from '../../../shared/cowork/llmTurnUsage';
+import { DSH_SKILL_INSTALL_TOOL, DshSkillInstallAction } from '../../../shared/dshEngine/hostConstants';
+import { UWorkToolName } from '../../../shared/dshEngine/toolNames';
 import { ModelPresetId, modelPresetModelId } from '../../../shared/modelPresets/constants';
+import { i18nService } from '../../services/i18n';
 import type { CoworkMessage } from '../../types/cowork';
+import { displayActivityNarration } from './activityPresentation';
 import { ActivityStepKind } from './constants';
 import { computeDiffStats } from './DiffView';
 import {
@@ -872,6 +876,77 @@ test('shell command description is trimmed, single-line, and only read for shell
   expect(getShellCommandDescription('exec', undefined)).toBeNull();
   // Other tools may carry a `description` argument with another meaning.
   expect(getShellCommandDescription('task', { description: 'Explore the repo' })).toBeNull();
+});
+
+test.each([
+  ['lobsterai_image_generate', UWorkToolName.ImageGenerate],
+  ['lobsterai_video_generate', UWorkToolName.VideoGenerate],
+  ['lobster_memory_get', UWorkToolName.MemoryGet],
+  ['lobster_schedule', UWorkToolName.Schedule],
+  [DSH_SKILL_INSTALL_TOOL, UWorkToolName.SkillInstall],
+])('shows the same activity for historical %s and public %s', (legacy, name) => {
+  const input = { action: DshSkillInstallAction.Inspect };
+  const history = activityToolItem('old', legacy, undefined, input);
+  const current = activityToolItem('new', name, undefined, input);
+  expect(getToolDisplayName(name)).toBe(getToolDisplayName(legacy));
+  expect(getActivityStepKind(current)).toBe(getActivityStepKind(history));
+  expect(getActivityCurrentActionText(current)).toBe(getActivityCurrentActionText(history));
+  expect(getActivityStepDoneLabel(current)).toBe(getActivityStepDoneLabel(history));
+});
+
+test('localizes host skill calls without renaming actual tools or their inputs', () => {
+  const inspectInput = Object.freeze({ action: DshSkillInstallAction.Inspect });
+  const inspect = activityToolItem('inspect', DSH_SKILL_INSTALL_TOOL, undefined, inspectInput);
+  const read = activityToolItem('load', 'skill', undefined, { name: 'oa-form-assistant' });
+  expect(getActivityCurrentActionText(inspect)).toBe('正在查看技能目录');
+  expect(getActivityStepDoneLabel(inspect)).toBe('查看了技能目录');
+  expect(getActivityStepDoneLabel(read)).toBe('读取了技能说明「oa-form-assistant」');
+  expect(getActivityCurrentActionText(activityToolItem('load', 'skill', undefined, { name: 'lobsterai-image-processing' })))
+    .toBe('正在读取技能说明「图片处理」');
+  expect(getToolDisplayName('lobster_memory_get')).toBe('记忆读取');
+  expect(getToolDisplayName('third_party_tool')).toBe('third_party_tool');
+  i18nService.setLanguage('en', { persist: false });
+  try {
+    expect(getActivityCurrentActionText(inspect)).toBe('Checking the skills folder');
+    expect(getActivityStepDoneLabel(read)).toBe('Read instructions for oa-form-assistant');
+  } finally {
+    i18nService.setLanguage('zh', { persist: false });
+  }
+});
+
+test('historical shell labels respect the UI language and preserve the original command for review', () => {
+  const command = 'ls "/Library/Application Support/LobsterAI"';
+  const input = Object.freeze({ command, description: 'Locate LobsterAI config and skill dirs' });
+  const item = activityToolItem('inspect', 'bash', undefined, input);
+  expect(getActivityCurrentActionText(item)).toBe('正在查找技能');
+  expect(getActivityStepDoneLabel(item)).toBe('查找了技能');
+  expect(getActivityGroupHeaderLabel([item])).toBe('查找了技能');
+  expect(getActivityStepDoneLabel(activityToolItem('read', 'pwsh', undefined, {
+    description: '检查 LobsterAI 配置',
+  }))).toBe('检查 UWork 配置');
+  expect(getActivityCurrentActionText(activityToolItem('build', 'pwsh', undefined, {
+    description: 'Build package',
+  }))).toBe('正在运行命令');
+  expect(getToolInputSummary('bash', input)).toBe(command);
+  i18nService.setLanguage('en', { persist: false });
+  try {
+    expect(getActivityStepDoneLabel(item)).toBe('Locate UWork config and skill dirs');
+    expect(getActivityCurrentActionText(activityToolItem('list', 'pwsh', undefined, {
+      description: 'List LobsterAI skills storage',
+    }))).toBe('List UWork skills storage');
+  } finally {
+    i18nService.setLanguage('zh', { persist: false });
+  }
+});
+
+test('activity branding leaves paths, protocol identifiers and literal code intact', () => {
+  const literals = [
+    '~/Library/Application Support/LobsterAI', 'C:\\Apps\\LobsterAI\\data', 'lobsterai.sqlite',
+    'lobsterai-server', 'lobsterai_image_generate', '@lobsterai/dsh-bundle', 'https://lobsterai.example.com',
+    '`echo LobsterAI`', '```shell\necho LobsterAI\n```', '`echo LobsterAI',
+  ].join(' ');
+  expect(displayActivityNarration('Check LobsterAI app support and ' + literals))
+    .toBe('Check UWork app support and ' + literals);
 });
 
 test('activity current action text is a verb phrase for the latest step', () => {

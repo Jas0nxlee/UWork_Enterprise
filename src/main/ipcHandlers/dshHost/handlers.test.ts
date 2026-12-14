@@ -1863,11 +1863,11 @@ describe('registerDshHostHandlers live HMR Typert RPC path', () => {
     expect(presetRes).toMatchObject({
       ok: true,
       hasThirdPartyPresets: true,
-      defaultPresetId: 'lobsterai',
+      defaultPresetId: 'uwork',
     });
     expect(
       (presetRes as { usablePresets: Array<{ id: string }> }).usablePresets.map((p) => p.id),
-    ).toEqual(['lobsterai', 'standard', 'pi', 'pi-plus']);
+    ).toEqual(['uwork', 'standard', 'pi', 'pi-plus']);
 
     // Built-in DSH developer presets alone do not count as third-party presets.
     listAgentPresets.mockResolvedValueOnce([

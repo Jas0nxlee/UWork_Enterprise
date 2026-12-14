@@ -1,3 +1,4 @@
+import { UWorkToolName } from '../../../shared/dshEngine/toolNames';
 import { MediaDeliveryStatus, MediaProtocol, TERMINAL_MEDIA_TASK_STATUSES } from '../../../shared/media/constants';
 import type { ConversationTurn, ToolGroupItem } from './messageDisplayUtils';
 
@@ -11,9 +12,22 @@ export type MediaTaskPresentation = {
 
 export type MediaTaskPresentations = ReadonlyMap<string, MediaTaskPresentation>;
 
-const MEDIA_TOOL_NAMES = new Set(['lobsteraiimagegenerate', 'lobsteraivideogenerate']);
-export const isMediaGenerationToolName = (name: string): boolean =>
-  MEDIA_TOOL_NAMES.has(name.replace(/[^a-z0-9]/gi, '').toLowerCase());
+export const MediaToolKey = {
+  Image: UWorkToolName.ImageGenerate.replace(/_/g, ''),
+  Video: UWorkToolName.VideoGenerate.replace(/_/g, ''),
+} as const;
+
+// Comparison keys only. Preserve the original call name in event metadata.
+export function mediaComparisonKey(key: string): string {
+  if (key === 'lobsteraiimagegenerate') return MediaToolKey.Image;
+  if (key === 'lobsteraivideogenerate') return MediaToolKey.Video;
+  return key;
+}
+
+export const isMediaGenerationToolName = (name: string): boolean => {
+  const key = mediaComparisonKey(name.replace(/[^a-z0-9]/gi, '').toLowerCase());
+  return key === MediaToolKey.Image || key === MediaToolKey.Video;
+};
 
 const taskIdOf = (value: unknown): string | undefined => {
   if (typeof value !== 'string' && typeof value !== 'number') return undefined;
@@ -88,10 +102,10 @@ export const buildMediaTaskPresentations = (turns: readonly ConversationTurn[]):
   for (const group of groups) {
     const details = detailsOf(group);
     const input = group.toolUse.metadata?.toolInput as MediaDetails | undefined;
-    const toolName = group.toolUse.metadata?.toolName?.replace(/[^a-z0-9]/gi, '').toLowerCase();
+    const toolName = group.toolUse.metadata?.toolName;
     const taskId = details.protocolVersion === MediaProtocol.Durable
       ? taskIdOf(details.taskId)
-      : MEDIA_TOOL_NAMES.has(toolName ?? '') ? taskIdOf(input?.taskId) : undefined;
+      : isMediaGenerationToolName(toolName ?? '') ? taskIdOf(input?.taskId) : undefined;
     const task = taskId ? tasks.get(taskId) : undefined;
     if (!task) continue;
     presentations.set(group.toolUse.id, {

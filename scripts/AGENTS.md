@@ -15,7 +15,7 @@ platform (`mac-arm64`, `mac-x64`, `win-x64`, or `linux-x64`).
 `package.json` under `dsh` (no sibling source checkout needed), installs
 target-scoped production dependencies and bundled `pnpm`
 (`package-manager/pnpm`), applies versioned patches, and prunes redundant
-heavy native packages (`libreoffice-kit-*`, `sherpa-onnx-*`) that LobsterAI
+heavy native packages (`libreoffice-kit-*`, `sherpa-onnx-*`) that UWork
 replaces natively. `sync-dsh-runtime-current.cjs` makes the build available at
 `vendor/dsh-runtime/current`.
 

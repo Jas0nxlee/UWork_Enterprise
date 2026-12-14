@@ -101,7 +101,7 @@ export function buildImModelCatalogEntries(input: {
       kind: ImModelEntryKind.Preset,
       ref,
       label: `${presetLabel(preset.presetId)} (${virtualId})`,
-      providerLabel: 'LobsterAI',
+      providerLabel: 'UWork',
       presetId: preset.presetId,
       aliases: presetAliases(preset.presetId),
     });

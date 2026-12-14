@@ -14,7 +14,7 @@ import {
   DataMigrationProgressPhase,
   DataMigrationRestoreStatus,
 } from '../../../shared/dataMigration/constants';
-import { APP_NAME, DB_FILENAME } from '../../appConstants';
+import { APP_DISPLAY_NAME, DB_FILENAME } from '../../appConstants';
 import {
   ALLOWED_ARCHIVE_ENTRY_TYPES,
   assertDshStateSummaryMatches,
@@ -153,7 +153,7 @@ export const formatDataMigrationTimestamp = (date = new Date()): string => (
 );
 
 export const buildDataMigrationBackupFileName = (date = new Date()): string =>
-  `lobsterai-backup-${formatDataMigrationTimestamp(date)}.tar.gz`;
+  `${APP_DISPLAY_NAME}-backup-${formatDataMigrationTimestamp(date)}.tar.gz`;
 
 export const buildDataMigrationRollbackFileName = (date = new Date()): string =>
   `lobsterai-rollback-${formatDataMigrationTimestamp(date)}.tar.gz`;
@@ -584,7 +584,7 @@ const inspectArchiveEntrySync = (
     }
     throw new DataMigrationError(
       DataMigrationErrorCode.UnsupportedFormat,
-      `Backup archive does not contain ${APP_NAME} user data: ${entry.path}`,
+      `Backup archive does not contain ${APP_DISPLAY_NAME} user data: ${entry.path}`,
     );
   }
   if (state.root && state.root !== root) {
@@ -686,7 +686,7 @@ export const inspectMigrationArchiveSync = (
   if (!state.root || state.entryCount <= 0) {
     throw new DataMigrationError(
       DataMigrationErrorCode.CorruptedArchive,
-      'Backup archive is empty or missing LobsterAI user data.',
+      'Backup archive is empty or missing UWork user data.',
     );
   }
   if (requireSqliteDatabase && !state.hasSqliteDatabase) {
@@ -859,7 +859,7 @@ const extractTarGzToTempSync = (
     if (!fs.existsSync(sourceRoot) || !fs.statSync(sourceRoot).isDirectory()) {
       throw new DataMigrationError(
         DataMigrationErrorCode.CorruptedArchive,
-        'Backup archive did not extract a valid LobsterAI user data directory.',
+        'Backup archive did not extract a valid UWork user data directory.',
       );
     }
     if (options.validateArchiveContent ?? true) {
@@ -918,7 +918,7 @@ const extractTarGzToTempAsync = async (
     if (!fs.existsSync(sourceRoot) || !fs.statSync(sourceRoot).isDirectory()) {
       throw new DataMigrationError(
         DataMigrationErrorCode.CorruptedArchive,
-        'Backup archive did not extract a valid LobsterAI user data directory.',
+        'Backup archive did not extract a valid UWork user data directory.',
       );
     }
     if (options.validateArchiveContent ?? true) {

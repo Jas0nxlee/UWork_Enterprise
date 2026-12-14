@@ -36,9 +36,6 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
 <head>
     <meta charset="utf-8">
 """ + refresh_tag + """    <title>""" + title_prefix + """Skill Description Optimization</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Lora', Georgia, serif;
@@ -148,15 +145,16 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
 <body>
     <h1>""" + title_prefix + """Skill Description Optimization</h1>
     <div class="explainer">
-        <strong>Optimizing your skill's description.</strong> This page updates automatically as Claude tests different versions of your skill's description. Each row is an iteration — a new description attempt. The columns show test queries: green checkmarks mean the skill triggered correctly (or correctly didn't trigger), red crosses mean it got it wrong. The "Train" score shows performance on queries used to improve the description; the "Test" score shows performance on held-out queries the optimizer hasn't seen. When it's done, Claude will apply the best-performing description to your skill.
+        <strong>UWork skill comparison.</strong> Each row scores a recorded description. A check means the decision matched the expected outcome. The counts under each mark show how often the skill was selected. Train and Test show cases passed. Only the UWork session can apply an accepted revision.
     </div>
 """]
 
     # Summary section
     best_test_score = data.get('best_test_score')
-    best_train_score = data.get('best_train_score')
+    source = {"session-review": "Session judgments", "tool-record": "Observed tool selections"}.get(data.get("source"), "Unspecified source")
     html_parts.append(f"""
     <div class="summary">
+        <p><strong>Evidence:</strong> {source}</p>
         <p><strong>Original:</strong> {html.escape(data.get('original_description', 'N/A'))}</p>
         <p class="best"><strong>Best:</strong> {html.escape(data.get('best_description', 'N/A'))}</p>
         <p><strong>Best Score:</strong> {data.get('best_score', 'N/A')} {'(test)' if best_test_score else '(train)'}</p>
@@ -223,23 +221,6 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
         train_by_query = {r["query"]: r for r in train_results}
         test_by_query = {r["query"]: r for r in test_results} if test_results else {}
 
-        # Compute aggregate correct/total runs across all retries
-        def aggregate_runs(results: list[dict]) -> tuple[int, int]:
-            correct = 0
-            total = 0
-            for r in results:
-                runs = r.get("runs", 0)
-                triggers = r.get("triggers", 0)
-                total += runs
-                if r.get("should_trigger", True):
-                    correct += triggers
-                else:
-                    correct += runs - triggers
-            return correct, total
-
-        train_correct, train_runs = aggregate_runs(train_results)
-        test_correct, test_runs = aggregate_runs(test_results)
-
         # Determine score classes
         def score_class(correct: int, total: int) -> str:
             if total > 0:
@@ -250,15 +231,15 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
                     return "score-ok"
             return "score-bad"
 
-        train_class = score_class(train_correct, train_runs)
-        test_class = score_class(test_correct, test_runs)
+        train_class = score_class(train_passed, train_total)
+        test_class = score_class(test_passed, test_total) if test_total else ""
 
         row_class = "best-row" if iteration == best_iter else ""
 
         html_parts.append(f"""            <tr class="{row_class}">
                 <td>{iteration}</td>
-                <td><span class="score {train_class}">{train_correct}/{train_runs}</span></td>
-                <td><span class="score {test_class}">{test_correct}/{test_runs}</span></td>
+                <td><span class="score {train_class}">{train_passed}/{train_total}</span></td>
+                <td><span class="score {test_class}">{f"{test_passed}/{test_total}" if test_total else "—"}</span></td>
                 <td class="description">{html.escape(description)}</td>
 """)
 
@@ -311,12 +292,12 @@ def main():
     if args.input == "-":
         data = json.load(sys.stdin)
     else:
-        data = json.loads(Path(args.input).read_text())
+        data = json.loads(Path(args.input).read_text(encoding="utf-8"))
 
     html_output = generate_html(data, skill_name=args.skill_name)
 
     if args.output:
-        Path(args.output).write_text(html_output)
+        Path(args.output).write_text(html_output, encoding="utf-8")
         print(f"Report written to {args.output}", file=sys.stderr)
     else:
         print(html_output)

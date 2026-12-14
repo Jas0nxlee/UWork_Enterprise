@@ -679,7 +679,7 @@ struct AppDrawer: View {
     private var drawerBrandBar: some View {
         let searchItem = content.menuItems.first { $0.id == "search-task" }
         return HStack(alignment: .center, spacing: 8) {
-            Text("LobsterAI")
+            Text(L10n.source("UWork"))
                 .tracking(-0.4)
                 .lobsterFont(size: 21, weight: .bold)
                 .foregroundColor(LobsterTheme.Colors.titleText)

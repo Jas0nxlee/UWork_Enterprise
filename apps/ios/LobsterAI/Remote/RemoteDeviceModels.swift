@@ -191,6 +191,7 @@ struct RemoteDesktopDevice: Codable, Equatable, Identifiable {
             || normalizedInstance == "默认配置"
             || normalizedInstance == "default"
             || normalizedInstance == "lobsterai"
+            || normalizedInstance == "uwork"
         let values = [hostName, isDefaultInstance ? nil : instanceLabel]
             .compactMap { $0 }
             .filter { !$0.isEmpty && $0 != displayName }

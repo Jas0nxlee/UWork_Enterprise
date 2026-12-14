@@ -124,7 +124,7 @@ internal fun InstallationConsentScreen(
         append(copy("period"))
     }
     Box(Modifier.fillMaxSize().background(auxiliary)) {
-        Text("LobsterAI",
+        Text("UWork",
             Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp),
             color = title,
             style = LobsterTypography.DisplayTitle)

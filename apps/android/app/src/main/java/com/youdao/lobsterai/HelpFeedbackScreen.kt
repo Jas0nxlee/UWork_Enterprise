@@ -94,7 +94,7 @@ internal fun HelpFeedbackScreen(language: AppLanguage, modifier: Modifier = Modi
             .navigationContentInset().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Section(t("获取帮助", "Get Help")) {
                 ActionRow(t("用户手册", "User Manual"),
-                    t("了解 LobsterAI 的功能与使用方法", "Learn about LobsterAI features and how to use them"), external = true) {
+                    t("了解 UWork 的功能与使用方法", "Learn about UWork features and how to use them"), external = true) {
                     open("https://lobsterai.youdao.com/#/docs/lobsterai_user_manual", "open_manual")
                 }
                 Divider()
@@ -105,7 +105,7 @@ internal fun HelpFeedbackScreen(language: AppLanguage, modifier: Modifier = Modi
             }
             Section(t("联系我们", "Contact Us")) {
                 ActionRow(t("意见反馈", "Feedback"),
-                    t("告诉我们遇到的问题，帮助 LobsterAI 做得更好", "Tell us about issues you encounter and help improve LobsterAI"), R.drawable.profile_conversation, action = onFeedback)
+                    t("告诉我们遇到的问题，帮助 UWork 做得更好", "Tell us about issues you encounter and help improve UWork"), R.drawable.profile_conversation, action = onFeedback)
                 Divider()
                 val large = LocalDensity.current.fontScale > 1.3f
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

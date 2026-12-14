@@ -12,7 +12,7 @@ import { RemoteHistoryRestore, RemoteInitializationFailure } from '../../shared/
 import { AuthSessionRequestError } from '../libs/authSessionManager';
 import {
   clearLlmUsageContexts, configureLlmUsageContextResolver, getLlmUsageContext,
-  getLlmUsageHeaders, LlmUsageHeader, registerLlmUsageContext,
+  getLlmUsageHeaders, LlmUsageHeader, matchesUsageOrigin, registerLlmUsageContext, usageServerKey,
 } from '../libs/llmUsageContext';
 import { clearNativeRunTurnUsage, recordNativeRunLlmTrace } from '../libs/nativeRunTurnUsage';
 import { RemoteInitializationError } from './remoteInitialization';
@@ -42,7 +42,7 @@ it.each([false, true])('does not recover or register inaccessible turn usage (pe
   const canView = vi.fn(() => accessible);
   const updateMessage = vi.fn();
   const sandbox = {
-    configureLlmUsageContextResolver, getAuthSessionKey: () => owner,
+    configureLlmUsageContextResolver, matchesUsageOrigin, usageServerKey, getAuthSessionKey: () => owner,
     getCoworkStore: () => ({ findUserMessageByTrace: () => target, updateMessage }),
     canViewCoworkSession: canView, getCurrentMediaAccountScope: () => scope,
     getServerApiBaseUrl: () => 'https://example.invalid',
@@ -68,6 +68,12 @@ it.each([false, true])('does not recover or register inaccessible turn usage (pe
       [LlmUsageHeader.UserMessage]: encodeURIComponent(target.message.content),
     });
     expect(updateMessage).toHaveBeenCalledTimes(persisted ? 0 : 1);
+    if (!persisted) {
+      expect(updateMessage.mock.calls[0][2].metadata.llmTrace.usageContext).toEqual({
+        sessionId: target.sessionId, ownerAccountKey: scope.ownerAccountKey,
+        serverKey: usageServerKey(sandbox.getServerApiBaseUrl()),
+      });
+    }
   } finally {
     configureLlmUsageContextResolver(undefined);
     clearLlmUsageContexts();

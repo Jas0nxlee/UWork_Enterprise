@@ -282,18 +282,18 @@ const translations: Record<LanguageType, Record<string, string>> = {
       '本次消息过大，请减少附件、压缩图片或拆分提交。（单次整体需小于 30MB）',
     coworkErrorCouldNotProcessPdf: '无法处理 PDF 文件。',
     coworkErrorModelNotFound: '请求的模型不存在或不可用。',
-    coworkGatewaySessionSyncTimeout: 'OpenClaw 引擎响应缓慢，消息尚未发送。请等待 1~2 分钟后重新发送；若频繁出现，请检查系统内存与磁盘占用，并将 UWork 加入杀毒软件白名单。',
+    coworkGatewaySessionSyncTimeout: 'UWork 引擎响应缓慢，消息尚未发送。请等待 1~2 分钟后重新发送；若频繁出现，请检查系统内存与磁盘占用，并将 UWork 加入杀毒软件白名单。',
     coworkErrorTranscriptOversized: '该任务的历史记录过大。为保护 AI 引擎，本次消息未发送；请新建任务继续，原任务记录仍会保留。',
     coworkErrorGatewayHeapOutOfMemory: '本地 AI 引擎内存不足并已自动重启。当前任务可能过大，请等待恢复后在新任务中继续。',
     coworkErrorWorkspaceAliasRepointed: 'AI 引擎无法确认工作区目录：它被移动过，或被替换成了指向其他位置的链接，本次消息未发送。请恢复原来的目录或链接后重试；如果问题持续，请联系客服并附上日志。',
     coworkErrorGatewayDisconnected: 'AI 引擎连接中断，请重试。',
     coworkErrorServiceRestart: 'AI 引擎正在重启，请稍后重试。',
     coworkErrorGatewayDraining: 'AI 引擎正在重启中，请稍等片刻后重试。',
-    openClawConfigApplyPending: 'OpenClaw 正在应用配置，请稍后重试。',
+    openClawConfigApplyPending: 'UWork 正在应用配置，请稍后重试。',
     openClawConfigApplyPendingForModel:
       '所选模型的最新设置尚未确认生效。请稍后重新发送；如有任务运行，配置会在任务结束后应用。',
     openClawConfigApplyOverdue:
-      'OpenClaw 正在等待活动任务结束后应用配置。请完成或停止活动任务，然后重试。',
+      'UWork 正在等待活动任务结束后应用配置。请完成或停止活动任务，然后重试。',
     openClawConfigApplyStalled: '最新配置在重启 AI 引擎后仍无法应用（{detail}）。',
     coworkErrorModelResponseTimeout: '模型响应超时，请稍后重试。',
     coworkErrorNetworkError: '网络连接失败，请检查网络设置。',
@@ -425,7 +425,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imUnknownPlatform: '未知平台。',
 
     // QQ
-    imQqOpenClawHint: 'QQ 通过 OpenClaw 运行时运行，Bot 将在 OpenClaw Gateway 启动后自动连接。',
+    imQqOpenClawHint: '启用并保存配置后，UWork 会在引擎就绪时自动连接 QQ 机器人。',
     imQqMentionHint: '频道中需 @机器人 触发对话，也支持私信和群聊。',
     imQqAuthPassed: 'QQ 鉴权通过（AccessToken 已获取）。',
     imEmailImapAuthPassed: 'IMAP 邮箱登录验证通过。',
@@ -445,7 +445,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imTelegramCheckToken: '请检查 Bot Token 是否正确。',
     imTelegramCheckTokenNetwork: '请检查 Bot Token 是否正确，且网络通畅。',
     imTelegramOpenClawHint:
-      'Telegram 通过 OpenClaw 运行时运行，Bot 将在 OpenClaw Gateway 启动后自动连接。',
+      '启用并保存配置后，UWork 会在引擎就绪时自动连接 Telegram 机器人。',
 
     // Discord
     imDiscordMissingBotToken: '缺少必要配置项: botToken',
@@ -454,7 +454,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imDiscordAuthFailed: 'Discord Bot 鉴权失败: {error}',
     imDiscordCheckTokenNetwork: '请检查 Bot Token 是否正确，且网络通畅。',
     imDiscordOpenClawHint:
-      'Discord 通过 OpenClaw 运行时运行，Bot 将在 OpenClaw Gateway 启动后自动连接。',
+      '启用并保存配置后，UWork 会在引擎就绪时自动连接 Discord 机器人。',
     imDiscordGroupMention: 'Discord 群聊中仅响应 @机器人的消息。',
 
     // Feishu
@@ -463,7 +463,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imFeishuAuthFailed: '飞书鉴权失败: {error}',
     imFeishuCheckAppIdSecret: '请检查 App ID 和 App Secret 是否正确。',
     imFeishuOpenClawHint:
-      '飞书通过 OpenClaw 运行时运行，Bot 将在 OpenClaw Gateway 启动后自动连接。',
+      '启用并保存配置后，UWork 会在引擎就绪时自动连接飞书机器人。',
     imFeishuGroupMention: '飞书群聊中仅响应 @机器人的消息。',
     imFeishuGroupMentionSuggestion: '请在群聊中使用 @机器人 + 内容触发对话。',
     imFeishuEventSubscription: '飞书需要开启消息事件订阅（im.message.receive_v1）才能收消息。',
@@ -477,7 +477,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imDingtalkCheckClientIdSecret:
       '请检查 Client ID 和 Client Secret 是否正确，且机器人权限已开通。',
     imDingtalkOpenClawHint:
-      '钉钉通过 OpenClaw 运行时运行，Bot 将在 OpenClaw Gateway 启动后自动连接。',
+      '启用并保存配置后，UWork 会在引擎就绪时自动连接钉钉机器人。',
     imDingtalkBotMembership: '钉钉机器人需被加入目标会话并具备发言权限。',
     imDingtalkBotMembershipSuggestion: '请确认机器人在目标会话中，且企业权限配置允许收发消息。',
 
@@ -489,8 +489,8 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imWecomDuplicateBot: '本机的「{name}」已启用同一 Bot ID。如需切换，请先关闭该机器人。',
     imWecomConfigReady: '企业微信配置已就绪（Bot ID: {botId}）。',
     imWecomOpenClawHint:
-      '企业微信通过 OpenClaw 运行时运行，Bot 将在 OpenClaw Gateway 启动后自动连接。',
-    imWecomConfigReadyOpenClaw: '企业微信配置已就绪（Bot ID: {botId}），通过 OpenClaw 运行。',
+      '启用并保存配置后，UWork 会在引擎就绪时自动连接企业微信机器人。',
+    imWecomConfigReadyOpenClaw: 'UWork 企业微信机器人配置已就绪（Bot ID: {botId}）。',
 
     // Weixin
     imWeixinNotEnabled: '微信渠道当前未启用。',
@@ -551,13 +551,13 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imWeixinEnableSuggestion: '请启用微信渠道后重新测试连通性。',
     imWeixinConfigReady: '微信配置已就绪。',
     imWeixinOpenClawHint:
-      '微信通过 AI 引擎运行，Bot 将在保存配置且引擎就绪后自动连接。',
+      '启用并保存配置后，UWork 会在引擎就绪时自动连接微信机器人。',
     imWeixinConfigReadyOpenClaw: '微信配置已就绪。',
 
     // NIM
     imNimFillCredentials: '请补全 AppKey、Account 和 Token 后重新测试连通性。',
     imNimConfigReady: '云信配置已就绪（Account: {account}）。',
-    imNimOpenClawHint: '云信通过 OpenClaw 运行时运行，Bot 将在 OpenClaw Gateway 启动后自动连接。',
+    imNimOpenClawHint: '启用并保存配置后，UWork 会在引擎就绪时自动连接云信机器人。',
     imNimP2pOnly: '云信 IM 当前仅支持 P2P（私聊）消息。',
     imNimP2pOnlySuggestion: '请通过私聊方式向机器人账号发送消息触发对话。',
 
@@ -627,7 +627,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     emailMissingPassword: '实例「{name}」使用 IMAP 模式但未填写密码',
     emailMissingApiKey: '实例「{name}」使用 WebSocket 模式但未填写 API Key',
     emailInvalidApiKey: '实例「{name}」的 API Key 格式不正确（应以 ck_ 开头）',
-    emailGatewayRestarting: '正在重启 OpenClaw Gateway...',
+    emailGatewayRestarting: '正在重启 UWork 邮箱服务...',
     emailDeleteConfirm: '确定要删除邮箱账号「{name}」吗？',
     emailEnterValidEmailFirst: '请先填写有效的邮箱地址',
     emailVerifyInBrowserAndPaste: '请在浏览器中完成验证，然后将 API Key 粘贴回来',
@@ -909,18 +909,18 @@ const translations: Record<LanguageType, Record<string, string>> = {
       'This message is too large. Reduce attachments, compress images, or split it up. (Keep each message under about 30 MB.)',
     coworkErrorCouldNotProcessPdf: 'Unable to process the PDF file.',
     coworkErrorModelNotFound: 'The requested model does not exist or is unavailable.',
-    coworkGatewaySessionSyncTimeout: 'The OpenClaw engine is responding slowly and your message has not been sent. Please wait a minute or two and resend. If this happens frequently, check system memory and disk usage, and add UWork to your antivirus allowlist.',
+    coworkGatewaySessionSyncTimeout: 'The UWork engine is responding slowly and your message has not been sent. Please wait a minute or two and resend. If this happens frequently, check system memory and disk usage, and add UWork to your antivirus allowlist.',
     coworkErrorTranscriptOversized: 'This task history is too large. The message was not sent to protect the AI engine. Continue in a new task; the original task will be preserved.',
     coworkErrorGatewayHeapOutOfMemory: 'The local AI engine ran out of memory and is restarting automatically. This task may be too large; wait for recovery and continue in a new task.',
     coworkErrorWorkspaceAliasRepointed: 'The AI engine could not verify the workspace folder because it was moved or replaced with a link to another location. The message was not sent. Restore the original folder or link and retry; if the problem continues, contact support with your logs.',
     coworkErrorGatewayDisconnected: 'AI engine connection lost. Please retry.',
     coworkErrorServiceRestart: 'AI engine is restarting. Please try again later.',
     coworkErrorGatewayDraining: 'AI engine is restarting. Please wait a moment and try again.',
-    openClawConfigApplyPending: 'OpenClaw is applying configuration. Please try again shortly.',
+    openClawConfigApplyPending: 'UWork is applying configuration. Please try again shortly.',
     openClawConfigApplyPendingForModel:
       "The latest settings for the selected model haven't been confirmed as applied. Please try sending again shortly. If tasks are running, the settings will be applied after they finish.",
     openClawConfigApplyOverdue:
-      'OpenClaw is waiting for active tasks to finish before applying configuration. Complete or stop the active tasks, then try again.',
+      'UWork is waiting for active tasks to finish before applying configuration. Complete or stop the active tasks, then try again.',
     openClawConfigApplyStalled: 'The latest configuration still could not be applied after restarting the AI engine ({detail}).',
     coworkErrorModelResponseTimeout: 'The model response timed out. Please try again.',
     coworkErrorNetworkError: 'Network connection failed. Please check your network settings.',
@@ -1072,7 +1072,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
 
     // QQ
     imQqOpenClawHint:
-      'QQ runs via OpenClaw runtime. The bot will connect automatically when OpenClaw Gateway starts.',
+      'Enable the QQ bot and save its settings. UWork will connect automatically when the engine is ready.',
     imQqMentionHint:
       '@mention the bot in channels to start a conversation. Direct messages and group chats are also supported.',
     imQqAuthPassed: 'QQ authentication passed (AccessToken obtained).',
@@ -1095,7 +1095,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imTelegramCheckTokenNetwork:
       'Please check that the Bot Token is correct and the network is reachable.',
     imTelegramOpenClawHint:
-      'Telegram runs via OpenClaw runtime. The bot will connect automatically when OpenClaw Gateway starts.',
+      'Enable the Telegram bot and save its settings. UWork will connect automatically when the engine is ready.',
 
     // Discord
     imDiscordMissingBotToken: 'Missing required configuration: botToken',
@@ -1105,7 +1105,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imDiscordCheckTokenNetwork:
       'Please check that the Bot Token is correct and the network is reachable.',
     imDiscordOpenClawHint:
-      'Discord runs via OpenClaw runtime. The bot will connect automatically when OpenClaw Gateway starts.',
+      'Enable the Discord bot and save its settings. UWork will connect automatically when the engine is ready.',
     imDiscordGroupMention: 'Discord only responds to @mentioned messages in group chats.',
 
     // Feishu
@@ -1115,7 +1115,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imFeishuAuthFailed: 'Feishu authentication failed: {error}',
     imFeishuCheckAppIdSecret: 'Please check that the App ID and App Secret are correct.',
     imFeishuOpenClawHint:
-      'Feishu runs via OpenClaw runtime. The bot will connect automatically when OpenClaw Gateway starts.',
+      'Enable the Feishu bot and save its settings. UWork will connect automatically when the engine is ready.',
     imFeishuGroupMention: 'Feishu only responds to @mentioned messages in group chats.',
     imFeishuGroupMentionSuggestion:
       'Please @mention the bot in group chats to start a conversation.',
@@ -1133,7 +1133,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imDingtalkCheckClientIdSecret:
       'Please check that the Client ID and Client Secret are correct and that bot permissions are enabled.',
     imDingtalkOpenClawHint:
-      'DingTalk runs via OpenClaw runtime. The bot will connect automatically when OpenClaw Gateway starts.',
+      'Enable the DingTalk bot and save its settings. UWork will connect automatically when the engine is ready.',
     imDingtalkBotMembership:
       'The DingTalk bot must be added to the target conversation with messaging permissions.',
     imDingtalkBotMembershipSuggestion:
@@ -1147,9 +1147,9 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imWecomDuplicateBot: '“{name}” already uses this Bot ID on this device. Turn it off before switching.',
     imWecomConfigReady: 'WeCom configuration is ready (Bot ID: {botId}).',
     imWecomOpenClawHint:
-      'WeCom runs via OpenClaw runtime. The bot will connect automatically when OpenClaw Gateway starts.',
+      'Enable the WeCom bot and save its settings. UWork will connect automatically when the engine is ready.',
     imWecomConfigReadyOpenClaw:
-      'WeCom configuration is ready (Bot ID: {botId}), running via OpenClaw.',
+      'UWork is configured for the WeCom bot (Bot ID: {botId}).',
 
     // Weixin
     imWeixinNotEnabled: 'WeChat channel is not currently enabled.',
@@ -1210,7 +1210,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     imWeixinEnableSuggestion: 'Please enable the WeChat channel and test connectivity again.',
     imWeixinConfigReady: 'WeChat configuration is ready.',
     imWeixinOpenClawHint:
-      'WeChat runs via the AI engine. The bot will connect automatically once saved and ready.',
+      'Enable the WeChat bot and save its settings. UWork will connect automatically when the engine is ready.',
     imWeixinConfigReadyOpenClaw: 'WeChat configuration is ready.',
 
     // NIM
@@ -1218,7 +1218,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
       'Please provide the AppKey, Account, and Token and test connectivity again.',
     imNimConfigReady: 'NIM configuration is ready (Account: {account}).',
     imNimOpenClawHint:
-      'NIM runs via OpenClaw runtime. The bot will connect automatically when OpenClaw Gateway starts.',
+      'Enable the NIM bot and save its settings. UWork will connect automatically when the engine is ready.',
     imNimP2pOnly: 'NIM currently only supports P2P (direct) messages.',
     imNimP2pOnlySuggestion:
       'Please send a direct message to the bot account to start a conversation.',
@@ -1291,7 +1291,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     emailMissingPassword: 'Instance "{name}" uses IMAP mode but password is missing',
     emailMissingApiKey: 'Instance "{name}" uses WebSocket mode but API Key is missing',
     emailInvalidApiKey: 'Instance "{name}" has invalid API Key format (should start with ck_)',
-    emailGatewayRestarting: 'Restarting OpenClaw Gateway...',
+    emailGatewayRestarting: 'Restarting the UWork email service...',
     emailDeleteConfirm: 'Delete email account "{name}"?',
     emailEnterValidEmailFirst: 'Please enter a valid email address first',
     emailVerifyInBrowserAndPaste:

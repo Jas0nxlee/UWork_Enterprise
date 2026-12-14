@@ -68,6 +68,7 @@ import {
   type CoworkSessionFilterQuery,
 } from '../shared/cowork/sessionFilter';
 import {
+  canonicalDshAgentPresetId,
   type DshPermissionPreset,
   parseDshPermissionPreset,
 } from '../shared/dshEngine/hostConstants';
@@ -86,6 +87,7 @@ import {
 } from '../shared/providers/modelThinking';
 import type { RemoteOwner } from '../shared/remote/constants';
 import { RemoteTelemetryEvent } from '../shared/remote/telemetry';
+import { canonicalSkillId } from '../shared/skills/constants';
 import { AgentAccessError, AgentOwnerStore, scopedSessionVisibilitySql } from './agentOwnership';
 import { t } from './i18n';
 import {
@@ -101,6 +103,7 @@ import { CoworkMessageVersionStore } from './libs/coworkMessageVersionStore';
 import { getDefaultCoworkProjectDirectory } from './libs/coworkWorkingDirectory';
 import { readTranscriptPageRows } from './libs/dsh/dshTranscriptPageRows';
 import { LocalDshSessionDeletions } from './libs/dsh/localDshSessionDeletions';
+import type { LlmUsageOrigin } from './libs/llmUsageContext';
 import { compactMessageMetadataMedia } from './libs/mediaMetadataCompaction';
 import {
   type SessionProjection,
@@ -595,7 +598,7 @@ export interface CoworkMessageMetadata {
   /** User messages: trace carried by every model request of the turn. */
   llmTrace?: CoworkLlmTrace & {
     /** Local origin ownership survives history reconciliation and process reload. */
-    usageContext?: { sessionId: string; ownerAccountKey: string; serverBaseUrl: string };
+    usageContext?: LlmUsageOrigin;
   };
   /** User messages: credits and tokens the turn consumed on UWork models. */
   turnUsage?: CoworkTurnUsage;
@@ -1189,7 +1192,7 @@ export class CoworkStore {
     const thinkingLevel = options.thinkingLevel ?? '';
     const permissionPreset = parseDshPermissionPreset(options.permissionPreset);
     const dshAgentPreset = typeof options.dshAgentPreset === 'string' && options.dshAgentPreset.trim()
-      ? options.dshAgentPreset.trim()
+      ? canonicalDshAgentPresetId(options.dshAgentPreset)
       : null;
     const source = this.normalizeSessionSource(options.source ?? null);
 
@@ -1365,7 +1368,7 @@ export class CoworkStore {
     let activeSkillIds: string[] = [];
     if (row.active_skill_ids) {
       try {
-        activeSkillIds = JSON.parse(row.active_skill_ids);
+        activeSkillIds = [...new Set(normalizeStringIdList(JSON.parse(row.active_skill_ids)).map(canonicalSkillId))];
       } catch (e) {
         console.error('[CoworkStore] Failed to parse active_skill_ids for session', id, e);
         activeSkillIds = [];
@@ -1389,7 +1392,7 @@ export class CoworkStore {
       thinkingLevel: parseModelThinkingLevel(row.thinking_level) ?? '',
       executionMode: (row.execution_mode as CoworkExecutionMode) || 'local',
       permissionPreset: parseDshPermissionPreset(row.permission_preset),
-      dshAgentPreset: row.dsh_agent_preset?.trim() || null,
+      dshAgentPreset: canonicalDshAgentPresetId(row.dsh_agent_preset) || null,
       activeSkillIds,
       agentId: row.agent_id || 'main',
       imPlatform: this.normalizeIMPlatform(row.im_platform),
@@ -4476,7 +4479,7 @@ export class CoworkStore {
     created_at: number;
     updated_at: number;
   }): Agent {
-    const skillIds = parseStringIdList(row.skill_ids);
+    const skillIds = [...new Set(parseStringIdList(row.skill_ids).map(canonicalSkillId))];
     const subagentCollaborationMode = normalizeSubagentCollaborationMode(row.subagent_collaboration_mode);
     const subagentAllowAgentIds = parseStringIdList(row.subagent_allow_agent_ids);
     return {

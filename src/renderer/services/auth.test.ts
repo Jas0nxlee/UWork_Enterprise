@@ -67,7 +67,7 @@ describe('pricing catalog model mapping', () => {
     expect(model).toMatchObject({
       id: 'qwen3.7-plus',
       name: 'Qwen3.7-Plus',
-      provider: 'LobsterAI Plan',
+      provider: 'UWork Plan',
       providerKey: ProviderName.LobsteraiServer,
       isServerModel: true,
       accessible: false,
@@ -112,6 +112,7 @@ describe('pricing catalog model mapping', () => {
 
     expect(models.map(model => model.id)).toEqual(['MiniMax-M3']);
     expect(models[0].accessible).toBe(false);
+    expect(models[0].provider).toBe('UWork');
   });
 });
 
@@ -187,6 +188,7 @@ describe('authenticated server model mapping', () => {
     }]);
 
     expect(model.id).toBe('deepseek-v4-flash');
+    expect(model.provider).toBe('UWork');
     expect(model.supportsThinking).toBe(true);
     expect(model.thinkingConfig).toBeUndefined();
   });

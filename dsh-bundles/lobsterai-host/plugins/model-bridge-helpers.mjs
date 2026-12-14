@@ -63,7 +63,7 @@ const THINKING_LEVEL_SET = new Set(THINKING_LEVELS);
 const NON_OFF_THINKING_LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const USER_CONTEXT_WINDOW_PREFIX = 'user-context:';
 export const CONTEXT_WINDOW_EXCEEDED_CODE = 'CONTEXT_WINDOW_EXCEEDED';
-export const LOBSTER_PREFLIGHT_OVERFLOW_PREFIX = 'LobsterAI context preflight:';
+export const LOBSTER_PREFLIGHT_OVERFLOW_PREFIX = 'UWork context preflight:';
 const PI_AI_SILENT_OVERFLOW_PREFIX = 'pi-ai detected context overflow for model ';
 const DEFAULT_PREFLIGHT_OUTPUT_RESERVE = 8_192;
 const BLOCK_ESTIMATE_OVERHEAD = 4;
@@ -1136,7 +1136,7 @@ export async function* reconcileSessionWindowOverflowStream(source, context, log
         && observedPromptTokens <= sessionWindow
       ) {
         logger?.warn?.(
-          `[LobsterAI:ModelBridge] accepted completed stop response for "${context.provider ?? 'unknown'}/${context.model ?? 'unknown'}": `
+          `[UWork:ModelBridge] accepted completed stop response for "${context.provider ?? 'unknown'}/${context.model ?? 'unknown'}": `
           + `usage ${observedPromptTokens} <= session context window ${sessionWindow} (adapter static window was ${adapterCatalogWindow})`,
         );
         yield {
@@ -1157,7 +1157,7 @@ export async function* reconcileSessionWindowOverflowStream(source, context, log
       ) {
         const modelLabel = context.model ?? 'unknown';
         logger?.warn?.(
-          `[LobsterAI:ModelBridge] detected zero-output length overflow for "${context.provider ?? 'unknown'}/${modelLabel}": `
+          `[UWork:ModelBridge] detected zero-output length overflow for "${context.provider ?? 'unknown'}/${modelLabel}": `
           + `usage ${observedPromptTokens} >= 99% of session context window ${sessionWindow}`,
         );
         yield {

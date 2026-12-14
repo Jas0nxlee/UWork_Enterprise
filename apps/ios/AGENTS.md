@@ -1,6 +1,6 @@
-# LobsterAI iOS — Agent & Contributor Guide (`AGENTS.md`)
+# UWork iOS — Agent & Contributor Guide (`AGENTS.md`)
 
-This directory contains the **open-source** main iOS application for LobsterAI. All code, documentation, and configuration committed here must remain 100% safe for public open-source distribution.
+This directory contains the **open-source** main iOS application for UWork. The workspace, scheme and source folders retain their original build identifiers. All code, documentation, and configuration committed here must remain 100% safe for public open-source distribution.
 
 ## 1. Open-Source Boundary (Strict)
 

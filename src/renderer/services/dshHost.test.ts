@@ -442,9 +442,10 @@ describe('dshHostService plugin operations', () => {
 
   test('sanitizes, persists, and broadcasts DSH agent preset settings', async () => {
     expect(sanitizeDshAgentPresetSettings(null)).toEqual(DEFAULT_DSH_AGENT_PRESET_SETTINGS);
+    expect(sanitizeDshAgentPresetSettings({ defaultPresetId: ' lobsterai ' }).defaultPresetId).toBe('uwork');
     expect(sanitizeDshAgentPresetSettings({ enabled: true, defaultPresetId: '  ' })).toEqual({
       enabled: true,
-      defaultPresetId: 'lobsterai',
+      defaultPresetId: 'uwork',
     });
 
     const dispatched: Array<{ type: string; detail: unknown }> = [];

@@ -6,15 +6,15 @@
 
 ## 登录方式
 
-> **安全约束：** 主动登录须通过 [login.sh](../scripts/login.sh)，遵守 [SKILL.md](../SKILL.md) 的「登录确认」。领取、刷新与保存由 CLI 完成，Skill 不读取凭据文件。
+> **安全约束：** 主动登录须通过 [login.sh](../scripts/login.sh)，将 `<本技能目录>` 替换为 UWork 加载技能时返回的真实目录，并遵守 [SKILL.md](../SKILL.md) 中的授权确认要求。领取、刷新与保存由 CLI 完成，Skill 不读取凭据文件。
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/login.sh              # 主动登录
+bash "<本技能目录>/scripts/login.sh"              # 主动登录
 # 仅本会话、同一授权流程已明确同意时：
-bash ${CLAUDE_SKILL_DIR}/scripts/login.sh --confirmed
+bash "<本技能目录>/scripts/login.sh" --confirmed
 ```
 
-普通业务直接调用 CLI，记忆操作仍使用原包装脚本，不增加登录预检。正文搜索例外：先用 `login.sh --continue-task` 准备凭据，成功后查询会员再搜索。
+普通业务直接调用 CLI，不增加登录预检。正文搜索例外：先用 `login.sh --continue-task` 准备凭据，成功后查询会员再搜索。
 
 所有 `bdpan` 调用（含 `whoami`）附加 `--auth-flow cli --skill-name baidu-drive --skill-version "<本 Skill 的 VERSION 实际值>"`；包装脚本自行透传。同一流程已确认时，业务命令加 `--auth-confirmed`；新会话无确认记录则不带确认标记。已有有效凭据或已有 key 的单次领取无需重复确认，旧 `--yes`、`--accept-disclaimer` 不替代本会话确认。
 
@@ -23,7 +23,7 @@ bash ${CLAUDE_SKILL_DIR}/scripts/login.sh --confirmed
 | 登录退出码 0、`code=0`、`data.status=authenticated` | 凭据可用；主动登录展示 CLI 返回的 `data.message`：已登录时使用“您已登录百度网盘，无需重复授权。现在可以直接说：”，新登录成功时使用“登录成功，现在可以使用百度网盘了。您可以直接说：”，随后展示完整五条 `data.examples`。`--continue-task` 成功时静默；业务结果按各命令原有格式处理 |
 | `confirmation_required` | 先说明 CLI 已明确给出的链接过期或授权失效原因（如有），再按 SKILL.md「登录确认」的固定话术说明权限和安全须知，结束本轮等待普通对话中明确回复同意或取消；不用弹窗或选择按钮。确认后的新入口由 CLI 在 `data.message` 中带上原因，原样展示，不重复补充。 |
 | `authorization_required` | 同一条回复展示完整 `data.auth_url`、CLI 说明和全部五条 `data.examples`，随后结束本轮 |
-| `upgrade_required` | 展示 Skill 升级提示，按原有更新规则取得用户同意；不静默更新，检查最低版本及实际分发包是否支持新流程 |
+| `upgrade_required` | 展示 Skill 升级提示，按 [安装和更新](./bdpan-commands.md#安装和更新) 的要求取得用户同意；不静默更新，检查最低版本及实际分发包是否支持新流程 |
 | 暂时无法查询或领取（网络、服务异常） | 原样展示 CLI 的“暂时无法检查百度网盘授权，请稍后重试本次请求。”并停止；不当作未登录，不自动 logout、清理配置或重新申请链接 |
 | 保存或格式错误 | 提示真实原因并停止，处理方式同上 |
 

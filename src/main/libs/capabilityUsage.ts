@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from 'crypto';
 import path from 'path';
 
 import { catalogAnalyticsId, UsageAnalytics, type UsageParams } from '../../shared/analytics/usage';
+import { publicToolName, UWorkToolName } from '../../shared/dshEngine/toolNames';
 
 export const CapabilityKind = {
   Tool: 'tool',
@@ -72,8 +73,9 @@ export function classifyCapability(
   getMcpServerNames?: () => Iterable<string>,
 ): UsageParams & { capabilityKind: string } {
   const normalized = name.toLowerCase();
-  if (/^lobsterai_(image|video)_generate$/.test(normalized))
-    return { capabilityKind: CapabilityKind.Media, toolName: normalized };
+  const mediaName = publicToolName(normalized);
+  if (mediaName === UWorkToolName.ImageGenerate || mediaName === UWorkToolName.VideoGenerate)
+    return { capabilityKind: CapabilityKind.Media, toolName: mediaName };
   const record = input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
   const file = record.path ?? record.file_path;
   let skill: AnalyticsSkill | undefined;

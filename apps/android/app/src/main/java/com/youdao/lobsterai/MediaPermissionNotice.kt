@@ -2,7 +2,7 @@ package com.youdao.lobsterai
 
 /** Source strings are translated at presentation time, including after language changes. */
 internal enum class MediaPermissionNotice(val title: String, val message: String) {
-    CAMERA("无法打开相机", "未获得相机权限，请在系统设置中允许 LobsterAI 使用相机。\n\n" + MediaPermissionPurpose.CAMERA),
+    CAMERA("无法打开相机", "未获得相机权限，请在系统设置中允许 UWork 使用相机。\n\n" + MediaPermissionPurpose.CAMERA),
     MICROPHONE("语音输入不可用", MobileAsrFailure.MICROPHONE_PERMISSION_DENIED.userMessage + "\n\n" + MediaPermissionPurpose.MICROPHONE),
 }
 

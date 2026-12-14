@@ -2420,7 +2420,7 @@ class MainActivity : ComponentActivity() {
                     recordNavigation("model_picker", if (cloudDetail) "cloud_followup" else "cloud_new")
                     showHomeModelPicker = true
                 }
-                selectedDevice == null && selectedHomeDevice?.isSyncOnly == true -> showHomeAlert("模型信息暂不可用", t("若要发送任务，请在电脑端开启“允许手机连接此电脑”。"))
+                selectedDevice == null && selectedHomeDevice?.isSyncOnly == true -> showHomeAlert("模型信息暂不可用", t("若要发送任务，请在电脑端开启“允许手机访问本机任务”。"))
                 selectedDevice == null -> showHomeAlert("尚未连接电脑", "请先连接并选择一台电脑。")
                 metadata?.input?.let { it.schemaVersions.contains(2) && it.modelSelection } == true -> {
                     recordNavigation("model_picker", "new_task")
@@ -3186,7 +3186,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.alignByBaseline(), color = if (locked) secondaryText else MaterialTheme.colorScheme.onSurface,
                                 style = LobsterTypography.CardTitle)
                         }
-                        subtitle?.takeIf { it.isNotBlank() && !it.trim().equals("LobsterAI", ignoreCase = true) }?.let {
+                        subtitle?.takeIf { it.isNotBlank() && !it.trim().equals("LobsterAI", ignoreCase = true) && !it.trim().equals("UWork", ignoreCase = true) }?.let {
                             Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = LobsterTypography.Caption)
                         }
                     }
@@ -4823,7 +4823,7 @@ class MainActivity : ComponentActivity() {
         if (!remoteSyncEnabled) { requireLogin(Screen.DEVICES); return analytics.blocked("unavailable") }
         val device = homeExecutionDevice
         if (device == null && networkAvailable && selectedHomeDevice?.isSyncOnly == true) {
-            showHomeAlert("任务未提交", t("若要发送任务，请在电脑端开启“允许手机连接此电脑”。"))
+            showHomeAlert("任务未提交", t("若要发送任务，请在电脑端开启“允许手机访问本机任务”。"))
             return analytics.blocked("sync_only")
         }
         RemoteHomeSubmissionPolicy.connectionError(
@@ -5653,7 +5653,7 @@ class MainActivity : ComponentActivity() {
                 descriptions = listOf(t("发送图片、视频与反馈截图"), t("拍摄并发送照片"), t("语音输入与转文字")),
                 onSettings = ::openAppSettings,
                 footer = {
-                    ProfileUsageAnalyticsOption(analyticsEnabled, t("帮助改进 LobsterAI"),
+                    ProfileUsageAnalyticsOption(analyticsEnabled, t("帮助改进 UWork"),
                         t("允许发送基础使用统计，帮助我们改进功能体验。不会上传对话内容、文件内容或 API Key。")) { enabled ->
                         AppAnalytics.setUsageAnalyticsEnabled(application, enabled)
                         analyticsEnabled = analyticsPreferences.enabled
@@ -5725,7 +5725,7 @@ class MainActivity : ComponentActivity() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(32.dp))
-                    Image(painterResource(R.drawable.launch_logo), contentDescription = "LobsterAI",
+                    Image(painterResource(R.drawable.launch_logo), contentDescription = "UWork",
                         modifier = Modifier.size(84.dp).clip(RoundedCornerShape(20.dp)).border(.5.dp, drawerPalette().separator, RoundedCornerShape(20.dp))
                             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = ::onAboutLogoTap))
                     Spacer(Modifier.height(12.dp))
@@ -6153,14 +6153,14 @@ class MainActivity : ComponentActivity() {
                                         }
                                         fun openSyncErrorHelp() {
                                             syncHelp = true
-                                            recoveryMessage = if (device.availableForHomeTask) "电脑当前在线，仍可正常发送新任务，但历史记录同步暂时失败。请检查电脑网络是否稳定、确认桌面版 LobsterAI 正在运行，然后回到 App 点击刷新重试。"
-                                                else "电脑当前在线，但历史记录同步暂时失败。请检查电脑网络是否稳定、确认桌面版 LobsterAI 正在运行，然后回到 App 点击刷新重试。"
+                                            recoveryMessage = if (device.availableForHomeTask) "电脑当前在线，仍可正常发送新任务，但历史记录同步暂时失败。请检查电脑网络是否稳定、确认桌面版 UWork 正在运行，然后回到 App 点击刷新重试。"
+                                                else "电脑当前在线，但历史记录同步暂时失败。请检查电脑网络是否稳定、确认桌面版 UWork 正在运行，然后回到 App 点击刷新重试。"
                                         }
                                         fun openRecoveryHelp() {
                                             recoveryMessage = when {
-                                                connection?.resumeRequiresUpgrade == true -> "请先将这台电脑上的 LobsterAI 更新至支持恢复连接的版本，再进入“手机控制电脑”相关设置，恢复远程连接。完成后，回到 App，点击右上角刷新查看连接状态。"
-                                                removed -> "请在这台电脑上打开 LobsterAI，进入“手机控制电脑”相关设置，恢复远程连接。完成后，回到 App，点击右上角刷新查看连接状态。App 暂不支持直接重新连接电脑。"
-                                                else -> "请确认电脑已联网，并在 LobsterAI 中检查“手机控制电脑”相关设置。如果此前断开过电脑连接，请先在电脑端恢复；若提示需要更新，请先更新电脑版。完成后回到 App，点击右上角刷新。"
+                                                connection?.resumeRequiresUpgrade == true -> "请先更新电脑上的 UWork，再到“设置 → 设备管理”中开启“允许手机访问本机任务”，然后刷新设备列表。"
+                                                removed -> "请在电脑端打开 UWork，进入“设置 → 设备管理”，重新开启“允许手机访问本机任务”，再刷新手机上的设备列表。"
+                                                else -> "请确认电脑已联网，在电脑端 UWork 的“设置 → 设备管理”中检查“允许手机访问本机任务”。如有更新提示，请先更新电脑版，再刷新设备列表。"
                                             }
                                         }
                                         val cardShape = RoundedCornerShape(16.dp)
@@ -6302,7 +6302,7 @@ class MainActivity : ComponentActivity() {
                                                     }
                                                 }
                                                 if (!waitingForApproval && device.hasReadAccess && (needsHelp || isOnlineConnected)) {
-                                                    if (!needsHelp && device.isSyncOnly) Text(t("若要发送任务，请在电脑端开启“允许手机连接此电脑”。"), style = LobsterTypography.Caption)
+                                                    if (!needsHelp && device.isSyncOnly) Text(t("若要发送任务，请在电脑端开启“允许手机访问本机任务”。"), style = LobsterTypography.Caption)
                                                     RemoteDeviceButton(t(if (!device.availableForHomeTask && !isCurrentSelected) "切换到此电脑 · 查看历史" else if (!device.availableForHomeTask) "查看历史任务" else if (isCurrentSelected) "向此电脑发任务" else "切换到此电脑"),
                                                         if (isCurrentSelected && !needsHelp) RemoteDeviceButtonStyle.PRIMARY else RemoteDeviceButtonStyle.SECONDARY, Modifier.fillMaxWidth(),
                                                         trailingArrow = true, enabled = remoteBusyDeviceId == null && !cloudSubmitting && !remoteHomeSubmitting) {
@@ -6378,7 +6378,7 @@ class MainActivity : ComponentActivity() {
             else "此手机：$name · 识别码 $code"
         Row(Modifier.fillMaxWidth().clickable {
             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("LobsterAI", code))
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("UWork", code))
             LobsterHaptics.play(hapticView, LobsterHaptics.Event.Copied)
             copied = true
             copyCount++
@@ -7504,7 +7504,7 @@ class MainActivity : ComponentActivity() {
                         canStartVoiceInput = !lockedEmpty && !remoteCommandBusy,
                         onAttachment = {
                             focusManager.clearFocus(); keyboardController?.hide()
-                            if (detailDevice?.isSyncOnly == true) toast(t("若要发送任务，请在电脑端开启“允许手机连接此电脑”。"))
+                            if (detailDevice?.isSyncOnly == true) toast(t("若要发送任务，请在电脑端开启“允许手机访问本机任务”。"))
                             else if (supportsAttachments) showRemoteDetailAttachmentMenu = true
                             else {
                                 if (!remoteDetailMetadataLoading) refreshRemoteDetailMetadata()
@@ -7772,7 +7772,7 @@ class MainActivity : ComponentActivity() {
                         showUnavailableControlNotice -> item(key = "task-control-notice") {
                             if (detailDevice?.isSyncOnly == true) {
                                 RemoteConversationStatusNotice(t("电脑未开启手机远程控制"),
-                                    t("当前仅开启云端同步，草稿已保留。请在电脑端 LobsterAI 点击左下角“连接手机”并开启“允许手机连接此电脑”，或在“设置 → 设备管理”中开启。"),
+                                    t("当前仅开启云端同步，草稿已保留。请在电脑端 UWork 的“设置 → 设备管理”中开启“允许手机访问本机任务”。"),
                                     actionTitle = t(if (remoteLoading) "刷新中…" else "刷新状态"),
                                     action = if (remoteLoading) null else ({ refreshRemoteDevices() }))
                             } else {
@@ -9827,7 +9827,7 @@ class MainActivity : ComponentActivity() {
 
     private fun copyConversationMessage(messageId: String, value: String, userMessage: Boolean = false) {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("LobsterAI 回复", value))
+        clipboard.setPrimaryClip(ClipData.newPlainText("UWork 回复", value))
         AppAnalytics.record(RLogAction.CONVERSATION, "operation" to if (userMessage) "copy_user_message" else "copy_reply",
             "page" to if (screen == Screen.CLOUD_DETAIL) "cloud_conversation" else "conversation")
         LobsterHaptics.play(window.decorView, LobsterHaptics.Event.Copied)
@@ -10435,7 +10435,7 @@ class MainActivity : ComponentActivity() {
         val session = selectedSession ?: return analytics.blocked("target_changed")
         if (remoteOptimisticCreate?.sessionId == session.id) return analytics.blocked("busy")
         if (remoteSnapshot?.items?.firstOrNull { it.id == session.deviceId }?.isSyncOnly == true) {
-            toast(t("若要发送任务，请在电脑端开启“允许手机连接此电脑”。"))
+            toast(t("若要发送任务，请在电脑端开启“允许手机访问本机任务”。"))
             return analytics.blocked("sync_only")
         }
         // Voice results arrive asynchronously; recheck connectivity before attempting a send.

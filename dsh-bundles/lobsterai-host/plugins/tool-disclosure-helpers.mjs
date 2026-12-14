@@ -6,6 +6,7 @@
  * Zero DSH peer imports so Vitest can test them directly.
  */
 
+import { hostToolName, publicToolName } from './uwork-tool-aliases.mjs';
 import { computeDeniedUserMcpTools } from './mcp-tool-filter-helpers.mjs';
 
 export const GOAL_TOOL_NAMES = Object.freeze([
@@ -57,7 +58,7 @@ export const PROGRESSIVE_TOOL_GROUPS = Object.freeze([
     id: 'skin-manage',
     toolNames: ['lobsterai_skin_manage'],
     skills: ['skin-creator'],
-    label: 'LobsterAI 皮肤草稿创建、资源注册与应用',
+    label: 'UWork 皮肤草稿创建、资源注册与应用',
   },
 ]);
 
@@ -169,7 +170,7 @@ export function collectAdmittedCapabilitiesFromTools(headerTools) {
   const found = new Set();
   for (const tool of headerTools) {
     if (!tool || typeof tool.name !== 'string') continue;
-    const cap = resolveCapabilityForToolName(tool.name);
+    const cap = resolveCapabilityForToolName(hostToolName(tool.name));
     if (cap) found.add(cap);
   }
   return [...found];
@@ -294,7 +295,7 @@ export function evaluateSideChatToolGuard(toolName, isSideChat) {
     return undefined;
   }
   return {
-    reason: `Tool "${toolName}" is disabled in side conversations. Answer directly or ask the user to run this in the main conversation.`,
+    reason: `Tool "${publicToolName(toolName)}" is disabled in side conversations. Answer directly or ask the user to run this in the main conversation.`,
     info: {
       name: 'SideChatToolBlockedError',
       code: 'SIDE_CHAT_TOOL_BLOCKED',

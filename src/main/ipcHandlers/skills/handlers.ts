@@ -211,8 +211,7 @@ export function registerSkillHandlers(deps: SkillHandlerDeps): void {
   });
 
   ipcMain.handle('skills:fetchMarketplace', async () => {
-    const url = getSkillStoreUrl();
-    console.log(`[SkillMarketplace] fetching from: ${url}`);
+    console.log('[SkillMarketplace] Fetching UWork catalog from the configured service');
     try {
       const data = await loadMarketplaceCatalog();
       return { success: true, data };

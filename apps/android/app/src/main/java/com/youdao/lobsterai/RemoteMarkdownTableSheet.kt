@@ -199,7 +199,7 @@ internal object RemoteTableExportHelper {
                 val values = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, "Sheet_${System.currentTimeMillis()}.png")
                     put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/LobsterAI")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/UWork")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
                 val uri = checkNotNull(context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))

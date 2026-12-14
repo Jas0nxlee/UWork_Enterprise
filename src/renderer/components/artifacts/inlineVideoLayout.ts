@@ -1,3 +1,4 @@
+import { MediaToolKey } from '@/components/cowork/mediaTaskPresentation';
 import type { AssistantTurnItem } from '@/components/cowork/messageDisplayUtils';
 import { isBashLikeToolName, normalizeToolName } from '@/components/cowork/messageDisplayUtils';
 import { getArtifactIdentityKeys } from '@/services/artifactParser';
@@ -47,7 +48,7 @@ const MAX_CACHED_VIDEO_METADATA = 200;
 const videoMetadataCache = new Map<string, VideoMediaMetadata>();
 
 const VIDEO_GENERATION_TOOL_NAMES = new Set([
-  'lobsteraivideogenerate',
+  MediaToolKey.Video,
   'videogenerate',
 ]);
 
@@ -265,6 +266,7 @@ interface TurnToolStep {
 
 function isVideoGenerationToolName(normalizedToolName: string): boolean {
   return VIDEO_GENERATION_TOOL_NAMES.has(normalizedToolName)
+    || normalizedToolName.endsWith(MediaToolKey.Video)
     || normalizedToolName.endsWith('lobsteraivideogenerate');
 }
 

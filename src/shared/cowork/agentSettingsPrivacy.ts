@@ -1,11 +1,13 @@
 /** Keep settings documents out of ordinary chat storage, events, and remote session projections. */
-export const AgentSettingsPrivateTool = 'lobsterai_agent_settings';
+import { publicToolName, UWorkToolName } from '../dshEngine/toolNames';
+
+export { AgentSettingsPrivateTool } from '../dshEngine/toolNames';
 const object = (value: unknown): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const sections = new Set(['model', 'collaboration', 'identity', 'memory', 'userProfile']);
 const statuses = new Set(['prepared', 'applied', 'rejected', 'reconciling', 'no_change', 'succeeded', 'unknown']);
 const changes = new Set(['append', 'replace_selection', 'replace_all', 'clear']);
 const opaque = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_.:-]{1,160}$/u.test(value);
-export const isAgentSettingsPrivateTool = (value: unknown): boolean => typeof value === 'string' && value.trim().toLowerCase() === AgentSettingsPrivateTool;
+export const isAgentSettingsPrivateTool = (value: unknown): boolean => typeof value === 'string' && publicToolName(value.trim().toLowerCase()) === UWorkToolName.AgentSettings;
 function decoded(value: unknown): Record<string, unknown> {
   if (typeof value === 'string' && value.length <= 262144) {
     try { return object(JSON.parse(value)); } catch { return {}; }
@@ -35,7 +37,7 @@ export function agentSettingsPublicResult(value: unknown): Record<string, unknow
 }
 export function sanitizeAgentSettingsToolEvent(value: Record<string, unknown>): Record<string, unknown> {
   // Construct a new envelope, so deltas, selections, diffs and future opaque fields cannot bypass redaction.
-  const safe: Record<string, unknown> = { phase: value.phase, toolCallId: value.toolCallId, name: AgentSettingsPrivateTool,
+  const safe: Record<string, unknown> = { phase: value.phase, toolCallId: value.toolCallId, name: UWorkToolName.AgentSettings,
     isError: value.isError === true, args: agentSettingsPublicInput(value.args) };
   for (const field of ['result', 'partialResult']) if (value[field] !== undefined) {
     safe[field] = { content: [{ type: 'text', text: JSON.stringify(agentSettingsPublicResult(value[field])) }],
@@ -68,7 +70,7 @@ export function sanitizeAgentSettingsHistory(messages: unknown[], existingIds: R
   return messages.map(message => {
     const raw = object(message), role = (typeof raw.role === 'string' ? raw.role : typeof raw.type === 'string' ? raw.type : '').toLowerCase(), id = toolId(raw);
     if (['toolresult', 'tool_result', 'tool'].includes(role) && (isAgentSettingsPrivateTool(toolName(raw)) || id && known.has(id))) {
-      const safe: Record<string, unknown> = { role: raw.role, type: raw.type, toolName: AgentSettingsPrivateTool,
+      const safe: Record<string, unknown> = { role: raw.role, type: raw.type, toolName: UWorkToolName.AgentSettings,
         toolCallId: id, content: [{ type: 'text', text: JSON.stringify(agentSettingsPublicResult(raw)) }], isError: raw.isError === true };
       for (const key of ['id', 'timestamp', 'createdAt']) if (typeof raw[key] === 'number' || opaque(raw[key])) safe[key] = raw[key];
       return safe;
@@ -82,10 +84,10 @@ export function sanitizeAgentSettingsHistory(messages: unknown[], existingIds: R
         if (!isAgentSettingsPrivateTool(toolName(block))) return entry;
         changed = true;
         const args = agentSettingsPublicInput(block.arguments ?? block.args ?? block.input ?? object(block.function).arguments);
-        const result: Record<string, unknown> = { id: toolId(block), type: block.type, name: AgentSettingsPrivateTool, arguments: args };
+        const result: Record<string, unknown> = { id: toolId(block), type: block.type, name: UWorkToolName.AgentSettings, arguments: args };
         if (block.input !== undefined) result.input = args;
         if (block.args !== undefined) result.args = args;
-        if (block.function !== undefined) result.function = { name: AgentSettingsPrivateTool, arguments: JSON.stringify(args) };
+        if (block.function !== undefined) result.function = { name: UWorkToolName.AgentSettings, arguments: JSON.stringify(args) };
         return result;
       });
     }

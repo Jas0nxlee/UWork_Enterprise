@@ -1137,7 +1137,7 @@ export class McpRuntime {
     }
 
     console.log(
-      `[MCP] resolved ${resolved.length}/${enabledServers.length} enabled server(s) for OpenClaw in ${Date.now() - startedAt}ms; optimized=${optimizedCount}, raw=${rawCount}, skipped=${skippedCount}, builtIn=${builtInCount}`,
+      `[MCP] resolved ${resolved.length}/${enabledServers.length} enabled server(s) for UWork in ${Date.now() - startedAt}ms; optimized=${optimizedCount}, raw=${rawCount}, skipped=${skippedCount}, builtIn=${builtInCount}`,
     );
     return resolved;
   }

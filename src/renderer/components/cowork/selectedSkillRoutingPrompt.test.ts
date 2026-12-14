@@ -49,6 +49,7 @@ describe('buildSelectedSkillRoutingPrompt', () => {
     ]);
 
     expect(prompt).toContain('## 本轮已选技能');
+    expect(prompt).toContain('无需调用工具、查找目录或读取文件');
     expect(prompt).toContain('<id>imagegen</id>');
     expect(prompt).toContain('<name>Image Gen</name>');
     expect(prompt).toContain('<location>/Users/example/SKILLs/imagegen/SKILL.md</location>');

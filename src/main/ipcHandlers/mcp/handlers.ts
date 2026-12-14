@@ -814,15 +814,15 @@ export function registerMcpHandlers(deps: McpHandlerDeps): void {
     if (localCatalogPath) {
       try {
         const marketplace = JSON.parse(await fs.promises.readFile(localCatalogPath, 'utf8'));
-        console.log('[MCP] using local marketplace catalog from LOBSTERAI_MCP_MARKETPLACE_FILE');
+        console.log('[MCP] Using configured local UWork MCP catalog');
         return { success: true, data: marketplace, source: McpMarketplaceSource.LocalFile };
       } catch (error) {
-        console.error('[MCP] failed to read LOBSTERAI_MCP_MARKETPLACE_FILE:', error);
+        console.error('[MCP] failed to read configured UWork MCP catalog:', error);
         return { success: false, error: error instanceof Error ? error.message : 'Failed to read local marketplace' };
       }
     }
     const url = getMcpMarketplaceUrl();
-    console.log(`[MCP] fetching marketplace from: ${url}`);
+    console.log('[MCP] Fetching UWork catalog from the configured service');
     try {
       const data = await fetchMarketplaceText(url);
       const json = JSON.parse(data);

@@ -506,12 +506,12 @@ export function apply(ctx) {
       ),
     onReplayDegrade: ({ provider, model, reason }) => {
       ctx.logger.warn(
-        `[LobsterAI:ModelBridge] replay state degraded for "${provider}/${model}": ${reason}`,
+        `[UWork:ModelBridge] replay state degraded for "${provider}/${model}": ${reason}`,
       );
     },
     onThinkingOmitted: ({ provider, model, count }) => {
       ctx.logger.debug(
-        `[LobsterAI:ModelBridge] omitted stale thinking from ${count} message(s) on "${provider}/${model}"`,
+        `[UWork:ModelBridge] omitted stale thinking from ${count} message(s) on "${provider}/${model}"`,
       );
     },
   });
@@ -727,7 +727,7 @@ export function apply(ctx) {
       });
       if (!preflight.allowed) {
         ctx.logger.warn(
-          `[LobsterAI:ModelBridge] preflight blocked "${win.provider}/${win.model}": ${preflight.message}`,
+          `[UWork:ModelBridge] preflight blocked "${win.provider}/${win.model}": ${preflight.message}`,
         );
         return createPreflightOverflowStream(preflight.message);
       }

@@ -5,6 +5,7 @@ import {
   DshAgentRulesAction,
   DshPermissionPreset,
 } from '../../../shared/dshEngine/hostConstants';
+import { UWorkToolName } from '../../../shared/dshEngine/toolNames';
 import {
   buildPermissionModalPresentation,
   splitCommandHighlight,
@@ -156,9 +157,9 @@ describe('buildPermissionModalPresentation', () => {
     expect(presentation.canAllowForSession).toBe(true);
   });
 
-  test('presents lobster_agent_rules approvals with dedicated copy and rules preview', () => {
+  test.each([DSH_AGENT_RULES_TOOL, UWorkToolName.AgentRules])('presents %s approvals without changing the approval scope', toolName => {
     const presentation = buildPermissionModalPresentation(
-      DSH_AGENT_RULES_TOOL,
+      toolName,
       {
         action: DshAgentRulesAction.Save,
         description: '整理团队周报',
@@ -172,7 +173,7 @@ describe('buildPermissionModalPresentation', () => {
     expect(presentation.summary).toBe('coworkApprovalSummaryAgentRules');
     expect(presentation.riskNotice).toBe('coworkApprovalSummaryAgentRules');
     expect(presentation.modelNote).toBe('整理团队周报\n\n- 先给核心结论\n- 再列进展与待办');
-    expect(presentation.approvalScopeKey).toBe(`tool:${DSH_AGENT_RULES_TOOL}`);
+    expect(presentation.approvalScopeKey).toBe(`tool:${toolName}`);
     expect(presentation.canAllowForSession).toBe(true);
   });
 });

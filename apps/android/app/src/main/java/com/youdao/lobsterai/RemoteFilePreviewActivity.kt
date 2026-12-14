@@ -626,7 +626,7 @@ internal class RemoteFilePreviewActivity : ComponentActivity() {
         val values = android.content.ContentValues().apply {
             put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/LobsterAI")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/UWork")
             put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val dest = runCatching { contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) }.getOrNull()

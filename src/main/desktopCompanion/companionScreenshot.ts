@@ -8,9 +8,10 @@ import { type DesktopCompanionAttachment, DesktopCompanionSurface } from '../../
 import { companionScreenshotCrop, CompanionScreenshotIpc } from '../../shared/desktopCompanion/screenshot';
 import { MediaAccessStatus, SystemPermissionStatus } from '../../shared/permissions/constants';
 import { t } from '../i18n';
+import { resolveInlineAttachmentDir } from '../libs/attachments/pathAccess';
 import { type CompanionWindowEnvironment, createCompanionWindow } from './companionWindow';
 
-/** macOS has not given LobsterAI Screen Recording; the user has to turn it on in System Settings. */
+/** macOS has not given UWork Screen Recording; the user has to turn it on in System Settings. */
 export class CompanionScreenPermissionError extends Error {
   constructor() {
     super('Screen recording permission denied');
@@ -157,7 +158,7 @@ export class CompanionScreenshotController {
       });
       this.closeFrames();
       if (!image || this.disposed) return null;
-      const directory = path.join(app.getPath('temp'), 'lobsterai', 'attachments');
+      const directory = resolveInlineAttachmentDir(app.getPath('temp'));
       await fs.mkdir(directory, { recursive: true });
       const filePath = path.join(directory, `screenshot-${randomUUID()}.png`);
       await fs.writeFile(filePath, image.toPNG(), { mode: 0o600 });

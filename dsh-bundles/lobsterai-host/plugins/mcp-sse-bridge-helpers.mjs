@@ -313,7 +313,7 @@ export function createMcpSseBridgeController(ctx, deps) {
   }
 
   function createManagedEntry(config) {
-    const label = `[LobsterAI:McpSseBridge:${config.name}]`;
+    const label = `[UWork:McpSseBridge:${config.name}]`;
     let status = { state: 'connecting', attempt: 0 };
     let disposed = false;
     let current = null;

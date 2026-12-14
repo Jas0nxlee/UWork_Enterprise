@@ -117,23 +117,28 @@ export class MainLogReporter {
   }
 
   async report(params: MainLogEventParams, snapshot?: MainLogReportSnapshot): Promise<boolean> {
+    // Keep the wire action unchanged; use the app's event label in local diagnostics.
+    const hasPrefix = typeof params.action === 'string' && params.action.startsWith(LogReporterActionPrefix.LobsterAI);
+    const eventName = hasPrefix
+      ? `uwork_${params.action.slice(LogReporterActionPrefix.LobsterAI.length)}`
+      : 'invalid';
     if (!this.isUsageAnalyticsEnabled()) {
-      console.debug(`[MainLogReporter] skipped event ${params.action} because usage analytics is disabled`);
+      console.debug(`[MainLogReporter] skipped event ${eventName} because usage analytics is disabled`);
       return false;
     }
 
-    if (!params.action.trim()) {
+    if (typeof params.action !== 'string' || !params.action.trim()) {
       console.warn('[MainLogReporter] skipped an event without an action');
       return false;
     }
 
-    if (!params.action.startsWith(LogReporterActionPrefix.LobsterAI)) {
-      console.warn('[MainLogReporter] skipped an event without the LobsterAI action prefix');
+    if (!hasPrefix) {
+      console.warn('[MainLogReporter] skipped an event without the required action prefix');
       return false;
     }
 
     if (this.activeRequestCount >= this.getMaxConcurrentRequests()) {
-      console.warn(`[MainLogReporter] skipped event ${params.action} because the request limit was reached`);
+      console.warn(`[MainLogReporter] skipped event ${eventName} because the request limit was reached`);
       return false;
     }
 
@@ -143,7 +148,7 @@ export class MainLogReporter {
       const requestTimeoutMs = this.getRequestTimeoutMs();
       const abortController = new AbortController();
       const timeout = setTimeout(() => abortController.abort(), requestTimeoutMs);
-      console.debug(`[MainLogReporter] sending event ${params.action}`);
+      console.debug(`[MainLogReporter] sending event ${eventName}`);
       let response: MainLogReporterResponse;
       try {
         response = await this.options.fetch(
@@ -154,13 +159,13 @@ export class MainLogReporter {
         clearTimeout(timeout);
       }
       if (!response.ok) {
-        console.warn(`[MainLogReporter] event ${params.action} failed with status ${response.status}`);
+        console.warn(`[MainLogReporter] event ${eventName} failed with status ${response.status}`);
         return false;
       }
-      console.debug(`[MainLogReporter] sent event ${params.action} successfully`);
+      console.debug(`[MainLogReporter] sent event ${eventName} successfully`);
       return true;
     } catch (error) {
-      console.warn(`[MainLogReporter] event ${params.action} failed (${getErrorName(error)})`);
+      console.warn(`[MainLogReporter] event ${eventName} failed (${getErrorName(error)})`);
       return false;
     } finally {
       this.activeRequestCount -= 1;

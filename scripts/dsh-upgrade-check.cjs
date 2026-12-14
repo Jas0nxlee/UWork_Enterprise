@@ -238,21 +238,21 @@ function checkDumpConfig(env) {
   }
 
   const presetRegistry = byId.get('agent-preset-registry');
-  if (!presetRegistry || presetRegistry.config?.default !== 'lobsterai') {
-    fail(`Expected agent-preset-registry.config.default === "lobsterai", got ${JSON.stringify(presetRegistry?.config)}`);
+  if (!presetRegistry || presetRegistry.config?.default !== 'uwork') {
+    fail(`Expected agent-preset-registry.config.default === "uwork", got ${JSON.stringify(presetRegistry?.config)}`);
   }
 
   const lobsterPreset = byId.get('preset-lobsterai');
-  if (!lobsterPreset || lobsterPreset.disabled === true) {
-    fail('Expected preset-lobsterai row to be present and enabled');
+  if (!lobsterPreset || lobsterPreset.disabled === true || lobsterPreset.config?.id !== 'uwork') {
+    fail('Expected preset-lobsterai row to be enabled with preset id uwork');
   }
 
   const editProgress = lobsterPreset.config?.plugins?.find(plugin => plugin.id === 'lobster-edit-progress');
   if (editProgress?.name !== '@lobsterai/dsh-bundle/plugins/edit-progress.mjs' || editProgress.disabled === true) {
-    fail('Expected edit progress protection in the active LobsterAI agent preset');
+    fail('Expected edit progress protection in the active UWork agent preset');
   }
 
-  log(`--dump-config gate passed (${REQUIRED_DISABLED_IDS.length} disabled rows verified, ${REQUIRED_LOBSTER_PLUGIN_IDS.length} LobsterAI plugins verified, default preset=lobsterai).`);
+  log(`--dump-config gate passed (${REQUIRED_DISABLED_IDS.length} disabled rows verified, ${REQUIRED_LOBSTER_PLUGIN_IDS.length} UWork plugins verified, default preset=uwork).`);
 }
 
 function httpRequest(urlString, options = {}) {

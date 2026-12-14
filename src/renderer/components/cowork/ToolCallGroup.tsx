@@ -6,6 +6,7 @@ import mediaGeneratingAnimation from '../../assets/lottie/media-generating.json'
 import { i18nService } from '../../services/i18n';
 import { selectIsStreaming } from '../../store/selectors/coworkSelectors';
 import { ActivityPlanDetail } from './ActivityPlanDetail';
+import { needsLocalizedCommand } from './activityPresentation';
 import { ActivityDetailDisclosure, ActivityLiveDetailLine, ActivityStepLine } from './ActivityStepLine';
 import { ActivityEntryVariant, ActivityStepKind } from './constants';
 import {
@@ -15,7 +16,7 @@ import {
 } from './conversationAnalytics';
 import DiffView, { extractDiffFromToolInput } from './DiffView';
 import MediaTaskCard from './MediaTaskCard';
-import type { MediaTaskPresentation } from './mediaTaskPresentation';
+import { type MediaTaskPresentation, MediaToolKey } from './mediaTaskPresentation';
 import {
   type ConsolidatedItem,
   formatElapsedDuration,
@@ -26,6 +27,7 @@ import {
   getActivityStepKind,
   getLargeToolResultSummary,
   getRetainedMediaPollCount,
+  getShellCommandDescription,
   getToolDisplayName,
   getToolInputSummary,
   getToolResultCollapsedDisplay,
@@ -103,7 +105,7 @@ const ToolCallGroup: React.FC<{
   // Later calls on a task whose card is already shown are progress checks.
   const getMediaCallLabel = (live: boolean): string | null => {
     if (!mediaTaskPresentation || mediaTaskPresentation.showCard) return null;
-    const isVideo = normalizeToolName(rawToolName) === 'lobsteraivideogenerate';
+    const isVideo = normalizeToolName(rawToolName) === MediaToolKey.Video;
     if (live) return i18nService.t(isVideo ? 'mediaTaskCheckingVideo' : 'mediaTaskCheckingImage');
     return i18nService.t(isVideo ? 'mediaTaskCheckedVideo' : 'mediaTaskCheckedImage');
   };
@@ -155,6 +157,7 @@ const ToolCallGroup: React.FC<{
   })();
 
   const isBashTool = isBashLikeToolName(rawToolName);
+  const description = isExpanded && isBashTool ? getShellCommandDescription(rawToolName, toolInput) : null;
 
   const diffDataList = useMemo(
     () => extractDiffFromToolInput(rawToolName, toolInput as Record<string, unknown> | undefined),
@@ -232,7 +235,7 @@ const ToolCallGroup: React.FC<{
         const pollCount = streamingInfo.pollCount ?? getRetainedMediaPollCount(streamingInfo, retainedMediaPollCounts);
         const displayTaskId = streamingInfo.upstreamTaskId || streamingInfo.taskId;
         const mediaToolName = group.toolUse.metadata?.toolName || '';
-        const isVideo = normalizeToolName(mediaToolName) === 'lobsteraivideogenerate';
+        const isVideo = normalizeToolName(mediaToolName) === MediaToolKey.Video;
         return (
           <div className={`${containerClass} flex items-center gap-2 flex-wrap`}>
             <Lottie
@@ -266,7 +269,10 @@ const ToolCallGroup: React.FC<{
                 <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
                 <div className="w-2.5 h-2.5 rounded-full bg-yellow-500" />
                 <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
-                <span className="ml-2 text-[10px] text-secondary font-medium">Terminal</span>
+                <span className="ml-2 text-[10px] text-secondary font-medium">{i18nService.t('agentAvatarGlyphTerminal')}</span>
+                {description && needsLocalizedCommand(description) && (
+                  <span className="text-xs text-secondary break-words">{description}</span>
+                )}
               </div>
               <div className="bg-surface-inset px-3 py-3 max-h-72 overflow-y-auto font-mono text-code">
                 {toolInputDisplay && (
@@ -424,11 +430,11 @@ const ToolCallGroup: React.FC<{
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className={`text-sm font-medium text-secondary ${isRunning ? 'shimmer-text' : ''}`}>
-              {isFileChange
+              {isFileChange || isBashTool
                 ? mapText(isRunning ? getActivityCurrentActionText(stepItem) : getActivityStepDoneLabel(stepItem))
                 : getMediaCallLabel(isRunning) ?? toolName}
             </span>
-            {toolInputSummary && !isFileChange && (
+            {toolInputSummary && !isFileChange && !isBashTool && (
               <code className="text-code text-muted font-mono truncate max-w-full">
                 {toolInputSummary}
               </code>

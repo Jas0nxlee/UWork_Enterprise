@@ -136,14 +136,16 @@ export class AgentOwnerStore {
             VALUES(NEW.id,CASE WHEN NEW.id='main' THEN 'default' ELSE 'quarantined' END,NULL,NULL,1,NEW.created_at,NEW.updated_at,NULL,CASE WHEN NEW.id='main' THEN 1 ELSE 0 END);
           INSERT OR IGNORE INTO agent_ownership_dirty VALUES(NEW.id);
         END;
-        CREATE TRIGGER IF NOT EXISTS agent_owned_update_guard BEFORE UPDATE ON agents
+        DROP TRIGGER IF EXISTS agent_owned_update_guard;
+        CREATE TRIGGER agent_owned_update_guard BEFORE UPDATE ON agents
         WHEN COALESCE((SELECT trusted FROM agent_write_context WHERE id=1),0)!=1
           AND EXISTS(SELECT 1 FROM agent_ownership WHERE agent_id=OLD.id AND owner_kind='owned')
-        BEGIN SELECT RAISE(ABORT,'Use LobsterAI Agent settings to update an owned Agent'); END;
-        CREATE TRIGGER IF NOT EXISTS agent_owned_delete_guard BEFORE DELETE ON agents
+        BEGIN SELECT RAISE(ABORT,'Use UWork Agent settings to update an owned Agent'); END;
+        DROP TRIGGER IF EXISTS agent_owned_delete_guard;
+        CREATE TRIGGER agent_owned_delete_guard BEFORE DELETE ON agents
         WHEN COALESCE((SELECT trusted FROM agent_write_context WHERE id=1),0)!=1
           AND EXISTS(SELECT 1 FROM agent_ownership WHERE agent_id=OLD.id AND owner_kind='owned')
-        BEGIN SELECT RAISE(ABORT,'Use LobsterAI Agent settings to delete an owned Agent'); END;
+        BEGIN SELECT RAISE(ABORT,'Use UWork Agent settings to delete an owned Agent'); END;
         DROP TRIGGER IF EXISTS agent_ownership_update;
         CREATE TRIGGER agent_ownership_update AFTER UPDATE ON agents BEGIN
           UPDATE agent_ownership SET version=version+1,updated_at=NEW.updated_at,

@@ -8,12 +8,12 @@ version: 2.0.0
 
 # DOCX 文档创建与编辑指南
 
-请全程使用与用户输入一致的语言进行思考、过程说明与最终交付。参考手册路径请基于本技能目录（`<skill_dir>`）解析。
+请全程使用与用户输入一致的语言进行思考、过程说明与最终交付。参考手册和脚本路径请基于 UWork 加载本技能时返回的目录（`<skill_dir>`）解析。新增修订和批注默认署名 UWork，缩写 UW。保留原有作者和修订编号。
 
 ## 一、任务路由（按场景选最简方案）
 
 1. **编辑已有 `.docx`（改文字、样式、段落、插表格、选区"修改这里"）**
-   - **优先使用 LobsterAI 实时编辑工具 `word_read` + `word_edit`**（若工具未挂载，调用 `lobster_enable_tools({ capabilities: ["word"] })` 或已随本技能自动解锁）。
+   - **优先使用 UWork 实时编辑工具 `word_read` + `word_edit`**（若工具未挂载，调用 `uwork_enable_tools({ capabilities: ["word"] })` 或已随本技能自动解锁）。
    - 修改会在右侧 Word 编辑器实时显示、保留未动部分的原格式并自动保存：
      1. 先调 `word_read({ path })` 获取 `revision`、各段落 `id`/`style`/`text`（表格单元格含 `table`/`row`/`cell`）及用户当前 `selection`。
      2. 再调 `word_edit({ path, expectedRevision, edits })`，支持 `replace_text`（保留局部 run 样式）、`set_text`、`insert_paragraph`（`anchor` 为段落 `id`/`"start"`/`"end"`，`\n` 分段，可设 `style`）、`delete_paragraph`、`format_text`、`format_paragraph`、`insert_table`。

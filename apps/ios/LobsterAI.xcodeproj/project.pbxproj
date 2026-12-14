@@ -1262,7 +1262,7 @@
 				DEVELOPMENT_TEAM = "$(LOBSTER_DEVELOPMENT_TEAM)";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "$(LOBSTER_INFOPLIST_FILE)";
-				INFOPLIST_KEY_CFBundleDisplayName = LobsterAI;
+				INFOPLIST_KEY_CFBundleDisplayName = UWork;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "用于聊天中拍摄和发送照片，支持 AI 图片分析处理、图片文字提取和内容总结。";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "用于发现和连接同一网络下的服务。";
@@ -1303,7 +1303,7 @@
 				DEVELOPMENT_TEAM = "$(LOBSTER_DEVELOPMENT_TEAM)";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "$(LOBSTER_INFOPLIST_FILE)";
-				INFOPLIST_KEY_CFBundleDisplayName = LobsterAI;
+				INFOPLIST_KEY_CFBundleDisplayName = UWork;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "用于聊天中拍摄和发送照片，支持 AI 图片分析处理、图片文字提取和内容总结。";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "用于发现和连接同一网络下的服务。";

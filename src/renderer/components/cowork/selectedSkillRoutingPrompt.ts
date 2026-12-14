@@ -23,7 +23,9 @@ export const buildSelectedSkillRoutingPrompt = (skills: Skill[]): string | undef
   const hasWebSearch = selectedSkills.some(skill => skill.id === WEB_SEARCH_SKILL_ID);
   const regularSkills = selectedSkills.filter(skill => skill.id !== WEB_SEARCH_SKILL_ID);
 
-  const sections: string[] = [];
+  const sections: string[] = [
+    '仅查询、列举或推荐技能时，直接根据当前会话的技能清单回答，无需调用工具、查找目录或读取文件。以下规则仅用于实际执行任务。',
+  ];
 
   if (hasWebSearch) {
     sections.push([

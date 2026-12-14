@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { UWorkToolName } from '../../shared/dshEngine/toolNames';
 import { ShareDeploymentCandidateSource } from '../../shared/shareDeployment/constants';
 import { type Artifact, ArtifactTypeValue } from '../types/artifact';
 import {
@@ -1081,6 +1082,9 @@ describe('parseToolArtifact', () => {
       { toolName: 'word_edit', filePath: '/tmp/out/report.docx', fileName: 'report.docx' },
       { toolName: 'excel_edit', filePath: '/tmp/out/budget.xlsx', fileName: 'budget.xlsx' },
       { toolName: 'ppt_edit', filePath: '/tmp/out/deck.pptx', fileName: 'deck.pptx' },
+      { toolName: 'uwork-word__word_edit', filePath: '/tmp/out/q3.docx', fileName: 'q3.docx' },
+      { toolName: 'uwork-excel__excel_edit', filePath: '/tmp/out/plan.xlsx', fileName: 'plan.xlsx' },
+      { toolName: 'mcp__uwork-ppt__ppt_edit', filePath: '/tmp/out/pitch.pptx', fileName: 'pitch.pptx' },
       { toolName: 'mcp__lobster-word__word_edit', filePath: '/tmp/out/q3.docx', fileName: 'q3.docx' },
       { toolName: 'mcp__lobster-excel__excel_edit', filePath: 'D:\\work\\plan.xlsx', fileName: 'plan.xlsx' },
       { toolName: 'mcp__lobster-ppt__ppt_edit', filePath: '/tmp/out/pitch.pptx', fileName: 'pitch.pptx' },
@@ -1136,6 +1140,8 @@ describe('parseToolArtifact', () => {
       'word_read',
       'excel_read',
       'ppt_read',
+      'uwork-word__word_read',
+      'mcp__uwork-word__word_read',
       'mcp__lobster-word__word_read',
       'mcp__lobster-excel__excel_read',
       'mcp__lobster-ppt__ppt_read',
@@ -1213,6 +1219,7 @@ describe('shouldParseFilePathsFromToolResult', () => {
 
   test('returns true for lobsterai_image_generate tool', () => {
     expect(shouldParseFilePathsFromToolResult('lobsterai_image_generate')).toBe(true);
+    expect(shouldParseFilePathsFromToolResult(UWorkToolName.ImageGenerate)).toBe(true);
   });
 
   test('is case-insensitive', () => {

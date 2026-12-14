@@ -22,6 +22,7 @@ import type { ModelRuntimeProfile } from '@shared/providers/modelRuntimeProfiles
 import type { EnterpriseAccountContext } from '../../shared/enterpriseAccount/types';
 import { parseModelPresetId, parseModelPresetPreference } from '../../shared/modelPresets/constants';
 import { parseContextWindowOptions } from '../../shared/providers/modelContextWindow';
+import { APP_NAME } from '../constants/app';
 import {
   applyEnterpriseAccountContext,
   refreshEnterpriseAccountContext,
@@ -259,6 +260,10 @@ const reportAuthLifecycleEvent = (event: AuthLifecycleEvent): void => {
   });
 };
 
+// The provider is a display label. Keep the stable providerKey for routing.
+const displayServerProvider = (value: string | undefined): string =>
+  value?.trim().replace(/^Lobster ?AI(?=\s|$)/i, APP_NAME) || APP_NAME;
+
 export function mapPricingCatalogTextModelsToServerModels(
   textModels: PricingCatalogTextModel[],
 ): Model[] {
@@ -267,9 +272,7 @@ export function mapPricingCatalogTextModelsToServerModels(
     if (!modelId) return [];
 
     const modelName = readString(model.modelName) || modelId;
-    const provider = readString(model.providerLabel)
-      || readString(model.provider)
-      || 'LobsterAI';
+    const provider = displayServerProvider(readString(model.providerLabel) || readString(model.provider));
     const contextWindow = readPositiveNumber(model.contextWindow);
     const costMultiplier = model.limitedFreeActive ? 0 : readPositiveNumber(model.costMultiplier);
     const thinkingConfig = model.supportsThinking === true
@@ -321,7 +324,7 @@ export function mapAvailableServerModelsToModels(
       id: model.modelId,
       presetId: parseModelPresetId(model.presetId) ?? undefined,
       name: model.modelName,
-      provider: model.provider,
+      provider: displayServerProvider(model.provider),
       providerKey: ProviderName.LobsteraiServer,
       isServerModel: true,
       serverApiFormat: model.apiFormat,

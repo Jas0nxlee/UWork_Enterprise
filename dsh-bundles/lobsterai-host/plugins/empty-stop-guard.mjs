@@ -95,7 +95,7 @@ export async function* guardEmptyStopStream(source, options, logger) {
           ? 'reasoning-only stop with no visible text or tool calls'
           : 'empty stop with no visible text or tool calls';
         logger?.warn?.(
-          `[LobsterAI:ModelBridge] ${detail} from "${provider}/${model}"; reclassifying as ${EMPTY_RESPONSE_CODE} for automatic retry`,
+          `[UWork:ModelBridge] ${detail} from "${provider}/${model}"; reclassifying as ${EMPTY_RESPONSE_CODE} for automatic retry`,
         );
         yield {
           type: 'finish',

@@ -41,10 +41,12 @@ log_error() {
 
 print_install_welcome() {
     echo ""
-    echo "百度网盘 Skill 已安装完成。"
+    echo "百度网盘 bdpan CLI 已安装完成。"
     echo "下一步：在 Agent 对话中确认安全说明，再打开最新授权链接；网页授权后直接发送需求。"
     echo "通过 Agent 使用时，Agent 会展示授权链接及使用示例；查看登录入口："
-    echo "  bash \"${CLAUDE_SKILL_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/scripts/login.sh\""
+    local script_dir
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    printf '  bash %q\n' "$script_dir/login.sh"
     echo "登录成功后，即可直接用自然语言管理网盘文件。"
     echo ""
 }

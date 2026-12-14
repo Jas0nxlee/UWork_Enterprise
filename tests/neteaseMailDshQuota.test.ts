@@ -20,6 +20,7 @@ function fixture() {
 test.each([
   [read, { isError: true, error: { message: JSON.stringify({ error: { code: String(quota) } }) } }],
   [send, { isError: false, meta: { lobsterToolResult: { isError: true, details: { code: quota } } } }],
+  [send, { isError: false, meta: { uworkToolResult: { isError: true, details: { code: quota } } } }],
 ])('a real quota result from %s stops only mail calls until the user asks again', (name, result) => {
   const f = fixture();
   const agent = { session: {} };

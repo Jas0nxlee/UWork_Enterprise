@@ -74,6 +74,7 @@ enum RemoteAgentPresentation {
         "lobster",
         "lobsterai",
         "lobster ai",
+        "uwork",
         "主 agent",
         "主agent",
         "主助手",
@@ -4257,7 +4258,7 @@ enum RemoteActivityPresentation {
         case "glob", "grep", "find", "ls", "search", "searchfiles", "filesearch", "listdir",
              "memorysearch", "memoryget": return .search
         case "cloudsearch", "cloudwebfetch", "websearch", "searchweb", "webfetch", "fetch", "fetchurl", "fetchpage", "browser", "agentbrowser": return .web
-        case "lobsteraivideogenerate", "lobsteraiimagegenerate", "image", "viewimage": return .media
+        case "uworkvideogenerate", "uworkimagegenerate", "image", "viewimage": return .media
         case "sessionsspawn", "sessionsyield", "sessionssend", "sessionsread", "sessionshistory", "sessionslist", "sessionsresume": return .agent
         case "progresscard", "updateplan", "todowrite": return .todo
         case "cron": return .schedule
@@ -4385,9 +4386,9 @@ enum RemoteActivityPresentation {
         let name = normalized(toolName ?? "")
         let rawStatus: String
         switch name {
-        case "lobsteraivideogenerate":
+        case "uworkvideogenerate":
             rawStatus = L10n.source("视频生成中...")
-        case "lobsteraiimagegenerate":
+        case "uworkimagegenerate":
             rawStatus = L10n.source("图片生成中...")
         case "exec", "bash", "shell":
             rawStatus = L10n.source("正在运行命令")
@@ -4435,7 +4436,7 @@ enum RemoteActivityPresentation {
                 ? L10n.text("remote.activity.status.searchingWeb")
                 : L10n.text("remote.activity.status.tool")
         }
-        if deduplicateWithStepLine, !["lobsteraivideogenerate", "lobsteraiimagegenerate"].contains(name) {
+        if deduplicateWithStepLine, !["uworkvideogenerate", "uworkimagegenerate"].contains(name) {
             let activeLine = stepLineLabel ?? toolLabel(toolName: toolName, text: inputText, isActive: true)
             if rawStatus == activeLine {
                 return L10n.text("remote.activity.status.processing")
@@ -4726,8 +4727,8 @@ enum RemoteActivityPresentation {
                 return isActive ? L10n.source("正在查看图片 %@", basename(path)) : L10n.source("查看了图片 %@", basename(path))
             }
             return isActive ? L10n.source("正在查看图片") : L10n.source("查看了图片")
-        case "lobsteraivideogenerate", "lobsteraiimagegenerate":
-            let video = name == "lobsteraivideogenerate"
+        case "uworkvideogenerate", "uworkimagegenerate":
+            let video = name == "uworkvideogenerate"
             if !isActive { return video ? L10n.source("生成了视频") : L10n.source("生成了图片") }
             if value(["action"]) == "status", dictionary["taskId"] is String {
                 return video ? L10n.source("视频生成中...") : L10n.source("图片生成中...")
@@ -4829,7 +4830,12 @@ enum RemoteActivityPresentation {
     }
 
     private static func normalized(_ value: String) -> String {
-        String(value.lowercased().filter { !$0.isWhitespace && $0 != "_" })
+        let key = String(value.lowercased().filter { !$0.isWhitespace && $0 != "_" })
+        switch key {
+        case "lobsteraivideogenerate": return "uworkvideogenerate"
+        case "lobsteraiimagegenerate": return "uworkimagegenerate"
+        default: return key
+        }
     }
 
     private static func isTerminal(_ status: String) -> Bool {

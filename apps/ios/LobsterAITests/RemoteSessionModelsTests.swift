@@ -209,7 +209,7 @@ final class RemoteSessionModelsTests: XCTestCase {
             (.edit, ["Write", "write_file", "Edit", "edit_file", "MultiEdit", "apply_patch"]),
             (.search, ["glob", "grep", "find", "ls", "search", "search_files", "file_search", "list_dir", "memory_search", "memory_get"]),
             (.web, ["web_search", "search_web", "web_fetch", "fetch", "fetch_url", "fetch_page", "browser", "agent_browser", "tavily__tavily_search"]),
-            (.media, ["lobsterai_video_generate", "lobsterai_image_generate", "image", "view_image"]),
+            (.media, ["uwork_video_generate", "uwork_image_generate", "lobsterai_video_generate", "lobsterai_image_generate", "image", "view_image"]),
             (.agent, ["sessions_spawn", "sessions_yield", "sessions_send", "sessions_read", "sessions_history", "sessions_list", "sessions_resume"]),
             (.todo, ["progress_card", "update_plan", "TodoWrite"]),
             (.schedule, ["cron"]),
@@ -3092,7 +3092,7 @@ final class RemoteSessionModelsTests: XCTestCase {
 
     func testAgentPresentationAlignsMainAgentNameAndPreservesCustomNames() {
         let expectedMain = L10n.source("主 Agent")
-        for raw in [nil, "", "   ", "main", "Lobster", "LobsterAI", "lobsterai", "Lobster AI", "主 Agent", "主Agent", "主助手", "Main Agent", "Primary Agent", "Default Agent"] {
+        for raw in [nil, "", "   ", "main", "Lobster", "LobsterAI", "lobsterai", "Lobster AI", "UWork", "uwork", "主 Agent", "主Agent", "主助手", "Main Agent", "Primary Agent", "Default Agent"] {
             XCTAssertEqual(
                 RemoteAgentPresentation.displayName(agentId: "main", name: raw, kind: "default"),
                 expectedMain,
@@ -3851,6 +3851,8 @@ final class RemoteSessionModelsTests: XCTestCase {
              "正在更新任务清单", "更新了任务进度 1/2"),
             ("sessions_spawn", "{}", "正在启动子 Agent", "启动了子 Agent"),
             ("sessions_yield", "{}", "正在等待子 Agent 完成", "等待子 Agent 完成"),
+            ("uwork_image_generate", #"{"action":"status","taskId":"img"}"#, "图片生成中...", "生成了图片"),
+            ("uwork_video_generate", #"{"action":"status","taskId":"vid"}"#, "视频生成中...", "生成了视频"),
             ("lobsterai_image_generate", #"{"action":"status","taskId":"img"}"#, "图片生成中...", "生成了图片"),
             ("lobsterai_video_generate", #"{"action":"status","taskId":"vid"}"#, "视频生成中...", "生成了视频"),
             ("cron", "{}", "正在使用 Cron", "使用了 Cron"),

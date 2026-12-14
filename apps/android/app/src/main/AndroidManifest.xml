@@ -32,7 +32,7 @@
         </intent>
     </queries>
     <application android:name=".LobsterApplication" android:allowBackup="false" android:extractNativeLibs="true"
-        android:icon="@mipmap/ic_launcher" android:label="LobsterAI"
+        android:icon="@mipmap/ic_launcher" android:label="UWork"
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/LobsterTheme" android:usesCleartextTraffic="false"
         tools:replace="android:label,android:allowBackup">

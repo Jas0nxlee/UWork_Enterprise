@@ -52,7 +52,7 @@ internal data class RemoteDesktop(
 
     val metadataSummary: String get() {
         val version = appVersion?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("v", true)) it else "v$it" }
-        val detail = instanceLabel?.trim()?.takeUnless { it.lowercase() in setOf("默认配置", "default", "lobsterai") }
+        val detail = instanceLabel?.trim()?.takeUnless { it.lowercase() in setOf("默认配置", "default", "lobsterai", "uwork") }
         return listOfNotNull(platformLabel, version, hostName?.takeUnless { it == displayName }, detail?.takeUnless { it == displayName })
             .filter(String::isNotBlank).joinToString(" · ")
     }
@@ -74,7 +74,7 @@ internal fun desktopReadNotice(device: RemoteDesktop?, errorCode: Int?): Pair<St
     device?.remoteEnabled == false || device?.blockReason == "REMOTE_DISABLED" ->
         "电脑已关闭远程控制" to "该任务记录暂未同步。请在电脑端开启远程控制后重新查看。"
     device?.connectionStatus == "offline" || errorCode == 47001 ->
-        "电脑已离线" to "该任务记录暂未同步。在电脑上打开 LobsterAI 并保持联网，上线后将自动加载。"
+        "电脑已离线" to "该任务记录暂未同步。在电脑上打开 UWork 并保持联网，上线后将自动加载。"
     else -> null
 }
 

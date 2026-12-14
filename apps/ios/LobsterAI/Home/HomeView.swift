@@ -5277,7 +5277,7 @@ struct AttachmentPickerPresenter: UIViewControllerRepresentable {
                         self.parent.picker = nil
                         self.parent.reportError(
                             L10n.source("无法打开相机"),
-                            L10n.source("未获得相机权限，请在系统设置中允许 LobsterAI 使用相机。")
+                            L10n.source("未获得相机权限，请在系统设置中允许 UWork 使用相机。")
                         )
                     }
                 }

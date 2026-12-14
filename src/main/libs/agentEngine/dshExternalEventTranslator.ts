@@ -9,6 +9,7 @@ import * as path from 'path';
 import { AgentId } from '../../../shared/agent/constants';
 import { CoworkSessionSource } from '../../../shared/cowork/constants';
 import type { CoworkMessage } from '../../coworkStore';
+import { dshHostToolResult } from '../dsh/dshSettingsToolPrivacy';
 import { record } from '../dsh/dshSubagentHistory';
 
 export const DshExternalMessagePartKind = {
@@ -371,8 +372,7 @@ export function translateDshDurableEvent(
       const messageObj = record(data.message);
       const callId = String(messageObj.callId ?? messageObj.toolCallId ?? data.callId ?? '');
       const text = extractExternalTextFromBlocks(messageObj.content ?? data.content);
-      const resultMeta = record(data.meta);
-      const hostResult = record(resultMeta.lobsterToolResult);
+      const hostResult = dshHostToolResult(data.meta);
       const isError = Boolean(hostResult.isError || messageObj.isError || data.isError);
       return {
         kind: 'messages',

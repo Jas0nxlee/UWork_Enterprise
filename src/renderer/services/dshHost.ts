@@ -11,6 +11,7 @@ import {
 } from '@shared/providers/modelThinking';
 
 import {
+  canonicalDshAgentPresetId,
   DEFAULT_DSH_AGENT_PRESET_ID,
   DEFAULT_DSH_PERMISSION_PRESET,
   type DshPermissionPreset,
@@ -50,9 +51,7 @@ export function sanitizeDshAgentPresetSettings(value: unknown): DshAgentPresetSe
   }
   const record = value as Record<string, unknown>;
   const enabled = record.enabled === true;
-  const rawDefaultPresetId = typeof record.defaultPresetId === 'string'
-    ? record.defaultPresetId.trim()
-    : '';
+  const rawDefaultPresetId = canonicalDshAgentPresetId(record.defaultPresetId);
   return {
     enabled,
     defaultPresetId: rawDefaultPresetId || DEFAULT_DSH_AGENT_PRESET_ID,
@@ -668,7 +667,7 @@ export const dshHostService = {
         presets: [],
         usablePresets: [],
         hasThirdPartyPresets: false,
-        defaultPresetId: 'lobsterai',
+        defaultPresetId: DEFAULT_DSH_AGENT_PRESET_ID,
       });
     }
     return invoke();

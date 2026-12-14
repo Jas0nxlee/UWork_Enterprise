@@ -41,7 +41,7 @@ export const getServerApiBaseUrl = (): string => {
   if (serverBaseUrl !== defaultBaseUrl
       && loggedDevelopmentServerBaseUrl !== serverBaseUrl) {
     console.warn(
-      `[Endpoints] routing all Lobster server traffic to development origin ${serverBaseUrl}`,
+      `[Endpoints] routing UWork server traffic to development origin ${serverBaseUrl}`,
     );
     loggedDevelopmentServerBaseUrl = serverBaseUrl;
   }

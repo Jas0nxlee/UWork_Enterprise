@@ -3,6 +3,14 @@ import { agentSettingsPublicInput, agentSettingsPublicResult, isAgentSettingsPri
 const object = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
+/** UWork writes only the new receipt. Replayed sessions may still contain the legacy key. */
+export function dshHostToolResult(value: unknown): Record<string, unknown> {
+  const meta = object(value);
+  const host = object(meta.uworkToolResult ?? meta.lobsterToolResult);
+  if (meta.uworkToolResult && object(meta.lobsterToolResult).isError === true) return { ...host, isError: true };
+  return host;
+}
+
 export function dshResultCallId(value: unknown): unknown {
   const data = object(value), message = object(data.message);
   return message.callId ?? message.toolCallId ?? object(message.source).callId ?? data.callId;
@@ -20,7 +28,7 @@ export function publicDshEventData(type: unknown, value: unknown, privateIds: Se
     const callId = dshResultCallId(data);
     if (isAgentSettingsPrivateTool(message.name ?? data.name) || typeof callId === 'string' && privateIds.has(callId)) {
       const content = message.content ?? data.content;
-      const host = object(object(data.meta).lobsterToolResult);
+      const host = dshHostToolResult(data.meta);
       return { callId, turn: data.turn, isError: data.isError === true || message.isError === true || host.isError === true,
         content: JSON.stringify(agentSettingsPublicResult(Array.isArray(content) ? { content } : content)) };
     }

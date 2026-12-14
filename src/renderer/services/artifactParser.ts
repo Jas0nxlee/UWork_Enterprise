@@ -1,3 +1,4 @@
+import { publicToolName, UWorkToolName } from '../../shared/dshEngine/toolNames';
 import {
   ShareDeploymentCandidateSource,
   type ShareDeploymentProjectCandidate,
@@ -1145,9 +1146,12 @@ const WRITE_TOOL_NAMES = new Set([
   'wordedit',
   'exceledit',
   'pptedit',
-  'mcplobster-wordwordedit',
-  'mcplobster-excelexceledit',
-  'mcplobster-pptpptedit',
+  // DSH sends server__action. Older MCP transcripts also include mcp__.
+  ...['word', 'excel', 'ppt'].flatMap(format =>
+    ['lobster', 'uwork'].flatMap(brand => {
+      const name = `${brand}-${format}${format}edit`;
+      return [name, `mcp${name}`];
+    })),
 ]);
 
 /**
@@ -1157,12 +1161,12 @@ const WRITE_TOOL_NAMES = new Set([
  */
 const IMAGE_GEN_TOOL_NAMES_FOR_PATH_DETECTION = new Set([
   'image_generate',
-  'lobsterai_image_generate',
+  UWorkToolName.ImageGenerate,
 ]);
 
 export function shouldParseFilePathsFromToolResult(toolName: string | undefined | null): boolean {
   if (!toolName) return false;
-  return IMAGE_GEN_TOOL_NAMES_FOR_PATH_DETECTION.has(toolName.toLowerCase());
+  return IMAGE_GEN_TOOL_NAMES_FOR_PATH_DETECTION.has(publicToolName(toolName.toLowerCase()));
 }
 
 function normalizeToolName(name: string): string {

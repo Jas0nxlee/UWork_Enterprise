@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 
 import { formatLlmTraceparent } from '../../shared/cowork/llmTurnUsage';
-import { clearLlmUsageContexts, configureLlmUsageContextResolver, getLlmUsageHeaders, getMediaUsageContext, LlmUsageHeader, registerLlmUsageContext } from './llmUsageContext';
+import {
+  clearLlmUsageContexts, configureLlmUsageContextResolver, getLlmUsageHeaders, getMediaUsageContext,
+  LlmUsageHeader, type LlmUsageOrigin, matchesUsageOrigin, registerLlmUsageContext, usageServerKey,
+} from './llmUsageContext';
 
 beforeEach(() => {
   clearLlmUsageContexts();
@@ -33,6 +36,34 @@ test('recovers the exact evicted or reloaded origin and revalidates its account'
   expect(getLlmUsageHeaders(traceparent, undefined, owner)).toEqual({});
   owner = 'account-a:3';
   expect(getLlmUsageHeaders(traceparent, undefined, owner)[LlmUsageHeader.Session]).toBe('original-session');
+});
+
+describe('persisted UWork usage origin', () => {
+  const ownerAccountKey = 'enterprise:41:user-a';
+  const origin = { sessionId: 'session', ownerAccountKey };
+  const endpoint = 'https://lobsterai-server.youdao.com';
+  const serverKey = usageServerKey(endpoint);
+
+  test('uses a stable local identifier without recording the network address', () => {
+    expect(serverKey).toMatch(/^uwork:v1:[0-9a-f]{64}$/);
+    expect(usageServerKey(endpoint)).toBe(serverKey);
+    expect(usageServerKey('http://127.0.0.1:4001')).not.toBe(usageServerKey('http://127.0.0.1:4002'));
+  });
+
+  test.each([{ serverKey }, { serverBaseUrl: endpoint }])('accepts only the same account and exact route (%o)', key => {
+    const stored = { ...origin, ...key };
+    expect(matchesUsageOrigin(stored, ownerAccountKey, endpoint)).toBe(true);
+    expect(matchesUsageOrigin(stored, 'enterprise:42:user-a', endpoint)).toBe(false);
+    expect(matchesUsageOrigin(stored, undefined, endpoint)).toBe(false);
+    expect(matchesUsageOrigin(stored, ownerAccountKey, 'https://lobsterai-server.inner.youdao.com')).toBe(false);
+    expect(matchesUsageOrigin(stored, ownerAccountKey, endpoint + '/')).toBe(false);
+  });
+
+  test('rejects incomplete and conflicting ownership metadata', () => {
+    for (const malformed of [{}, { serverKey: '' }, { serverKey, serverBaseUrl: endpoint }]) {
+      expect(matchesUsageOrigin({ ...origin, ...malformed } as LlmUsageOrigin, ownerAccountKey, endpoint)).toBe(false);
+    }
+  });
 });
 
 describe('media turn attribution', () => {

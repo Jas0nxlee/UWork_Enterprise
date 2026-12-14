@@ -82,14 +82,16 @@ move its name to a constant; do not migrate the rest as drive-by work.
 
 ## Data And State Locations
 
-`userData` is `%APPDATA%/LobsterAI` on Windows,
-`~/Library/Application Support/UWork Enterprise` on macOS, and `~/.config/LobsterAI` on
-Linux. Development runs use the same directory as the installed app unless a
-dev user-data dir is passed at launch (`DevelopmentProtocolSwitch.UserDataDir`
-in `libs/developmentProtocolContext.ts`).
+The UWork Enterprise profile root is `%APPDATA%/UWork Enterprise` on Windows,
+`~/Library/Application Support/UWork Enterprise` on macOS and
+`$XDG_CONFIG_HOME/UWork Enterprise` (normally `~/.config/UWork Enterprise`) on Linux.
+After sign-in `userData` is the active account's `uwork-profiles/<scope>/` below
+that root. Resolve it through `app.getPath('userData')` and obtain the managed
+skill directory from `SkillManager.getSkillsRoot()`. Development can override the
+profile root with `DevelopmentProtocolSwitch.UserDataDir`.
 
 - `userData/lobsterai.sqlite`: the desktop app database.
-- `userData/dsh-profile/`: LobsterAI's isolated DSH home. The `lobsterai`
+- `userData/dsh-profile/`: UWork's isolated DSH home. The `lobsterai`
   profile is under `profiles/lobsterai/` and DSH's agents home is under
   `agents-home/` within that directory.
 - `userData/workspaces/<agentId>/`: app-owned agent workspaces and memory.
@@ -141,8 +143,8 @@ own tables.
 
 ## Logs
 
-- Main logs: `main-YYYY-MM-DD.log` in `%APPDATA%/LobsterAI/logs/` (Windows),
-  `~/Library/Logs/LobsterAI/` (macOS), or `~/.config/LobsterAI/logs/` (Linux).
+- Main log files are named `main-YYYY-MM-DD.log`. Resolve the directory through
+  `logger.ts` and the Electron log transport. On macOS it is `~/Library/Logs/UWork/`.
   Kept 7 days; 80 MB per file, overflow rotates to `.old.log`.
 - Search the main log for `[dsh-logger]` to find Cordis info, warn, and error
   records from the DSH host. Log export includes the same main log and picks up
@@ -190,7 +192,7 @@ DSH host and permissions:
 IM:
 
 - IM config is stored in SQLite and synced via `im/dshChannelsBridge.ts`
-  to the LobsterAI DSH channel bundle. `im/dshImInboundHandler.ts` routes
+  to the UWork DSH channel bundle. `im/dshImInboundHandler.ts` routes
   incoming events to Cowork sessions and sends replies through the bridge.
 - `RetainedImPlatform` in `src/shared/dshEngine/hostConstants.ts` lists
   the supported channel types. IM session mappings preserve conversation,

@@ -235,7 +235,7 @@ export function registerKitHandlers(deps: KitHandlerDeps): void {
   // Fetch kit store catalog from overmind
   ipcMain.handle(KitIpcChannel.FetchStore, async (): Promise<KitStoreResponse> => {
     const url = getKitStoreUrl();
-    console.log(`[KitStore] fetching from: ${url}`);
+    console.log('[KitStore] Fetching UWork catalog from the configured service');
     try {
       const response = await net.fetch(url, {
         signal: AbortSignal.timeout(KIT_STORE_REQUEST_TIMEOUT_MS),
@@ -280,7 +280,7 @@ export function registerKitHandlers(deps: KitHandlerDeps): void {
   }) => {
     const { kitId, bundleUrl, version, skillListIds: _skillListIds } = params;
     const isComputerUseKit = kitId === ComputerUseKitId.BuiltIn;
-    console.log(`[KitStore] Installing kit "${kitId}" v${version} from ${bundleUrl}`);
+    console.log(`[KitStore] Installing UWork kit "${kitId}" v${version}`);
 
     let tempRoot: string | null = null;
     let skillWatchingStopped = false;

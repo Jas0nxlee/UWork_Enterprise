@@ -164,7 +164,7 @@ export async function reconcileMcpServers(params) {
     if (!normalized) continue;
     if ('error' in normalized) {
       errors.push(normalized.error);
-      logger?.warn?.(`[LobsterAI:OpsRpc] skipping invalid MCP server: ${normalized.error}`);
+      logger?.warn?.(`[UWork:OpsRpc] skipping invalid MCP server: ${normalized.error}`);
       continue;
     }
     desired.set(normalized.name, {
@@ -192,7 +192,7 @@ export async function reconcileMcpServers(params) {
       await existingRecord.dispose();
     } catch (error) {
       logger?.warn?.(
-        `[LobsterAI:OpsRpc] failed to dispose MCP server "${existingName}": ${error instanceof Error ? error.message : String(error)}`,
+        `[UWork:OpsRpc] failed to dispose MCP server "${existingName}": ${error instanceof Error ? error.message : String(error)}`,
       );
     }
 
@@ -221,7 +221,7 @@ export async function reconcileMcpServers(params) {
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       errors.push(`${serverName}: ${detail}`);
-      logger?.warn?.(`[LobsterAI:OpsRpc] failed to register MCP server "${serverName}": ${detail}`);
+      logger?.warn?.(`[UWork:OpsRpc] failed to register MCP server "${serverName}": ${detail}`);
     }
   }
 

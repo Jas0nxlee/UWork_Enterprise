@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "LobsterAI chromeless panel embed bridge for DSH web plugins",
+  "description": "UWork chromeless panel embed bridge for DSH web plugins",
   "main": "./host.mjs",
   "exports": {
     ".": "./host.mjs",

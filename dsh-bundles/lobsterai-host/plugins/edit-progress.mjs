@@ -31,7 +31,7 @@ export function apply(ctx) {
       const notice = createUserMessage({ content: [{ type: 'text', text: REVIEW }],
         source: { kind: 'repeat-tool-reminder', form: 'notice', summary: 'Review edit progress' } });
       // The journal must distinguish this runtime notice from an independent user input.
-      appendPluginRecord(agent.session, 'plugin:lobsterai/passive-context', { id: notice.id, kind: notice.source.kind });
+      appendPluginRecord(agent.session, 'plugin:uwork/passive-context', { id: notice.id, kind: notice.source.kind });
       return { ...decision, messages: [...decision.messages, notice] };
     }
     return decision;

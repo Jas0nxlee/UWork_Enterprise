@@ -16,8 +16,9 @@ function isMailTool(tool) {
 
 function isQuotaResult(tool, result) {
   if (confirmationTools.has(tool)) {
-    const receipt = result.meta?.lobsterToolResult;
-    return receipt?.isError === true && String(receipt.details?.code) === RATE_LIMITED;
+    return [result.meta?.uworkToolResult, result.meta?.lobsterToolResult].some(
+      receipt => receipt?.isError === true && String(receipt.details?.code) === RATE_LIMITED,
+    );
   }
   if (!result.isError || typeof result.error?.message !== 'string') return false;
   // DSH's native MCP client throws the provider's JSON error text.
@@ -41,7 +42,7 @@ export function apply(ctx) {
   });
   ctx.effect(() => dispose, 'NetEase Mail quota guard');
   ctx.systemPrompt.context({
-    name: 'lobsterai:netease-mail-quota',
+    name: 'uwork:netease-mail-quota',
     order: ctx.systemPrompt.getContextOrder('APPROVAL_POLICY'),
     interpolate: false,
     text: ({ agent }) => limited.has(agent?.session) ? quotaInstruction : '',

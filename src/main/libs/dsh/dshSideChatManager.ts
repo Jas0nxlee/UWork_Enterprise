@@ -47,6 +47,7 @@ import {
 import { createCoworkLlmTrace } from '../llmTrace';
 import { registerLlmUsageContext } from '../llmUsageContext';
 import type { DshHostManager, DshHostSessionContext } from './dshHostManager';
+import { dshHostToolResult } from './dshSettingsToolPrivacy';
 import { DshStreamUpdateThrottler } from './dshStreamUpdateThrottler';
 import { record } from './dshSubagentHistory';
 import type { DshPromptPart, DshTypertClient, DshWaterfallEvent, DshWaterfallOutcome } from './dshTypertClient';
@@ -1431,8 +1432,7 @@ export class DshSideChatManager extends EventEmitter {
         const messageObj = data.message as Record<string, unknown> | undefined;
         const callId = String(messageObj?.callId ?? messageObj?.toolCallId ?? data.callId ?? '');
         const text = extractTextFromContentBlocks(messageObj?.content ?? data.content);
-        const resultMeta = record(data.meta);
-        const hostResult = record(resultMeta.lobsterToolResult);
+        const hostResult = dshHostToolResult(data.meta);
         const isError = Boolean(hostResult.isError || messageObj?.isError || data.isError);
         const msg = this.sideChatStore.addMessage(turn.sideChatId, {
           type: CoworkSideChatMessageType.ToolResult,

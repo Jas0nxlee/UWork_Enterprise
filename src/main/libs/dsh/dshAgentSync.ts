@@ -13,8 +13,9 @@ import {
   DSH_HTML_RENDER_TOOL,
   DshProgressiveCapability,
 } from '../../../shared/dshEngine/hostConstants';
+import { UWorkToolName } from '../../../shared/dshEngine/toolNames';
 import { canonicalizeDshProviderId } from '../../../shared/providers/constants';
-import { CoreSkillId } from '../../../shared/skills/constants';
+import { canonicalSkillId, CoreSkillId } from '../../../shared/skills/constants';
 import type { Agent } from '../../coworkStore';
 import type { DshHostAgentSpec } from './dshHostManager';
 
@@ -53,7 +54,8 @@ export function resolveHostCapabilitiesForAgent(
     }
   }
 
-  if (typeof agent.systemPrompt === 'string' && agent.systemPrompt.includes(DSH_HTML_RENDER_TOOL)) {
+  if (typeof agent.systemPrompt === 'string'
+      && (agent.systemPrompt.includes(DSH_HTML_RENDER_TOOL) || agent.systemPrompt.includes(UWorkToolName.RenderHtmlToImage))) {
     caps.add(DshProgressiveCapability.HtmlRender);
   }
 
@@ -112,8 +114,8 @@ function buildSkillSummariesForAgent(
 
   for (const skill of enabledSkills) {
     if (!skill.enabled) continue;
-    const id = skill.id.trim();
-    const name = skill.name?.trim() || id;
+    const id = canonicalSkillId(skill.id.trim());
+    const name = canonicalSkillId(skill.name?.trim() || id);
     if (!id || seen.has(id)) continue;
     if (!allowSet.has(id) && !allowSet.has(name)) continue;
     seen.add(id);
@@ -138,9 +140,7 @@ export function buildDshHostAgentSpecs(input: BuildDshHostAgentSpecsInput): DshH
     seen.add(id);
 
     const isMain = id === AgentId.Main;
-    const explicitSkillIds = Array.isArray(agent.skillIds)
-      ? agent.skillIds.map(s => s.trim()).filter(Boolean)
-      : [];
+    const explicitSkillIds = normalizeSkillIdList(agent.skillIds);
     const allowedSkillIds = !isMain && explicitSkillIds.length > 0 ? explicitSkillIds : null;
 
     const usesInheritModel = agent.modelSelectionMode === AgentModelSelectionMode.Inherit;
@@ -185,7 +185,7 @@ function normalizeSkillIdList(rawIds: readonly string[] | null | undefined): str
   const seen = new Set<string>();
   const result: string[] = [];
   for (const raw of rawIds ?? []) {
-    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    const trimmed = typeof raw === 'string' ? canonicalSkillId(raw.trim()) : '';
     if (!trimmed || seen.has(trimmed)) continue;
     seen.add(trimmed);
     result.push(trimmed);

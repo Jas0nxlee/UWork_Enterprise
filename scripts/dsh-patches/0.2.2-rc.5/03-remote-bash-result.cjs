@@ -8,7 +8,7 @@ module.exports = {
     const after = `presentationMeta: (_args, value) => ({
           cwd: value.cwd,
           ...(value.kind === "foreground" && !value.aborted && !value.timedOut && !value.signal && !value.stopped && Number.isInteger(value.exitCode)
-            ? { lobsterBashExitCode: value.exitCode } : {})
+            ? { uworkBashExitCode: value.exitCode } : {})
         })`;
     for (const shell of ['bash', 'pwsh']) {
       const file = path.join(runtimeRoot, 'node_modules', '@deepseek-ai', 'dsh-tool-' + shell, 'lib', 'index.js');
