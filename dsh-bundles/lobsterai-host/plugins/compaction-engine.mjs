@@ -367,7 +367,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
     const { ctx } = this;
     const logResult = (result, trigger) => {
       ctx.logger.info(
-        `[LobsterAI:Compaction] (${trigger}): shadowed ${result.shadowedSeqs.length} surface nodes `
+        `[UWork:Compaction] (${trigger}): shadowed ${result.shadowedSeqs.length} surface nodes `
         + `(seqs ${result.shadowedRange.start}-${result.shadowedRange.end}, ~${result.shadowedTokenCount} tokens)`,
       );
     };
@@ -439,7 +439,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
             if (!targetKey || !this.warnedPressureConfigTargets.has(targetKey)) {
               if (targetKey) this.warnedPressureConfigTargets.add(targetKey);
               const message = error instanceof Error ? error.message : String(error);
-              ctx.logger.warn(`[LobsterAI:Compaction] step compaction failed: ${message}; continuing the turn`);
+              ctx.logger.warn(`[UWork:Compaction] step compaction failed: ${message}; continuing the turn`);
             }
           }
         }
@@ -519,7 +519,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
         if (compactionError !== undefined) {
           const message = compactionError instanceof Error ? compactionError.message : String(compactionError);
           ctx.logger.warn(
-            `[LobsterAI:Compaction] context-overflow compaction failed: ${message}; `
+            `[UWork:Compaction] context-overflow compaction failed: ${message}; `
             + `${signal.aborted ? 'cancellation prevents retry' : 'preserving the original request error'}`,
           );
         }
@@ -529,7 +529,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
       if (compactionError !== undefined) {
         const message = compactionError instanceof Error ? compactionError.message : String(compactionError);
         ctx.logger.warn(
-          `[LobsterAI:Compaction] context-overflow compaction failed after durable surface progress: ${message}`,
+          `[UWork:Compaction] context-overflow compaction failed after durable surface progress: ${message}`,
         );
       } else if (result !== null) {
         logResult(result, 'context overflow recovery');
@@ -540,7 +540,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
       const fits = await this._canRetryAfterCompaction(agent, target, signal);
       if (!fits.shouldRetry) {
         ctx.logger.warn(
-          `[LobsterAI:Compaction] history compacted, but remaining request still exceeds context window `
+          `[UWork:Compaction] history compacted, but remaining request still exceeds context window `
           + `(${fits.estimatedInputTokens} input + ${fits.reservedOutputTokens} output > ${fits.contextWindow}); `
           + 'skipping futile retry',
         );
@@ -783,7 +783,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
       });
       if (!worth.shouldCompact) {
         this.ctx.logger.info(
-          `[LobsterAI:Compaction] skipping pre-step compaction (${worth.reason}: `
+          `[UWork:Compaction] skipping pre-step compaction (${worth.reason}: `
           + `compactable=${compactableTokens}, total=${pressure.totalEstimatedTokens}, window=${contextWindow})`,
         );
         if (!requireBelowThreshold) return result;
@@ -869,7 +869,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
       });
       if (!worth.shouldCompact) {
         this.ctx.logger.warn(
-          `[LobsterAI:Compaction] skipping futile overflow compaction (${worth.reason}: `
+          `[UWork:Compaction] skipping futile overflow compaction (${worth.reason}: `
           + `compactable=${compactableTokens}, uncompactable=${uncompactableTokens}, window=${contextWindow})`,
         );
         return null;
@@ -1051,7 +1051,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
       } catch (error) {
         if (!signal?.aborted && isContextOverflowError(error) && depth < MAX_CHUNK_SPLIT_DEPTH) {
           this.ctx.logger.warn(
-            `[LobsterAI:Compaction] chunk ${idx + 1}/${plan.chunks.length} overflowed on `
+            `[UWork:Compaction] chunk ${idx + 1}/${plan.chunks.length} overflowed on `
             + `"${target.provider}/${target.model}"; retrying with smaller chunk budget (depth ${depth + 1})`,
           );
           return this._runChunkedSummary({
@@ -1182,7 +1182,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
       } catch (error) {
         if (!signal?.aborted && isContextOverflowError(error)) {
           this.ctx.logger.warn(
-            `[LobsterAI:Compaction] single-shot summary overflowed on "${target.provider}/${target.model}" `
+            `[UWork:Compaction] single-shot summary overflowed on "${target.provider}/${target.model}" `
             + `(${errorChain(error)}); falling back to Map-Reduce chunked summarization`,
           );
           return this._runChunkedSummary({
@@ -1201,7 +1201,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
     }
 
     this.ctx.logger.info(
-      `[LobsterAI:Compaction] using Map-Reduce chunked summarization (${plan.chunks.length} chunks, `
+      `[UWork:Compaction] using Map-Reduce chunked summarization (${plan.chunks.length} chunks, `
       + `est=${plan.singleShotTokens} > safeSingleShot=${plan.safeSingleShotBudget}, window=${contextWindow}) `
       + `on "${target.provider}/${target.model}"`,
     );

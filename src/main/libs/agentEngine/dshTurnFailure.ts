@@ -41,7 +41,7 @@ const DSH_STREAM_DROP_FAILURE_CODES: ReadonlySet<string> = new Set(
 );
 
 export const DSH_CONTEXT_OVERFLOW_MESSAGE_PATTERN =
-  /context[_ ]?overflow|context_window_exceeded|lobsterai context preflight|lobster-preflight-context-overflow/i;
+  /context[_ ]?overflow|context_window_exceeded|(?:uwork|lobsterai) context preflight|lobster-preflight-context-overflow/i;
 
 const readPositiveInteger = (value: unknown): number | null => (
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : null

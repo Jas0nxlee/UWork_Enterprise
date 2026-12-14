@@ -1879,7 +1879,7 @@ private struct RemoteDesktopDownloadActions: View {
     @State private var copied = false
     @State private var copyReset: DispatchWorkItem?
 
-    private let website = "https://lobsterai.youdao.com/"
+    private let website = "https://jas0nxlee.github.io/UWork_Enterprise/"
     private var websiteURL: URL? { URL(string: website) }
 
     var body: some View {
@@ -1934,7 +1934,7 @@ private struct RemoteDesktopDownloadActions: View {
     private var copyWebsiteButton: some View {
         Button(action: copyWebsite) {
             HStack(spacing: 8) {
-                Text(verbatim: "lobsterai.youdao.com")
+                Text(verbatim: website)
                     .lobsterFont(.secondaryBody)
                     .foregroundColor(LobsterTheme.Colors.primaryText)
                     .lineLimit(1)
@@ -2886,7 +2886,7 @@ struct RemoteDesktopUnavailableStateView: View {
     private var message: String {
         switch reason {
         case .offline:
-            return L10n.source("该任务记录暂未同步。在电脑上打开 LobsterAI 并保持联网，上线后将自动加载。")
+            return L10n.source("该任务记录暂未同步。在电脑上打开 UWork 并保持联网，上线后将自动加载。")
         case .remoteDisabled:
             return L10n.source("该任务记录暂未同步。请在电脑端开启远程控制后重新查看。")
         case .retired:

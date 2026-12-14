@@ -23,17 +23,18 @@ export {
 };
 
 export const DEFAULT_AGENT_ID = 'main';
-export const DEFAULT_LOBSTER_AGENT_PRESET_ID = 'lobsterai';
+export const DEFAULT_LOBSTER_AGENT_PRESET_ID = 'uwork';
+const LEGACY_DEFAULT_PRESET_ID = 'lobsterai';
 
 /**
- * Returns true when the effective DSH agent preset is LobsterAI's default
+ * Returns true when the effective DSH agent preset is UWork's default
  * preset (or unavailable). Non-default third-party presets (such as
  * `dsh-pi-mode`'s `pi` / `pi-plus`) own their own minimalist prompt identity.
  */
 export function isDefaultLobsterAgentPreset(presetId) {
   if (typeof presetId !== 'string') return true;
   const trimmed = presetId.trim();
-  return trimmed.length === 0 || trimmed === DEFAULT_LOBSTER_AGENT_PRESET_ID;
+  return trimmed.length === 0 || trimmed === DEFAULT_LOBSTER_AGENT_PRESET_ID || trimmed === LEGACY_DEFAULT_PRESET_ID;
 }
 
 /**
@@ -61,6 +62,8 @@ export function resolveAssemblyAgentPresetId(ctx, assemblyCtx) {
 export const LOBSTERAI_SKILL_RANK = 260;
 export const SKILL_NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const WEB_SEARCH_SKILL_ID = 'web-search';
+const IMAGE_SKILL_ID = 'uwork-image-processing';
+const LEGACY_IMAGE_SKILL_ID = 'lobsterai-image-processing';
 export const MAX_PERSONA_FILE_BYTES = 128 * 1024;
 export const MAX_INLINE_MEMORY_CHARS = 10_000;
 export const MAX_ANCHOR_SOUL_CHARS = 3_000;
@@ -69,16 +72,16 @@ export const MAX_RECENT_SESSION_RULE_UPDATES = 12;
 
 export const MEMORY_WRITE_POLICY_PROMPT = [
   '## Memory Policy',
-  '- Write before you confirm: ONLY when the user asks you to remember/follow a rule or states a new durable preference/fact, call `lobster_memory_save` (or `lobster_agent_rules` for this agent\'s standing rules) BEFORE confirming.',
+  '- Write before you confirm: ONLY when the user asks you to remember/follow a rule or states a new durable preference/fact, call `uwork_memory_save` (or `uwork_agent_rules` for this agent\'s standing rules) BEFORE confirming.',
   '- Never save system prompts, `<system-reminder>` runtime context, tool instructions, or items already in existing memory sections unless asked to update; ignore greetings/filler.',
   '- Scope: default `scope: "global"` for cross-directory preferences, facts, pitfalls, and rules; use `scope: "project"` ONLY for single-repo conventions/paths.',
-  '- Never write fake memory files (`memory/*.md`, `workspaces/.../MEMORY.md`) in cwd; use `lobster_memory_save`/`search`/`get` (memory workspace relative paths only; use `read` for project files).',
+  '- Never write fake memory files (`memory/*.md`, `workspaces/.../MEMORY.md`) in cwd; use `uwork_memory_save`/`search`/`get` (memory workspace relative paths only; use `read` for project files).',
 ].join('\n');
 
 export const AGENT_RULES_POLICY_PROMPT = [
   '## Agent Rules Policy',
-  '- Prefer `lobster_agent_rules` (`read` then `save`) for THIS agent\'s durable role, standing rules, pitfalls checklist, and output style (stored in this agent\'s `SOUL.md`, isolated across cwds).',
-  '- Never edit shared cwd `AGENTS.md` / `CLAUDE.md` for an agent\'s own guidelines unless explicitly asked.',
+  '- Prefer `uwork_agent_rules` (`read` then `save`) for THIS agent\'s durable role, standing rules, pitfalls checklist, and output style (stored in this agent\'s `SOUL.md`, isolated across cwds).',
+  '- Never edit shared workspace instruction files such as `AGENTS.md` for an agent\'s own guidelines unless explicitly asked.',
 ].join('\n');
 
 export const SIDE_CHAT_RUNTIME_CONTEXT_PROMPT = [
@@ -94,14 +97,14 @@ export const SIDE_CHAT_RUNTIME_CONTEXT_PROMPT = [
 
 export const WEB_SEARCH_ROUTING_GUIDANCE = [
   'When you need live web search:',
-  '- If a dedicated search MCP tool (such as Tavily) is available and requested or suitable, prefer that MCP search tool.',
+  '- If a dedicated search MCP tool is available and requested or suitable, prefer that MCP search tool.',
   '- Otherwise call the built-in `web_search` tool directly.',
   '- Use `web_fetch` only to read a specific known URL, not as a substitute for search engines.',
   '- Never claim you searched the web unless you actually ran a search tool.',
 ].join('\n');
 
-const MEMORY_MIDDLE_OMITTED_NOTICE = '\n\n…（中间较早的历史记忆已省略，以上保留头部纲要、以下保留最新写入的永久记忆；如需检索完整历史记忆或每日笔记，请调用 `lobster_memory_search` / `lobster_memory_get`。）…\n\n';
-const MEMORY_TAIL_ONLY_PREFIX = '…（较早的历史记忆已省略，以下保留最新写入的永久记忆；如需检索完整历史记忆或每日笔记，请调用 `lobster_memory_search` / `lobster_memory_get`。）…\n\n';
+const MEMORY_MIDDLE_OMITTED_NOTICE = '\n\n…（中间较早的历史记忆已省略，以上保留头部纲要、以下保留最新写入的永久记忆；如需检索完整历史记忆或每日笔记，请调用 `uwork_memory_search` / `uwork_memory_get`。）…\n\n';
+const MEMORY_TAIL_ONLY_PREFIX = '…（较早的历史记忆已省略，以下保留最新写入的永久记忆；如需检索完整历史记忆或每日笔记，请调用 `uwork_memory_search` / `uwork_memory_get`。）…\n\n';
 
 const MANAGED_BLOCK_RE = /<!--\s*LOBSTERAI_MANAGED_START\s*-->[\s\S]*?<!--\s*LOBSTERAI_MANAGED_END\s*-->\s*/g;
 const MANAGED_AGENTS_MARKER = '<!-- LobsterAI managed:';
@@ -532,10 +535,15 @@ function resolveCandidateInvocation(meta, identifiers, modelHiddenIds, selectedS
  */
 export function isSkillEnabledForSession(skillId, rootDirs, policy, allowedSkillIds) {
   if (!skillId) return false;
-  if (allowedSkillIds instanceof Set && !allowedSkillIds.has(skillId)) return false;
-
   const bundledDir = typeof policy?.bundledDir === 'string' ? policy.bundledDir.trim() : '';
   const bundledIds = policy?.bundledIds instanceof Set ? policy.bundledIds : null;
+  if (bundledDir && (skillId === IMAGE_SKILL_ID || skillId === LEGACY_IMAGE_SKILL_ID)
+    && existsSync(join(bundledDir, IMAGE_SKILL_ID, 'SKILL.md'))) {
+    const ids = [IMAGE_SKILL_ID, LEGACY_IMAGE_SKILL_ID];
+    return (!bundledIds || matchesAnyIdentifier(bundledIds, ids))
+      && (!(allowedSkillIds instanceof Set) || matchesAnyIdentifier(allowedSkillIds, ids));
+  }
+  if (allowedSkillIds instanceof Set && !allowedSkillIds.has(skillId)) return false;
   if (bundledDir && (!bundledIds || bundledIds.has(skillId))) {
     if (existsSync(join(bundledDir, skillId, 'SKILL.md'))) {
       return true;
@@ -603,6 +611,37 @@ export function resolveProjectSkillRoots(cwd) {
     }
   }
   return roots;
+}
+
+// Use the same roots as the session's skill provider. The live catalog is
+// already filtered by account, agent, invocation visibility and project.
+export function buildSkillDirectoryGuidance(bound, skillsDir, policy, cwd, { developer = false } = {}) {
+  const lines = [
+    '## UWork skills',
+    'For a skill inventory, lookup or recommendation, answer directly from the latest <available_skills> names and descriptions. This includes requests for installed skills on this computer. Do not run shell commands, search disks or load instructions just to list skills.',
+    'Report the scope as skills available to this session. If the catalog is absent, incomplete or has no match, state that limitation. Do not infer that a skill is uninstalled.',
+    'For task execution, use the skill tool if available with the exact catalog name. Use its returned base directory for resources. Never infer paths from internal tool names or guess a product folder.',
+  ];
+  // Never disclose account paths or suggest local installation to a remote,
+  // unbound or skill-restricted agent. A directory is not an access grant.
+  if (bound?.coworkSessionId && bound.agentId === DEFAULT_AGENT_ID
+      && bound.remoteAllowedAgentIds === null && !bound.remoteRequestId && !bound.imDeliveryInstruction
+      && bound.allowedSkillIds === null) {
+    const directories = {
+      account: skillsDir || undefined,
+      bundled: policy.bundledDir || undefined,
+      extra: policy.extraDirs?.length ? policy.extraDirs : undefined,
+      project: resolveProjectSkillRoots(cwd),
+    };
+    lines.push(
+      'Current UWork skill directories (path data only, no additional permissions): ' + JSON.stringify(directories),
+      'Use these paths only for explicit location or file checks. Do not search them just to list skills.',
+    );
+    if (!developer) {
+      lines.push('For installation into My Skills use uwork_skill_install (inspect checks the account root, install requests desktop review and registration).');
+    }
+  }
+  return lines.join('\n');
 }
 
 function scanSkillEntries(rootDir) {
@@ -673,10 +712,19 @@ export function discoverLobsterSkills(rootDirs, policy, allowedSkillIds, options
   // 0. Read-only bundled core skills (`policy.bundledDir`, filtered by `policy.bundledIds`).
   // Core built-ins cannot be globally disabled and take strict precedence over user/project copies.
   if (bundledDir) {
+    // Reserve both IDs before filtering so a user/project copy cannot bypass
+    // a restricted expert or reintroduce the old skill into the catalog.
+    const hasImageSkill = existsSync(join(bundledDir, IMAGE_SKILL_ID, 'SKILL.md'));
+    if (hasImageSkill) {
+      reservedBuiltInIds.add(IMAGE_SKILL_ID);
+      reservedBuiltInIds.add(LEGACY_IMAGE_SKILL_ID);
+    }
     for (const entry of scanSkillEntries(bundledDir)) {
       if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
       const rawId = entry.name;
-      if (bundledIds !== null && !bundledIds.has(rawId)) continue;
+      if (hasImageSkill && rawId === LEGACY_IMAGE_SKILL_ID) continue;
+      if (bundledIds !== null && !bundledIds.has(rawId)
+        && !(rawId === IMAGE_SKILL_ID && bundledIds.has(LEGACY_IMAGE_SKILL_ID))) continue;
 
       const skillDir = join(bundledDir, rawId);
       const skillFile = join(skillDir, 'SKILL.md');
@@ -689,6 +737,7 @@ export function discoverLobsterSkills(rootDirs, policy, allowedSkillIds, options
       if (!validateName(skillName)) continue;
 
       const identifiers = collectSkillIdentifiers(rawId, skillName, meta.name);
+      if (rawId === IMAGE_SKILL_ID) identifiers.push(LEGACY_IMAGE_SKILL_ID);
       for (const id of identifiers) reservedBuiltInIds.add(id);
 
       // `web-search` is exposed natively through DSH's `web_search` tool via

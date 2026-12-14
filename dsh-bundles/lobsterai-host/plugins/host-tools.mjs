@@ -12,6 +12,7 @@
  * bridge with the DSH `AbortSignal` so user cancellation aborts host work.
  */
 
+import { publicToolName } from './uwork-tool-aliases.mjs';
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import {
   callLobsterBridge,
@@ -154,7 +155,7 @@ const BUILTIN_HOST_TOOL_SPECS = [
   },
   {
     name: 'lobster_schedule',
-    description: '管理 LobsterAI 定时任务（查看/创建/修改/启停/删除），仅在用户要求定时提醒或周期任务时调用。',
+    description: '管理 UWork 定时任务（查看/创建/修改/启停/删除），仅在用户要求定时提醒或周期任务时调用。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -192,13 +193,13 @@ function createBridgeTool(ctx, state, spec) {
   }
   return defineTool({
     name: toolName,
-    description: String(spec.description || `LobsterAI host tool: ${toolName}`),
+    description: String(spec.description || `UWork host tool: ${publicToolName(toolName)}`),
     parameters: toDshParameterMap(spec.inputSchema),
     output: {
       schema: { type: 'json' },
       render: renderHostToolOutput,
       presentationMeta: (_args, value) => Array.isArray(value?.content)
-        ? { lobsterToolResult: { details: value.details ?? null, isError: value.isError === true } }
+        ? { uworkToolResult: { details: value.details ?? null, isError: value.isError === true } }
         : null,
     },
     ...(typeof spec.timeoutMs === 'number' && spec.timeoutMs > 0 ? { timeoutMs: spec.timeoutMs } : {}),
@@ -252,11 +253,11 @@ function createBridgeTool(ctx, state, spec) {
       );
       if (!result.available) {
         throw new Error(
-          `Host tool "${toolName}" requires a live LobsterAI desktop bridge (${result.error})`,
+          `Host tool "${publicToolName(toolName)}" requires a live UWork desktop bridge (${result.error})`,
         );
       }
       if (!result.ok) {
-        throw new Error(result.error || `Host tool "${toolName}" failed`);
+        throw new Error(result.error || `Host tool "${publicToolName(toolName)}" failed`);
       }
       return result.data ?? { ok: true };
     },
@@ -305,7 +306,7 @@ export function apply(ctx) {
         registered.push(toolName);
       } catch (error) {
         ctx.logger.warn(
-          `[LobsterAI:HostTools] skipped tool "${toolName}": ${error instanceof Error ? error.message : String(error)}`,
+          `[UWork:HostTools] skipped tool "${toolName}": ${error instanceof Error ? error.message : String(error)}`,
         );
         skipped.push(toolName);
       }

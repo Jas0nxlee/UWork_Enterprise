@@ -32,7 +32,7 @@ internal enum class VoiceReleaseAction { SEND, CANCEL, EDIT }
 internal enum class MobileAsrFailure(val userMessage: String) {
     AUTHENTICATION_REQUIRED("请先登录，再使用语音输入。"),
     ACCOUNT_UNAVAILABLE("当前账号暂时无法使用语音输入。"),
-    MICROPHONE_PERMISSION_DENIED("未获得麦克风权限，请在系统设置中允许 LobsterAI 使用麦克风。"),
+    MICROPHONE_PERMISSION_DENIED("未获得麦克风权限，请在系统设置中允许 UWork 使用麦克风。"),
     AUDIO_INPUT_UNAVAILABLE("当前无法获取麦克风输入，请检查音频设备后重试。"),
     RECORDING_FAILED("录音启动失败，请稍后重试。"),
     NO_SPEECH_DETECTED("没有识别到有效语音，请重新说一遍。"),

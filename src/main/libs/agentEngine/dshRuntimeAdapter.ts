@@ -54,6 +54,7 @@ import { type CoworkSteerResponse, CoworkSteerStatus } from '../../../shared/cow
 import { isDshSubagentSpawn } from '../../../shared/cowork/subagent';
 import { DECISION_EVALUATE_TOOL_NAME } from '../../../shared/decisionModel/constants';
 import {
+  canonicalDshAgentPresetId,
   DEFAULT_DSH_AGENT_PRESET_ID,
   DEFAULT_DSH_PERMISSION_PRESET,
   DSH_APPROVAL_REQUEST_ID_PREFIX,
@@ -69,6 +70,7 @@ import {
   type DshSessionRecovery,
   parseDshPermissionPreset,
 } from '../../../shared/dshEngine/hostConstants';
+import { UWorkToolName } from '../../../shared/dshEngine/toolNames';
 import { imageEditMessageMetadata } from '../../../shared/imageEditing/messageSnapshot';
 import {
   modelPresetModelId,
@@ -635,10 +637,12 @@ export function resolveUnlockedCapabilitiesForTurn(params: {
       unlocked.add(cap);
     }
   }
-  if (typeof params.mediaInstruction === 'string' && params.mediaInstruction.includes(SkinToolName.Manage)) {
+  if (typeof params.mediaInstruction === 'string'
+      && (params.mediaInstruction.includes(SkinToolName.Manage) || params.mediaInstruction.includes(UWorkToolName.SkinManage))) {
     unlocked.add(DshProgressiveCapability.SkinManage);
   }
-  if (typeof params.systemPrompt === 'string' && params.systemPrompt.includes(DSH_HTML_RENDER_TOOL)) {
+  if (typeof params.systemPrompt === 'string'
+      && (params.systemPrompt.includes(DSH_HTML_RENDER_TOOL) || params.systemPrompt.includes(UWorkToolName.RenderHtmlToImage))) {
     unlocked.add(DshProgressiveCapability.HtmlRender);
   }
   if (Array.isArray(params.messageSkillIds)) {
@@ -2003,7 +2007,7 @@ export class DshRuntimeAdapter extends EventEmitter implements CoworkRuntime {
     if (!dshSessionId) {
       const priorMessages = [...(session.messages ?? [])];
       const staged = pendingModelBinding(this.store.remote, sessionId, session.claudeSessionId);
-      const requestedAgentPreset = session.dshAgentPreset?.trim();
+      const requestedAgentPreset = canonicalDshAgentPresetId(session.dshAgentPreset);
       const nativeId = staged.read() ?? (await client.createSession({
         cwd: session.cwd,
         ...(requestedAgentPreset && requestedAgentPreset !== DEFAULT_DSH_AGENT_PRESET_ID
@@ -2945,7 +2949,7 @@ export class DshRuntimeAdapter extends EventEmitter implements CoworkRuntime {
     if (this.hostManager.isReady()) {
       try {
         const client = this.hostManager.getClient();
-        const requestedAgentPreset = session.dshAgentPreset?.trim();
+        const requestedAgentPreset = canonicalDshAgentPresetId(session.dshAgentPreset);
         const created = await client.createSession({
           cwd: session.cwd,
           ...(requestedAgentPreset && requestedAgentPreset !== DEFAULT_DSH_AGENT_PRESET_ID
@@ -3812,7 +3816,7 @@ export class DshRuntimeAdapter extends EventEmitter implements CoworkRuntime {
       if (!dshSessionId) {
         const previousClaudeSessionId = session.claudeSessionId;
         const staged = pendingModelBinding(this.store.remote, sessionId, previousClaudeSessionId);
-        const requestedAgentPreset = session.dshAgentPreset?.trim();
+        const requestedAgentPreset = canonicalDshAgentPresetId(session.dshAgentPreset);
         const nativeId = staged.read() ?? (await client.createSession({
           cwd: params.workspaceRoot || session.cwd,
           ...(requestedAgentPreset && requestedAgentPreset !== DEFAULT_DSH_AGENT_PRESET_ID
@@ -4549,7 +4553,7 @@ export class DshRuntimeAdapter extends EventEmitter implements CoworkRuntime {
         if (boundary < 0) {
           if (typeof client.createSession === 'function') {
             const session = this.store.getSession(coworkSessionId, 0);
-            const requestedAgentPreset = session?.dshAgentPreset?.trim();
+            const requestedAgentPreset = canonicalDshAgentPresetId(session?.dshAgentPreset);
             const created = await client.createSession({
               cwd: session?.cwd,
               ...(requestedAgentPreset && requestedAgentPreset !== DEFAULT_DSH_AGENT_PRESET_ID

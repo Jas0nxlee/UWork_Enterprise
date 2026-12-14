@@ -13,6 +13,7 @@ import { isSkillName } from '@deepseek-ai/dsh-skill';
 import {
   AGENT_RULES_POLICY_PROMPT,
   assembleWorkspacePersona,
+  buildSkillDirectoryGuidance,
   buildStandingRulesReminder,
   buildWebSearchRoutingGuidance,
   DEFAULT_AGENT_ID,
@@ -35,6 +36,9 @@ import {
 
 export const name = 'lobster-persona-scope';
 export const inject = ['systemPrompt', 'skills'];
+
+const UWORK_DEVELOPER_PRESETS = new Set(['standard', 'ptc', 'minimal', 'cordis']);
+const ACTIVITY_LANGUAGE = 'Write activity summaries and shell description fields in concise Simplified Chinese unless the user explicitly requests another language. Keep commands, paths, identifiers and quoted output exact.';
 
 export function apply(ctx) {
   const state = getHostState(ctx);
@@ -98,18 +102,42 @@ export function apply(ctx) {
   // must still precede that persona and the editable workspace documents.
   // Third-party agent presets (e.g. `pi` / `pi-plus`) own their own identity.
   ctx.systemPrompt.section({
-    name: 'lobsterai:host-identity',
+    name: 'uwork:host-identity',
     order: -500,
     text: (assemblyCtx) => (
       isDefaultLobsterAgentPreset(resolveAssemblyAgentPresetId(ctx, assemblyCtx))
-        ? 'You are UWork, an enterprise desktop AI assistant running on the DSH host.'
+        ? [
+          'You are UWork, an enterprise desktop AI assistant. Use UWork for the application and its built-in runtime. Use plain-language capability names in activity summaries and answers unless exact identifiers are requested.',
+          ACTIVITY_LANGUAGE,
+        ].join('\n')
         : ''
     ),
   });
 
+  // The minimal preset supplies a complete persona and suppresses optional
+  // context. Keep the same UWork guidance without changing any preset's tools,
+  // loading workspace memory or overriding a third-party persona.
+  ctx.systemPrompt.context({
+    name: 'uwork:developer-guidance',
+    order: ctx.systemPrompt.getContextOrder('APPROVAL_POLICY') + 1,
+    required: true,
+    interpolate: false,
+    text: (assembly) => {
+      const preset = resolveAssemblyAgentPresetId(ctx, assembly);
+      if (!UWORK_DEVELOPER_PRESETS.has(preset)) return '';
+      const id = resolveSessionId(assembly?.scope) ?? resolveSessionId(assembly?.agent);
+      const bound = resolveSessionContext(ctx, state, id);
+      const cwd = resolveSessionWorkspaceDir(ctx, state, id, bound, assembly?.agent);
+      return [
+        ACTIVITY_LANGUAGE,
+        buildSkillDirectoryGuidance(bound, state.skillsDir, state.skillsPolicy, cwd, { developer: true }),
+      ].join('\n');
+    },
+  });
+
   // 1. Register workspace persona & long-term memory system prompt section.
   ctx.systemPrompt.section({
-    name: 'lobsterai:workspace-persona',
+    name: 'uwork:workspace-persona',
     order: 200,
     interpolate: false,
     text: (assemblyCtx) => {
@@ -150,11 +178,11 @@ export function apply(ctx) {
         ...state.skillsPolicy.extraDirs,
       ];
       const webSearchGuidance = buildWebSearchRoutingGuidance(roots, state.skillsPolicy, allowedSkillIds);
-      const install = 'For requests to install a local or attached skill into My Skills, use lobster_skill_install. Its inspect action reports this instance’s actual skill root and install performs desktop security review and registration.';
+      const skills = buildSkillDirectoryGuidance(bound, state.skillsDir, state.skillsPolicy, workspaceDir);
       const officeGuidance = bound && typeof bound.officeAgentPrompt === 'string' && bound.officeAgentPrompt.trim().length > 0
         ? bound.officeAgentPrompt.trim()
-        : 'When editing an existing `.docx`, `.xlsx`, or `.pptx` file, prefer LobsterAI\'s live in-place editor tools (`word_read`/`word_edit`, `excel_read`/`excel_edit`, `ppt_read`/`ppt_edit`; enable `word`/`excel`/`ppt` via `lobster_enable_tools` first if not yet visible) instead of rewriting the file with scripts.';
-      return [persona, memoryPolicy, AGENT_RULES_POLICY_PROMPT, webSearchGuidance, install, officeGuidance].filter(Boolean).join('\n\n');
+        : 'When editing an existing `.docx`, `.xlsx`, or `.pptx` file, prefer UWork\'s live in-place editor tools (`word_read`/`word_edit`, `excel_read`/`excel_edit`, `ppt_read`/`ppt_edit`; enable `word`/`excel`/`ppt` via `uwork_enable_tools` first if not yet visible) instead of rewriting the file with scripts.';
+      return [persona, memoryPolicy, AGENT_RULES_POLICY_PROMPT, webSearchGuidance, skills, officeGuidance].filter(Boolean).join('\n\n');
     },
   });
 
@@ -163,7 +191,7 @@ export function apply(ctx) {
   // the user's message, preventing models from confusing runtime policies with
   // user-stated memory preferences or polluting turn outlines.
   ctx.systemPrompt.context({
-    name: 'lobsterai:media-turn',
+    name: 'uwork:media-turn',
     order: ctx.systemPrompt.getContextOrder('APPROVAL_POLICY') + 1,
     interpolate: false,
     required: true,
@@ -179,7 +207,7 @@ export function apply(ctx) {
   });
 
   ctx.systemPrompt.context({
-    name: 'lobsterai:im-delivery',
+    name: 'uwork:im-delivery',
     order: ctx.systemPrompt.getContextOrder('APPROVAL_POLICY') + 1,
     required: true,
     interpolate: false,
@@ -192,7 +220,7 @@ export function apply(ctx) {
   // 1c. Inject side-conversation soft-read-only guidance via KV-cache-safe
   // dynamic runtime context so the forked parent prefix stays byte-identical.
   ctx.systemPrompt.context({
-    name: 'lobsterai:side-chat',
+    name: 'uwork:side-chat',
     order: ctx.systemPrompt.getContextOrder('APPROVAL_POLICY') + 2,
     interpolate: false,
     required: true,
@@ -207,7 +235,7 @@ export function apply(ctx) {
   // 1d. Anchor newly recorded in-session rules/memories and re-anchor standing
   // rules right after context compaction via KV-cache-safe runtime context.
   ctx.systemPrompt.context({
-    name: 'lobsterai:standing-rules-anchor',
+    name: 'uwork:standing-rules-anchor',
     order: ctx.systemPrompt.getContextOrder('APPROVAL_POLICY') + 3,
     interpolate: false,
     required: true,

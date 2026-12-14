@@ -510,7 +510,7 @@ describe('DshImInboundHandler', () => {
     runtime.continueSession.mockImplementation(async () => { runtime.emit('complete', session.id); });
     runtime.emit('complete', session.id);
     await Promise.all([first, second, third]);
-    const options = { imPlatform: RetainedImPlatform.Popo, imDeliveryInstruction: expect.stringContaining('lobster_schedule'), imSessionTitle: '[POPO] group:8054099' };
+    const options = { imPlatform: RetainedImPlatform.Popo, imDeliveryInstruction: expect.stringContaining('uwork_schedule'), imSessionTitle: '[POPO] group:8054099' };
     expect(runtime.continueSession.mock.calls).toEqual([[session.id, '[bob] second', options], [session.id, '[carol] third', options]]);
     expect(handler.resolvePopoScheduleGroup(session.id, 'current')).toBeUndefined();
 

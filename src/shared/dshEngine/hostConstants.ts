@@ -182,7 +182,15 @@ export const DshPermissionPreset = {
 export type DshPermissionPreset = typeof DshPermissionPreset[keyof typeof DshPermissionPreset];
 
 export const DEFAULT_DSH_PERMISSION_PRESET: DshPermissionPreset = DshPermissionPreset.WorkspaceWrite;
-export const DEFAULT_DSH_AGENT_PRESET_ID = 'lobsterai';
+export const DEFAULT_DSH_AGENT_PRESET_ID = 'uwork';
+const LEGACY_DEFAULT_DSH_AGENT_PRESET_ID = 'lobsterai';
+
+/** Normalize the previous desktop default only. Third-party presets retain their exact IDs. */
+export function canonicalDshAgentPresetId(value: unknown): string {
+  const id = typeof value === 'string' ? value.trim() : '';
+  return id === LEGACY_DEFAULT_DSH_AGENT_PRESET_ID ? DEFAULT_DSH_AGENT_PRESET_ID : id;
+}
+
 export const DSH_BUILTIN_DEVELOPER_AGENT_PRESET_IDS = [
   'standard',
   'ptc',

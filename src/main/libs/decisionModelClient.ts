@@ -4,6 +4,7 @@ import {
   type DecisionModelTestResult,
 } from '../../shared/decisionModel/constants';
 import { resolveDecisionModelEndpoint } from '../../shared/decisionModel/endpoint';
+import { APP_DISPLAY_NAME } from '../appConstants';
 import { type DecisionModelConfig, isValidDecisionEndpoint } from './decisionModelConfig';
 
 export { JEV_LATEST_MODEL, OPENROUTER_JEV_MODEL } from '../../shared/decisionModel/constants';
@@ -11,7 +12,6 @@ export { OPENROUTER_DECISIONS_URL, TYPESAFE_SYSTEM_ONE_URL } from '../../shared/
 
 // OpenRouter attributes requests to the calling app through these headers.
 const OPENROUTER_APP_REFERER = 'https://lobsterai.youdao.com';
-const OPENROUTER_APP_TITLE = 'LobsterAI';
 
 export const DEFAULT_DECISION_TIMEOUT_MS = 30_000;
 const CONNECTION_TEST_TIMEOUT_MS = 20_000;
@@ -265,7 +265,7 @@ export function buildDecisionRequest(config: DecisionModelConfig, input: Decisio
   const model = config.model.trim();
   if (config.provider === DecisionModelProvider.OpenRouter) {
     headers['HTTP-Referer'] = OPENROUTER_APP_REFERER;
-    headers['X-Title'] = OPENROUTER_APP_TITLE;
+    headers['X-Title'] = APP_DISPLAY_NAME;
   }
   const questions = Object.fromEntries(input.questions.map(question => [question.id, toWireQuestion(question)]));
   return { url, headers, body: JSON.stringify({ model, state: input.state, questions }) };
@@ -566,7 +566,7 @@ export async function evaluateDecision(
 const CONNECTION_TEST_QUESTION_ID = 'connection_check';
 
 const CONNECTION_TEST_INPUT: DecisionEvaluateInput = {
-  state: 'LobsterAI is checking that the decision model is reachable.',
+  state: 'UWork is checking that the decision model is reachable.',
   questions: [{
     id: CONNECTION_TEST_QUESTION_ID,
     type: DecisionQuestionType.Boolean,

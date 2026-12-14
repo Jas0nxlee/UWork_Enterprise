@@ -1,4 +1,5 @@
 import { AgentRulePolishDirective, AgentSource } from '@shared/agent';
+import { UWorkToolName } from '@shared/dshEngine/toolNames';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -162,14 +163,14 @@ describe('rule templates and polish options', () => {
 });
 
 describe('conversational setup prompt builders', () => {
-  test('builds Chinese and English onboarding prompts targeting lobster_agent_rules without touching shared cwd files', () => {
+  test('builds Chinese and English onboarding prompts targeting UWork agent rules without touching shared cwd files', () => {
     const zhWithoutFolder = buildAgentInterviewPrompt({
       agentName: '周报助手',
       language: 'zh',
     });
     expect(zhWithoutFolder).toContain('周报助手');
     expect(zhWithoutFolder).not.toContain('工作目录：');
-    expect(zhWithoutFolder).toContain('lobster_agent_rules');
+    expect(zhWithoutFolder).toContain(UWorkToolName.AgentRules);
     expect(zhWithoutFolder).toContain('AGENTS.md');
 
     const zh = buildAgentInterviewPrompt({
@@ -179,7 +180,7 @@ describe('conversational setup prompt builders', () => {
     });
     expect(zh).toContain('周报助手');
     expect(zh).toContain('/Users/demo/reports');
-    expect(zh).toContain('lobster_agent_rules');
+    expect(zh).toContain(UWorkToolName.AgentRules);
 
     const en = buildFolderScanSetupPrompt({
       agentName: 'LobsterAI',
@@ -188,8 +189,9 @@ describe('conversational setup prompt builders', () => {
     });
     expect(en).toContain('LobsterAI');
     expect(en).toContain('/repo/lobsterai');
-    expect(en).toContain('lobster_agent_rules');
+    expect(en).toContain(UWorkToolName.AgentRules);
     expect(en).toContain('AGENTS.md');
+    for (const prompt of [zhWithoutFolder, zh, en]) expect(prompt).not.toMatch(/lobster_agent_rules|CLAUDE\.md/);
   });
 });
 

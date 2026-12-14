@@ -74,7 +74,7 @@ function mergeRules(existing: string, incoming: string, mode: DshAgentRulesMode)
 export const dshAgentRulesToolDescriptor: DshHostToolDescriptor = {
   name: DSH_AGENT_RULES_TOOL,
   description:
-    'Read or save this agent\'s own durable persona/rules (`SOUL.md`, isolated per agent across working directories; prefer over editing repo `AGENTS.md`/`CLAUDE.md`). Call `read` before updating; call `save` only after user confirmation.',
+    'Read or save this agent\'s own durable persona/rules (`SOUL.md`, isolated per agent across working directories; prefer over editing shared repository instructions such as `AGENTS.md`). Call `read` before updating; call `save` only after user confirmation.',
   inputSchema: {
     type: 'object',
     required: ['action'],

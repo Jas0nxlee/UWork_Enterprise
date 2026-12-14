@@ -1,11 +1,11 @@
 import path from 'path';
 
-import { DSH_HTML_RENDER_TOOL } from '../../shared/dshEngine/hostConstants';
+import { publicToolName, UWorkToolName } from '../../shared/dshEngine/toolNames';
 import { getLibraryArtifactTypeForExtension } from '../../shared/library/constants';
 import { MediaDeliveryStatus, MediaTaskStatus } from '../../shared/media/constants';
 import { MediaType } from '../../shared/media/defaultPolicy';
 import { isRecord, mediaAssetFilePath } from '../libs/mediaMetadataCompaction';
-import { MediaGenerationAction, MediaGenerationTool } from '../mediaGenerationPolicy';
+import { MediaGenerationAction } from '../mediaGenerationPolicy';
 import { localDeliveryPath } from './remoteDeliveredFiles';
 
 export interface DeliveryMessage {
@@ -46,8 +46,9 @@ export function deliveredToolOutputs(messages: DeliveryMessage[], readRenderResu
     if (result.type !== 'tool_result' || meta.isFinal !== true || meta.isError === true || meta.isStreaming === true) continue;
     const call = calls.get(meta.toolUseId);
     if (!call) continue;
-    const { toolName, toolInput } = call.metadata;
-    if (toolName === DSH_HTML_RENDER_TOOL) {
+    const { toolInput } = call.metadata;
+    const toolName = publicToolName(typeof call.metadata.toolName === 'string' ? call.metadata.toolName : '');
+    if (toolName === UWorkToolName.RenderHtmlToImage) {
       const renderContent = readRenderResult(result.id);
       if (!renderContent) continue;
       for (const target of renderedPaths(renderContent)) {
@@ -55,7 +56,7 @@ export function deliveredToolOutputs(messages: DeliveryMessage[], readRenderResu
       }
       continue;
     }
-    const mediaType = toolName === MediaGenerationTool.Image ? MediaType.Image : toolName === MediaGenerationTool.Video ? MediaType.Video : undefined;
+    const mediaType = toolName === UWorkToolName.ImageGenerate ? MediaType.Image : toolName === UWorkToolName.VideoGenerate ? MediaType.Video : undefined;
     const input = toolInput === undefined ? {} : isRecord(toolInput) ? toolInput : null;
     if (!mediaType || !input) continue;
     const action = input.action ?? MediaGenerationAction.Generate;

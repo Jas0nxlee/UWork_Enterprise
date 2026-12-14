@@ -95,7 +95,7 @@ const ERROR_RULES: Array<[RegExp, string | null]> = [
   [/chat\.send payload too large|max payload size exceeded|gateway closed \(1009\)|message too big/i, 'coworkErrorMessageTooLarge'],
   // Input too long: context length, DSH context overflow recovery states, HTTP 413, Qwen, payload too large
   [/Auto-compaction could not recover this turn.*kept this conversation mapped to the current session/i, CoworkErrorI18nKey.ContextRecoveryFailed],
-  [/input.*too.*long|context.*length.*exceeded|context[_ ]window[_ ]exceeded|context[_ ]?overflow|lobsterai context preflight|lobster-preflight-context-overflow|maximum context length|range of input length|\b413\b|payload.*too.*large|request.*entity.*too.*large|max[_ ]tokens/i, CoworkErrorI18nKey.InputTooLong],
+  [/input.*too.*long|context.*length.*exceeded|context[_ ]window[_ ]exceeded|context[_ ]?overflow|(?:uwork|lobsterai) context preflight|lobster-preflight-context-overflow|maximum context length|range of input length|\b413\b|payload.*too.*large|request.*entity.*too.*large|max[_ ]tokens/i, CoworkErrorI18nKey.InputTooLong],
   // PDF processing failure
   [/could not process pdf/i, 'coworkErrorCouldNotProcessPdf'],
   // Model not found: standard, Qwen, Ollama

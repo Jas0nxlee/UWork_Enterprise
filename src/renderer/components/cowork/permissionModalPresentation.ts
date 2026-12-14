@@ -8,9 +8,7 @@ import {
   CommandDangerReason,
 } from '../../../common/commandDanger';
 import { canAllowApprovalForSession, isSandboxApproval } from '../../../shared/cowork/approval';
-import {
-  DSH_AGENT_RULES_TOOL,
-} from '../../../shared/dshEngine/hostConstants';
+import { publicToolName, UWorkToolName } from '../../../shared/dshEngine/toolNames';
 
 export type ApprovalDangerLevel = CommandDangerLevel;
 
@@ -249,7 +247,7 @@ export function buildPermissionModalPresentation(
 ): PermissionModalPresentation {
   const input = rawToolInput && typeof rawToolInput === 'object' ? rawToolInput : {};
   const normalizedTool = toolName.trim().toLowerCase();
-  const isAgentRulesTool = normalizedTool === DSH_AGENT_RULES_TOOL;
+  const isAgentRulesTool = publicToolName(normalizedTool) === UWorkToolName.AgentRules;
   const isShellTool = SHELL_TOOL_NAMES.has(normalizedTool);
   const isFileTool = FILE_MUTATION_TOOL_NAMES.has(normalizedTool);
 
@@ -327,7 +325,7 @@ export function buildPermissionModalPresentation(
     title = t('coworkApprovalTitleShellCommand');
     summary = t('coworkApprovalSummaryShellCommand');
   } else {
-    title = t('coworkApprovalTitleToolAction').replace('{tool}', toolName || 'tool');
+    title = t('coworkApprovalTitleToolAction').replace('{tool}', publicToolName(toolName || 'tool'));
     summary = t('coworkApprovalSummaryToolAction');
   }
 

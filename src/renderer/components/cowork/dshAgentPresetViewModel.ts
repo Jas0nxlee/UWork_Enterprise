@@ -2,6 +2,7 @@
 // Zero React/DOM imports — directly unit-testable under Node Vitest.
 
 import {
+  canonicalDshAgentPresetId,
   DEFAULT_DSH_AGENT_PRESET_ID,
   DSH_BUILTIN_DEVELOPER_AGENT_PRESET_IDS,
 } from '../../../shared/dshEngine/hostConstants';
@@ -42,7 +43,7 @@ export function resolveDshAgentPresetCopy(
   presets: readonly DshAgentPresetInfo[],
   translate: (key: string) => string,
 ): DshAgentPresetResolvedCopy {
-  const trimmed = typeof presetId === 'string' ? presetId.trim() : '';
+  const trimmed = canonicalDshAgentPresetId(presetId);
   const effectiveId = trimmed || DEFAULT_DSH_AGENT_PRESET_ID;
   const knownKeys = KNOWN_PRESET_I18N_KEYS[effectiveId.toLowerCase()];
   const matched = presets.find((preset) => preset.id === effectiveId);
@@ -50,7 +51,7 @@ export function resolveDshAgentPresetCopy(
   const rawDesc = matched?.description?.trim() || '';
 
   if (knownKeys) {
-    // LobsterAI's default preset and DSH built-in modes prefer localized app copy
+    // UWork's default preset and DSH built-in modes prefer localized app copy
     // (DSH built-in presets omit name/description from server responses and localize them on the client).
     const useLocalizedName =
       effectiveId === DEFAULT_DSH_AGENT_PRESET_ID
@@ -79,6 +80,7 @@ export function getUsableDshAgentPresets(
 ): DshAgentPresetInfo[] {
   return [...presets]
     .filter((preset) => !preset.broken && typeof preset.id === 'string' && preset.id.trim().length > 0)
+    .map(preset => ({ ...preset, id: canonicalDshAgentPresetId(preset.id) }))
     .sort((a, b) => {
       const orderA = typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
       const orderB = typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
@@ -121,7 +123,7 @@ export function resolveEffectiveDshAgentPresetId(
   presets: readonly DshAgentPresetInfo[],
 ): string {
   const usable = getUsableDshAgentPresets(presets);
-  const trimmed = typeof selectedId === 'string' ? selectedId.trim() : '';
+  const trimmed = canonicalDshAgentPresetId(selectedId);
   if (trimmed && usable.some((preset) => preset.id === trimmed)) {
     return trimmed;
   }
@@ -139,7 +141,7 @@ export function resolveEffectiveNewSessionDshAgentPresetId(params: {
     return DEFAULT_DSH_AGENT_PRESET_ID;
   }
   const usable = getUsableDshAgentPresets(presets);
-  const trimmedDraft = typeof draftPresetId === 'string' ? draftPresetId.trim() : '';
+  const trimmedDraft = canonicalDshAgentPresetId(draftPresetId);
   if (trimmedDraft) {
     if (trimmedDraft === DEFAULT_DSH_AGENT_PRESET_ID) {
       return DEFAULT_DSH_AGENT_PRESET_ID;
@@ -148,7 +150,7 @@ export function resolveEffectiveNewSessionDshAgentPresetId(params: {
       return trimmedDraft;
     }
   }
-  const trimmedDefault = typeof settings.defaultPresetId === 'string' ? settings.defaultPresetId.trim() : '';
+  const trimmedDefault = canonicalDshAgentPresetId(settings.defaultPresetId);
   if (trimmedDefault && trimmedDefault !== DEFAULT_DSH_AGENT_PRESET_ID) {
     if (usable.some((preset) => preset.id === trimmedDefault)) {
       return trimmedDefault;
@@ -162,7 +164,7 @@ export function getDshAgentPresetDisplayName(
   presets: readonly DshAgentPresetInfo[],
   defaultLabel: string,
 ): string {
-  const trimmed = typeof presetId === 'string' ? presetId.trim() : '';
+  const trimmed = canonicalDshAgentPresetId(presetId);
   if (!trimmed || trimmed === DEFAULT_DSH_AGENT_PRESET_ID) {
     return defaultLabel;
   }
@@ -174,6 +176,6 @@ export function getDshAgentPresetDisplayName(
 export function shouldShowLockedDshAgentPresetBadge(
   sessionPresetId: string | null | undefined,
 ): boolean {
-  const trimmed = typeof sessionPresetId === 'string' ? sessionPresetId.trim() : '';
+  const trimmed = canonicalDshAgentPresetId(sessionPresetId);
   return trimmed.length > 0 && trimmed !== DEFAULT_DSH_AGENT_PRESET_ID;
 }

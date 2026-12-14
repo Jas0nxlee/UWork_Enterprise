@@ -1,3 +1,4 @@
+import { CoreSkillId, LegacyCoreSkillId } from '../../../shared/skills/constants';
 import type { LocalizedText } from '../../types/skill';
 
 /**
@@ -20,7 +21,7 @@ export const BUNDLED_SKILL_DISPLAY_NAMES: Record<string, LocalizedText> = {
   'docx': { zh: 'Word 文档处理', en: 'Word Documents' },
   'frontend-design': { zh: '前端页面设计', en: 'Frontend Design' },
   'imap-smtp-email': { zh: '邮件收发', en: 'Email (IMAP/SMTP)' },
-  'lobsterai-image-processing': { zh: '图片处理', en: 'Image Processing' },
+  [CoreSkillId.ImageProcessing]: { zh: '图片处理', en: 'Image Processing' },
   'pdf': { zh: 'PDF 处理', en: 'PDF Toolkit' },
   'pkulaw': { zh: '北大法宝', en: 'PKULaw' },
   'playwright': { zh: 'Playwright 自动化', en: 'Playwright' },
@@ -36,6 +37,7 @@ export const BUNDLED_SKILL_DISPLAY_NAMES: Record<string, LocalizedText> = {
  * skills are currently built in.
  */
 export const LEGACY_BUNDLED_SKILL_DISPLAY_NAMES: Record<string, LocalizedText> = {
+  [LegacyCoreSkillId.ImageProcessing]: BUNDLED_SKILL_DISPLAY_NAMES[CoreSkillId.ImageProcessing],
   'article-writer': { zh: '长文写作', en: 'Article Writer' },
   'canvas-design': { zh: '画布设计', en: 'Canvas Design' },
   'content-planner': { zh: '内容规划', en: 'Content Planner' },

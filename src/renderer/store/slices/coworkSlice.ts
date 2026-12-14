@@ -29,6 +29,7 @@ import {
   type CoworkSteerStatus as CoworkSteerStatusType,
 } from '../../../shared/cowork/steer';
 import { stripNullChars } from '../../../shared/cowork/text';
+import { publicToolName, UWorkToolName } from '../../../shared/dshEngine/toolNames';
 import { readMediaConfirmationState } from '../../../shared/media/confirmation';
 import {
   CoworkCollaborationMode,
@@ -377,11 +378,6 @@ const removeLoadedDetachedTailMessages = (
   }
 };
 
-const MediaGenerationToolName = {
-  Image: 'lobsterai_image_generate',
-  Video: 'lobsterai_video_generate',
-} as const;
-
 const MediaGenerationActionName = {
   Status: 'status',
 } as const;
@@ -467,8 +463,8 @@ const isMediaStatusToolUseMessage = (
   if (message.type !== 'tool_use') return false;
   if (message.metadata?.toolUseId === toolCallId) return true;
 
-  const toolName = message.metadata?.toolName;
-  if (toolName !== MediaGenerationToolName.Image && toolName !== MediaGenerationToolName.Video) {
+  const toolName = publicToolName(message.metadata?.toolName ?? '');
+  if (toolName !== UWorkToolName.ImageGenerate && toolName !== UWorkToolName.VideoGenerate) {
     return false;
   }
 

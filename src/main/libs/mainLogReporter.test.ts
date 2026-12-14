@@ -23,7 +23,13 @@ describe('MainLogReporter', () => {
     const fetch = vi.fn();
     const reporter = new MainLogReporter({ disabled: true, store, fetch, appVersion: '1.0.0' });
     expect(reporter.captureContext()).toBeNull();
-    await expect(reporter.report({ action: LogReporterAction.ImPromptSubmit })).resolves.toBe(false);
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    try {
+      await expect(reporter.report({ action: LogReporterAction.ImPromptSubmit })).resolves.toBe(false);
+      expect(debug).toHaveBeenCalledWith('[MainLogReporter] skipped event uwork_im_prompt_submit because usage analytics is disabled');
+    } finally {
+      debug.mockRestore();
+    }
     expect(fetch).not.toHaveBeenCalled();
     expect(store.values.has(LogReporterStoreKey.InstallationUuid)).toBe(false);
   });

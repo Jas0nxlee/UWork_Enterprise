@@ -72,6 +72,26 @@ test('trusted creation fixes owner and scopes; no login claims anonymous instanc
   expect(() => store.updateAgent(privateAgent.id, { name: 'Stolen' }, ownerB)).toThrow();
 });
 
+test('refreshes persisted guard messages on upgrade while preserving the owner', () => {
+  const { db, store, ownership } = fixture();
+  const agent = store.createAgent({ name: 'Private' }, ownerA);
+  const before = ownership.get(agent.id);
+  db.exec(`
+    DROP TRIGGER agent_owned_update_guard;
+    DROP TRIGGER agent_owned_delete_guard;
+    CREATE TRIGGER agent_owned_update_guard BEFORE UPDATE ON agents
+      BEGIN SELECT RAISE(ABORT,'Use LobsterAI Agent settings'); END;
+    CREATE TRIGGER agent_owned_delete_guard BEFORE DELETE ON agents
+      BEGIN SELECT RAISE(ABORT,'Use LobsterAI Agent settings'); END;
+  `);
+  new AgentOwnerStore(db);
+  expect(() => db.prepare("UPDATE agents SET name='Changed' WHERE id=?").run(agent.id))
+    .toThrow('Use UWork Agent settings to update an owned Agent');
+  expect(() => db.prepare('DELETE FROM agents WHERE id=?').run(agent.id))
+    .toThrow('Use UWork Agent settings to delete an owned Agent');
+  expect(ownership.get(agent.id)).toEqual(before);
+});
+
 test('external updates cannot damage an owned Agent or hide it after reopening ownership', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lobsterai-agent-guard-'));
   tempDirs.push(dir);
@@ -82,7 +102,7 @@ test('external updates cannot damage an owned Agent or hide it after reopening o
   const external = new Database(filename);
   databases.push(external);
   expect(() => external.prepare('UPDATE agents SET name=?,identity=? WHERE id=?').run('Changed', 'Changed identity', agent.id))
-    .toThrow('Use LobsterAI Agent settings');
+    .toThrow('Use UWork Agent settings');
   expect(store.getVisibleAgent(agent.id, ownerA)).toEqual(agent);
   expect(ownership.get(agent.id)).toEqual(before);
   expect(new AgentOwnerStore(db).canView(agent.id, ownerA)).toBe(true);

@@ -165,7 +165,7 @@ export function apply(ctx) {
     const tools = ctx.get('tools');
     if (!mcpManager && !tools) {
       const errors = ['mcpManager and tools services are not mounted'];
-      ctx.logger.warn('[LobsterAI:OpsRpc] syncMcpServers skipped: mcpManager and tools services are not mounted');
+      ctx.logger.warn('[UWork:OpsRpc] syncMcpServers skipped: mcpManager and tools services are not mounted');
       return {
         available: false,
         registered: [],
@@ -336,7 +336,7 @@ export function apply(ctx) {
       return permissionPresets.current?.(agent.session) === preset;
     } catch (error) {
       ctx.logger.warn(
-        `[LobsterAI:OpsRpc] failed to apply permission preset "${preset}" to session "${agent.id}": ${error instanceof Error ? error.message : String(error)}`,
+        `[UWork:OpsRpc] failed to apply permission preset "${preset}" to session "${agent.id}": ${error instanceof Error ? error.message : String(error)}`,
       );
       return false;
     }
@@ -883,7 +883,7 @@ export function apply(ctx) {
         }
       } catch (error) {
         ctx.logger.warn(
-          `[LobsterAI:OpsRpc] action "${String(action)}" failed: ${error instanceof Error ? error.message : String(error)}`,
+          `[UWork:OpsRpc] action "${String(action)}" failed: ${error instanceof Error ? error.message : String(error)}`,
         );
         const message = error instanceof Error ? error.message : 'Ops request failed';
         return jsonResponse({ ok: false, error: message }, 500);

@@ -45,7 +45,7 @@ export function apply(ctx) {
       } catch {
         body = '[unformattable log arguments]';
       }
-      const source = cleanField(message.name || 'host').replace(/[[\]]/g, '_').slice(0, 96);
+      const source = cleanField(message.name || 'host').replace(/^lobster(ai)?-/, 'uwork-').replace(/[[\]]/g, '_').slice(0, 96);
       process.stderr.write(limitLine(`[dsh-logger][${message.type}][${source}] ${body}`) + '\n');
     },
   });

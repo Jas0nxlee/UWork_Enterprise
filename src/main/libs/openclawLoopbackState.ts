@@ -65,7 +65,7 @@ function readLoopbackState(filePath: string): LoopbackStateFile | null {
     };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-      console.warn('[OpenClawLoopback] ignoring unreadable loopback state:', error);
+      console.warn('[UWorkLoopback] ignoring unreadable loopback state:', error);
     }
     return null;
   }
@@ -96,7 +96,7 @@ export class OpenClawLoopbackState {
       ports: loaded?.ports ?? {},
     };
     if (!current) {
-      console.log(`[OpenClawLoopback] ${loaded ? 'rotated' : 'created'} loopback secrets for app ${appVersion}`);
+      console.log(`[UWorkLoopback] ${loaded ? 'rotated' : 'created'} loopback secrets for app ${appVersion}`);
       this.persist();
     }
   }
@@ -127,7 +127,7 @@ export class OpenClawLoopbackState {
       fs.renameSync(tempPath, this.filePath);
     } catch (error) {
       // In-memory values still work for this launch; only cross-launch reuse is lost.
-      console.warn('[OpenClawLoopback] failed to persist loopback state:', error);
+      console.warn('[UWorkLoopback] failed to persist loopback state:', error);
       try { fs.rmSync(tempPath, { force: true }); } catch { /* best effort */ }
     }
   }

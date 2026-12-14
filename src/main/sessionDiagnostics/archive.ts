@@ -2,6 +2,7 @@ import fs from 'fs';
 import { pipeline } from 'stream/promises';
 import yazl from 'yazl';
 
+import { APP_DISPLAY_NAME } from '../appConstants';
 import type {
   CoworkSessionDiagnosticsData,
   CoworkSessionDiagnosticsMessageRow,
@@ -88,7 +89,7 @@ export function buildSessionDiagnosticsDefaultFileName(input: {
   const titlePart = sanitizeTitleFileNamePart(input.title) || 'session';
   const sessionPart = sanitizeSessionIdFileNamePart(input.sessionId) || 'unknown';
   const timestamp = formatTimestampForFileName(input.now ?? new Date());
-  return `lobsterai-diagnostics-${titlePart}-${sessionPart}-${timestamp}.zip`;
+  return `${APP_DISPLAY_NAME}-diagnostics-${titlePart}-${sessionPart}-${timestamp}.zip`;
 }
 
 export function buildSessionDiagnosticsStats(

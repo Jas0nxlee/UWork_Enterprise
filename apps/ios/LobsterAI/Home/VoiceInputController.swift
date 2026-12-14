@@ -30,7 +30,7 @@ enum SpeechTranscriptionError: LocalizedError, Equatable {
         case .accountUnavailable:
             return L10n.source("当前账号暂时无法使用语音输入。")
         case .microphonePermissionDenied:
-            return L10n.source("未获得麦克风权限，请在系统设置中允许 LobsterAI 使用麦克风。")
+            return L10n.source("未获得麦克风权限，请在系统设置中允许 UWork 使用麦克风。")
         case .recognizerUnavailable:
             return L10n.source("语音识别服务暂不可用，请检查网络后重试。")
         case .audioInputUnavailable:

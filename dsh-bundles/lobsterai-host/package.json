@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "LobsterAI first-class host integration bundle for DeepSeek Harness (DSH)",
+  "description": "UWork first-class host integration bundle for DeepSeek Harness (DSH)",
   "exports": {
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./plugins/*": "./plugins/*",

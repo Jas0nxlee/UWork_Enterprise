@@ -1,4 +1,5 @@
 import { UsageFailureCode } from '../../../shared/analytics/usage';
+import { dshHostToolResult } from './dshSettingsToolPrivacy';
 import { record } from './dshSubagentHistory';
 
 // The native tool/result event carries HarnessError.info alongside the model-facing message.
@@ -22,9 +23,10 @@ const failureCodes = new Map<string, UsageFailureCode>([
 
 export function dshToolResultMetadata(data: Record<string, unknown>) {
   const meta = record(data.meta);
-  const host = record(meta.lobsterToolResult);
+  const host = dshHostToolResult(meta);
+  const exitCode = meta.uworkBashExitCode ?? meta.lobsterBashExitCode;
   const details = host.details ? record(host.details)
-    : Number.isInteger(meta.lobsterBashExitCode) ? { exitCode: meta.lobsterBashExitCode } : undefined;
+    : Number.isInteger(exitCode) ? { exitCode } : undefined;
   const nativeCode = record(data.error).code;
   const toolFailureCode = typeof nativeCode === 'string' ? failureCodes.get(nativeCode) : undefined;
   return {

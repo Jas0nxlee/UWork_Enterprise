@@ -3,6 +3,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { i18nService } from '../../services/i18n';
 import type { CoworkMessage } from '../../types/cowork';
+import { displayActivityNarration } from './activityPresentation';
 import { ActivityDetailDisclosure, ActivityLiveDetailLine, ActivityStepLine } from './ActivityStepLine';
 import { ActivityEntryVariant, ActivityStepKind } from './constants';
 import {
@@ -71,7 +72,7 @@ const ThinkingBlock: React.FC<{
     isRowVariant ? false : isCurrentlyStreaming,
   );
   const wasStreamingRef = useRef(isCurrentlyStreaming);
-  const displayContent = mapDisplayText ? mapDisplayText(message.content) : message.content;
+  const displayContent = displayActivityNarration(mapDisplayText ? mapDisplayText(message.content) : message.content);
   const handleToggleExpanded = () => {
     const nextExpanded = !isExpanded;
     reportConversationBlockAction({

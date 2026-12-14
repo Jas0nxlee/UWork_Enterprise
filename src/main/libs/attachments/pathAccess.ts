@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -7,6 +8,19 @@ import {
   DSH_MAX_AUTO_STAGE_FILE_BYTES,
   isProtectedMacOsContainerPath,
 } from '../../../shared/attachments/constants';
+import { COWORK_TEMP_ATTACHMENTS_DIR_NAME, COWORK_TEMP_DIR_NAME } from '../../../shared/cowork/constants';
+
+// Only new files use this destination. History retains its exact original paths.
+export function resolveInlineAttachmentDir(tempDir: string, cwd?: string): string {
+  const trimmed = typeof cwd === 'string' ? cwd.trim() : '';
+  if (trimmed) {
+    const resolved = path.resolve(trimmed);
+    if (statSync(resolved, { throwIfNoEntry: false })?.isDirectory()) {
+      return path.join(resolved, COWORK_TEMP_DIR_NAME, COWORK_TEMP_ATTACHMENTS_DIR_NAME, 'manual');
+    }
+  }
+  return path.join(tempDir, 'uwork', COWORK_TEMP_ATTACHMENTS_DIR_NAME);
+}
 
 export interface ProtectedContainerOptions {
   platform?: NodeJS.Platform;

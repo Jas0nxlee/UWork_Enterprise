@@ -146,7 +146,7 @@ final class ConversationShareRenderer: NSObject, WKNavigationDelegate {
         }
         try check()
         guard let result = canvas.makeImage() else { throw ConversationShareError.rendering }
-        let destination = file.deletingLastPathComponent().appendingPathComponent("LobsterAI.png")
+        let destination = file.deletingLastPathComponent().appendingPathComponent("UWork.png")
         try await Task.detached(priority: .userInitiated) {
             guard let output = CGImageDestinationCreateWithURL(destination as CFURL, UTType.png.identifier as CFString, 1, nil)
             else { throw ConversationShareError.rendering }

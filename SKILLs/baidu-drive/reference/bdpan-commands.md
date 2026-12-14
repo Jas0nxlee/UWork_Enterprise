@@ -1,6 +1,6 @@
 # bdpan CLI 命令快速参考
 
-以下命令为简写；Agent 实际调用必须附加 `--agentname`、`--session-input`（本轮原文，shell 单引号包裹；含凭据的整轮省略）和 `--session-id`（同一对话复用），见 [公共参数规则](../SKILL.md#所有命令公共参数agent-必传)。
+以下命令为简写。请按 [UWork 百度网盘技能](../SKILL.md) 的规则添加 `--auth-flow cli --skill-name baidu-drive --skill-version "<本目录 VERSION 的实际值>"`，只传完成请求所需的参数。不要把用户对话或会话标识发给 CLI。将下文的 `<本技能目录>` 替换为 UWork 加载该技能时返回的真实目录。
 
 ## 认证命令
 
@@ -9,7 +9,7 @@
 > **⛔ Agent 必须通过登录脚本执行登录，禁止直接调用 `bdpan login`。详见 [SKILL.md](../SKILL.md) 安全约束。**
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/login.sh
+bash "<本技能目录>/scripts/login.sh"
 ```
 
 脚本非交互返回统一授权 JSON。默认准备凭据；需要新链接时由 Agent 对话确认，再以 `--confirmed` 调用。展示完整链接及指引后结束，支持远端与跨设备。详见[认证指南](./authentication.md)。
@@ -22,25 +22,9 @@ bdpan logout
 
 清除本地存储的认证信息（`~/.config/bdpan/config.json`）。
 
-### uninstall - 完全卸载
+### 停用或卸载
 
-```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/uninstall.sh
-```
-
-完全卸载 bdpan CLI，自动执行以下操作：
-1. 注销登录并清除授权信息
-2. 删除配置目录（`~/.config/bdpan/`）
-3. 删除 bdpan 二进制文件（`~/.local/bin/bdpan`）
-
-**选项：**
-- `--yes, -y` - 跳过确认提示（自动化场景）
-
-**环境变量：**
-| 环境变量 | 说明 | 默认值 |
-|---------|------|--------|
-| `BDPAN_INSTALL_DIR` | 二进制安装目录 | `~/.local/bin` |
-| `BDPAN_CONFIG_DIR` | 配置文件目录 | `~/.config/bdpan` |
+如需停用 UWork 中的百度网盘技能，请在技能管理中关闭它。卸载独立的 bdpan CLI 时，先确认安装来源和用户授权，再按该安装渠道的卸载说明处理。停用技能时保留本地 CLI、配置和用户凭据。
 
 ### whoami - 查看认证状态
 
@@ -58,7 +42,7 @@ bdpan whoami
 | `is_svip` | boolean/null | 已识别会员类型时表示是否为 SVIP；缺失或无法识别类型时为 null |
 | `entitlement_status` | string | `known` 表示会员身份已知，服务准入仍由服务端校验；`unknown` 不表示非会员 |
 
-正文搜索的预检与暂停规则见 [Skill 执行流程](../SKILL.md#搜索正文片段)。
+正文搜索的预检与暂停规则见 [Skill 执行流程](./authentication.md)。
 
 **已登录时输出：**
 ```
@@ -93,7 +77,7 @@ bdpan quota --help --no-check-update
 bdpan quota --json --no-check-update
 ```
 
-无位置参数；只读查询当前账号整体容量，不是应用目录占用。Agent 实际调用按 [公共参数规则](../SKILL.md#所有命令公共参数agent-必传) 附加公共参数。命令不存在时只提示用户决定更新，不自动更新；收到授权状态时按[认证指南](./authentication.md)处理并结束本轮。
+无位置参数；只读查询当前账号整体容量，不是应用目录占用。Agent 实际调用按 [公共参数规则](../SKILL.md) 附加公共参数。命令不存在时只提示用户决定更新，不自动更新；收到授权状态时按[认证指南](./authentication.md)处理并结束本轮。
 
 成功退出码为 0，JSON 为 `code/data/error` 信封：
 
@@ -159,7 +143,7 @@ bdpan upload ./data.tar.gz backup/data.tar.gz
 
 **选项：**
 - `--json` - JSON 格式输出上传结果
-- `--overwrite` - 显式覆盖单个文件，默认不覆盖；上传文件夹时不支持该参数。CLI 无额外交互确认，Agent 必须先在聊天中针对明确目标取得二次确认，规则见 [上传](../SKILL.md#上传)。
+- `--overwrite` - 显式覆盖单个文件，默认不覆盖；上传文件夹时不支持该参数。CLI 无额外交互确认，Agent 必须先在聊天中针对明确目标取得二次确认，规则见 [上传](../SKILL.md)。
 
 默认同名不同内容生成带后缀副本，同内容复用不生成副本。单文件结果 `data.action` 为 `created` / `renamed` / `overwritten` / `unchanged`；`remote_path`、`saved_path` 是实际落点；`requested_path` 是请求目标；`conflict_detected` 表示预检发现同名对象。`verification=metadata` 只验证路径和大小，`content_verified=false`，不表示完整内容校验。失败或结果不确定时非零退出、`code=1`，可能带 `action=unknown`；不得自动重传、先删后传或声称成功。
 
@@ -403,7 +387,7 @@ bdpan search report --page 2 --json
 
 ### search-content - 搜索正文片段
 
-搜索文档正文并返回匹配片段。能力检查、会员预检和结果展示见 [Skill 执行流程](../SKILL.md#搜索正文片段)，JSON 字段见[输出契约](#search-content-命令输出)。
+搜索文档正文并返回匹配片段。能力检查、会员预检和结果展示见 [Skill 执行流程](./authentication.md)，JSON 字段见[输出契约](#search-content-命令输出)。
 
 ```bash
 bdpan search-content <query> [--dir <目录>|--dir-fsid <目录ID>] [--file-types <格式列表>] [--page-size <数量>] --json --no-check-update
@@ -634,33 +618,12 @@ bdpan rm "docs/old-report.pdf" --force --json
 
 ## 版本管理命令
 
-### update - 自动更新 Skill
+### 安装和更新
 
-> **使用 `bash ${CLAUDE_SKILL_DIR}/scripts/update.sh` 更新 Skill 文件。CLI 更新由 `bdpan` 自身管理。**
+内置技能随 UWork 更新，保留应用目录中的原文件。CLI 单独管理。运行 `bdpan version` 核对当前版本。安装或升级前须取得用户同意。
 
-```bash
-# 检查并更新（交互式，需用户确认）
-bash ${CLAUDE_SKILL_DIR}/scripts/update.sh
-
-# 仅检查更新，不执行
-bash ${CLAUDE_SKILL_DIR}/scripts/update.sh --check
-
-# 跳过确认，自动更新（自动化场景）
-bash ${CLAUDE_SKILL_DIR}/scripts/update.sh --yes
-```
-
-**功能说明：**
-- 通过百度配置接口获取最新 Skill 版本信息
-- 对比本地 VERSION 文件判断是否需要更新
-- 下载 zip 包并解压覆盖，更新 VERSION 文件
-- 支持 SHA256 完整性校验（如配置中包含 checksum）
-
-**选项：**
-| 选项 | 说明 |
-|------|------|
-| `--check, -c` | 仅检查更新，不执行安装 |
-| `--yes, -y` | 跳过用户确认，自动执行更新 |
-| `--help` | 显示帮助信息 |
+- 首次安装时，在临时工作目录运行 `bash "<本技能目录>/scripts/install.sh"`。
+- 已安装的 CLI 可用 `bdpan update` 升级。完成后复查版本，确认至少为 3.9.0。
 
 ### version - 查看版本信息
 

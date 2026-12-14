@@ -144,6 +144,7 @@ describe('dshHtmlRenderTool', () => {
     expect(provider.listDescriptors()).toEqual([dshHtmlRenderToolDescriptor]);
     expect(dshHtmlRenderToolDescriptor.deferLoading).toBeUndefined();
     expect(dshHtmlRenderToolDescriptor.name).toBe(DSH_HTML_RENDER_TOOL);
+    expect(dshHtmlRenderToolDescriptor.description).toContain('UWork');
     expect(dshHtmlRenderToolDescriptor.inputSchema).toMatchObject({
       type: 'object',
       required: ['items'],

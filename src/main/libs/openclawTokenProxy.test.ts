@@ -964,6 +964,7 @@ test('stream with a terminal packet completes the traced request and logs the se
   });
   expect(getOpenClawTokenProxyTraceStats(TURN_TRACE_ID)).toMatchObject({ requests: 1, completed: 1, failed: 0 });
   expect(logSpy.mock.calls.some(([line]) => typeof line === 'string'
+    && line.startsWith('[UWorkModelProxy] LLM request finished ')
     && line.includes(`trace=${TURN_TRACE_ID} span=cccccccccccccccc serverTrace=ab12cd34 status=200 outcome=completed`)))
     .toBe(true);
   logSpy.mockRestore();
@@ -1175,7 +1176,7 @@ test('keeps the Chromium net error name when the upstream request fails before h
     new Error('net::ERR_HTTP2_PING_FAILED'),
   ))).toEqual({
     error: {
-      message: 'LobsterAI proxy upstream request failed: net::ERR_HTTP2_PING_FAILED',
+      message: 'UWork proxy upstream request failed: net::ERR_HTTP2_PING_FAILED',
       type: 'upstream_network_error',
       code: 'ERR_HTTP2_PING_FAILED',
     },

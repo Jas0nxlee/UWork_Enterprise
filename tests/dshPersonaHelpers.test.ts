@@ -4,11 +4,20 @@ import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { afterEach, describe, expect, test } from 'vitest';
 
+import { CoreSkillId, LegacyCoreSkillId } from '../src/shared/skills/constants';
+
 const HELPERS_URL = pathToFileURL(
   path.resolve('dsh-bundles/lobsterai-host/plugins/persona-helpers.mjs'),
 ).href;
 
 type PersonaHelpers = {
+  buildSkillDirectoryGuidance: (
+    bound: Record<string, unknown> | undefined,
+    skillsDir: string,
+    policy: { bundledDir?: string; extraDirs?: string[] },
+    cwd?: string,
+    options?: { developer: boolean },
+  ) => string;
   MAX_INLINE_MEMORY_CHARS: number;
   MEMORY_WRITE_POLICY_PROMPT: string;
   AGENT_RULES_POLICY_PROMPT: string;
@@ -55,6 +64,46 @@ afterEach(() => {
 });
 
 describe('persona-helpers', () => {
+  test('uses the live catalog and project roots without scanning skills or caching another account', async () => {
+    const { buildSkillDirectoryGuidance } = await loadHelpers();
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'uwork-skills-'));
+    tempDirs.push(cwd);
+    const shared = path.join(cwd, '.agents', 'skills');
+    fs.mkdirSync(shared, { recursive: true });
+    const bound = { agentId: 'main', coworkSessionId: 'local', remoteAllowedAgentIds: null, allowedSkillIds: null };
+    const account = path.join(cwd, 'UWork Enterprise', 'account "one"', 'SKILLs');
+    const policy = { bundledDir: path.join(cwd, 'Resources', 'SKILLs'), extraDirs: [] };
+    const prompt = buildSkillDirectoryGuidance(bound, account, policy, cwd);
+    expect(prompt).toContain('<available_skills>');
+    expect(prompt).toContain('Do not run shell commands');
+    expect(prompt).toContain(JSON.stringify(account));
+    expect(prompt).toContain(JSON.stringify(shared));
+    expect(prompt).toContain(JSON.stringify(policy.bundledDir));
+    expect(prompt).toContain('uwork_skill_install');
+    const developer = buildSkillDirectoryGuidance(bound, account, policy, cwd, { developer: true });
+    expect(developer).toContain(JSON.stringify(account));
+    expect(developer).toContain('Do not run shell commands');
+    expect(developer).not.toContain('uwork_skill_install');
+    expect(prompt).not.toContain('LobsterAI');
+    const next = buildSkillDirectoryGuidance(bound, 'second-account', policy, cwd);
+    expect(next).not.toContain(JSON.stringify(account));
+    expect(next).toContain('second-account');
+  });
+
+  test('keeps account directories out of unbound, remote and restricted skill guidance', async () => {
+    const { buildSkillDirectoryGuidance } = await loadHelpers();
+    const bound = { agentId: 'main', coworkSessionId: 'local', remoteAllowedAgentIds: null, allowedSkillIds: null };
+    for (const context of [
+      undefined, {}, { ...bound, agentId: 'specialist' }, { ...bound, remoteRequestId: 'mobile' },
+      { ...bound, remoteAllowedAgentIds: [] }, { ...bound, allowedSkillIds: [] },
+      { ...bound, allowedSkillIds: ['docx'] }, { ...bound, imDeliveryInstruction: 'im' },
+    ]) {
+      const prompt = buildSkillDirectoryGuidance(context, 'private-account', { bundledDir: 'private-bundled' });
+      expect(prompt).toContain('<available_skills>');
+      expect(prompt).not.toMatch(/private-account|private-bundled|uwork_skill_install/);
+    }
+  });
+
   test('parses YAML multiline block scalars and folded scalars in SKILL.md frontmatter', async () => {
     const { parseSkillFrontmatter } = await loadHelpers();
 
@@ -185,8 +234,8 @@ describe('persona-helpers', () => {
     expect(longContent.length).toBeGreaterThan(MAX_INLINE_MEMORY_CHARS);
 
     const truncated = sanitizeMemoryMarkdownForPrompt(longContent);
-    expect(truncated).toContain('lobster_memory_search');
-    expect(truncated).toContain('lobster_memory_get');
+    expect(truncated).toContain('uwork_memory_search');
+    expect(truncated).toContain('uwork_memory_get');
     // Both opening outline (Head 25%) and newest appended rules (Tail 75%) must be preserved,
     // while middle entries are omitted cleanly on line boundaries.
     expect(truncated).toContain('记忆条目 001');
@@ -252,7 +301,7 @@ describe('persona-helpers', () => {
     expect(afterCompactionNoMem).toContain('严禁 git add -A');
     expect(afterCompactionNoMem).not.toContain('rg 看行号用 -n 不用 -r');
 
-    // In-session `lobster_agent_rules(save, mode: replace)` immediately anchors updated SOUL.md before compaction.
+    // In-session `uwork_agent_rules(save, mode: replace)` immediately anchors updated SOUL.md before compaction.
     const replacedInSession = buildStandingRulesReminder({
       workspacesDir: wsRoot,
       agentId: 'dev',
@@ -360,17 +409,17 @@ describe('persona-helpers', () => {
     expect(promptDisabled).not.toContain('concise bullet points');
 
     // Write policy prompt covers write-before-confirm, both scopes, and anti-pollution guardrails.
-    expect(MEMORY_WRITE_POLICY_PROMPT).toContain('lobster_memory_save');
+    expect(MEMORY_WRITE_POLICY_PROMPT).toContain('uwork_memory_save');
     expect(MEMORY_WRITE_POLICY_PROMPT).toContain('scope: "project"');
     expect(MEMORY_WRITE_POLICY_PROMPT).toContain('scope: "global"');
     expect(MEMORY_WRITE_POLICY_PROMPT).toContain('<system-reminder>');
     expect(MEMORY_WRITE_POLICY_PROMPT).toContain('existing memory sections');
 
-    // Agent rules policy directs updates to lobster_agent_rules and prohibits writing shared cwd AGENTS.md / CLAUDE.md.
+    // Agent rules policy directs updates to uwork_agent_rules and prohibits writing shared repository instructions.
     const { AGENT_RULES_POLICY_PROMPT } = await loadHelpers();
-    expect(AGENT_RULES_POLICY_PROMPT).toContain('lobster_agent_rules');
+    expect(AGENT_RULES_POLICY_PROMPT).toContain('uwork_agent_rules');
     expect(AGENT_RULES_POLICY_PROMPT).toContain('AGENTS.md');
-    expect(AGENT_RULES_POLICY_PROMPT).toContain('CLAUDE.md');
+    expect(AGENT_RULES_POLICY_PROMPT).not.toContain('CLAUDE.md');
 
     // Atomic SOUL.md replacement refreshes cached persona even when size and mtime match.
     const soulPath = path.join(wsRoot, 'expert-a', 'SOUL.md');
@@ -512,8 +561,15 @@ describe('persona-helpers', () => {
     const {
       buildWebSearchRoutingGuidance,
       discoverLobsterSkills,
+      isSkillEnabledForSession,
       WEB_SEARCH_ROUTING_GUIDANCE,
     } = await loadHelpers() as PersonaHelpers & {
+      isSkillEnabledForSession: (
+        id: string,
+        rootDirs: readonly string[],
+        policy: Record<string, unknown>,
+        allowedSkillIds: Set<string> | null,
+      ) => boolean;
       buildWebSearchRoutingGuidance: (
         rootDirs: readonly string[],
         policy: Record<string, unknown>,
@@ -545,7 +601,11 @@ describe('persona-helpers', () => {
     writeSkill(bundledDir, 'web-search', 'description: Built-in web search');
     writeSkill(bundledDir, 'docx', 'description: Built-in docx');
     writeSkill(bundledDir, 'skill-creator', 'description: Create skills\ndisable-model-invocation: true');
-    writeSkill(bundledDir, 'lobsterai-image-processing', 'description: Image tools\nuser-invocable: false');
+    const imageId = CoreSkillId.ImageProcessing;
+    const oldImageId = LegacyCoreSkillId.ImageProcessing;
+    writeSkill(bundledDir, imageId, 'description: Image tools\nuser-invocable: false');
+    writeSkill(userDir, oldImageId, 'description: Legacy user copy');
+    writeSkill(path.join(root, '.agents', 'skills'), oldImageId, 'description: Legacy project copy');
     writeSkill(bundledDir, 'imap-smtp-email', 'description: Email tools');
     writeSkill(bundledDir, 'unlisted-dir', 'description: Should not load');
     // User tries to shadow built-in docx
@@ -559,7 +619,7 @@ describe('persona-helpers', () => {
       enabledIds: new Set(['weather']),
       disabledIds: new Set(['docx', 'web-search']), // stale disabled IDs cannot turn off core built-ins
       bundledDir,
-      bundledIds: new Set(['web-search', 'docx', 'skill-creator', 'lobsterai-image-processing', 'imap-smtp-email']),
+      bundledIds: new Set(['web-search', 'docx', 'skill-creator', imageId, 'imap-smtp-email']),
       modelHiddenIds: new Set(['imap-smtp-email']),
     };
 
@@ -568,19 +628,38 @@ describe('persona-helpers', () => {
 
     // Default turn: bundled docx wins over user docx, unlisted-dir ignored,
     // skill-creator & unconfigured imap-smtp-email have modelInvocable=false,
-    // lobsterai-image-processing has userInvocable=false.
+    // The image skill has userInvocable=false.
     const defaultTurn = discoverLobsterSkills([userDir], policy, null);
     const byName = new Map(defaultTurn.map((c) => [c.name, c]));
     expect([...byName.keys()].sort()).toEqual([
       'docx',
       'imap-smtp-email',
-      'lobsterai-image-processing',
       'skill-creator',
+      imageId,
       'weather',
     ]);
     expect(byName.get('docx')?.source).toBe(path.join(bundledDir, 'docx', 'SKILL.md'));
     expect(byName.get('skill-creator')?.invocation).toEqual({ modelInvocable: false, userInvocable: true });
-    expect(byName.get('lobsterai-image-processing')?.invocation).toEqual({ modelInvocable: true, userInvocable: false });
+    expect(byName.get(imageId)?.invocation).toEqual({ modelInvocable: true, userInvocable: false });
+    const imagePolicy = {
+      ...policy, enabledIds: new Set([oldImageId]), modelHiddenIds: new Set([oldImageId]),
+      bundledIds: new Set([oldImageId]),
+    };
+    const discoverImage = (allow: string[], selectedSkillIds: string[]) =>
+      discoverLobsterSkills([userDir], imagePolicy, new Set(allow), { cwd: root, selectedSkillIds });
+    expect(isSkillEnabledForSession(oldImageId, [userDir], policy, new Set([imageId]))).toBe(true);
+    expect(isSkillEnabledForSession(imageId, [userDir], imagePolicy, new Set([oldImageId]))).toBe(true);
+    expect(isSkillEnabledForSession(oldImageId, [userDir], policy, new Set())).toBe(false);
+    expect(discoverImage([oldImageId], [])).toMatchObject([{
+      name: imageId, source: path.join(bundledDir, imageId, 'SKILL.md'),
+      invocation: { modelInvocable: false, userInvocable: false },
+    }]);
+    expect(discoverImage([imageId], [oldImageId])).toMatchObject([{
+      name: imageId, invocation: { modelInvocable: true, userInvocable: false },
+    }]);
+    expect(discoverImage([], [oldImageId])).toEqual([]);
+    expect(discoverLobsterSkills([userDir], { ...imagePolicy, bundledIds: new Set() }, new Set([oldImageId]), { cwd: root }))
+      .toEqual([]);
     expect(byName.get('imap-smtp-email')?.invocation).toEqual({ modelInvocable: false, userInvocable: true });
 
     // Turn where user explicitly selected skill-creator & imap-smtp-email elevates both to modelInvocable=true
@@ -622,7 +701,8 @@ describe('persona-helpers', () => {
       resolveAssemblyAgentPresetId: (ctx: unknown, assemblyCtx: unknown) => string | undefined;
     };
 
-    expect(DEFAULT_LOBSTER_AGENT_PRESET_ID).toBe('lobsterai');
+    expect(DEFAULT_LOBSTER_AGENT_PRESET_ID).toBe('uwork');
+    expect(isDefaultLobsterAgentPreset('uwork')).toBe(true);
     expect(isDefaultLobsterAgentPreset(undefined)).toBe(true);
     expect(isDefaultLobsterAgentPreset('')).toBe(true);
     expect(isDefaultLobsterAgentPreset('  ')).toBe(true);

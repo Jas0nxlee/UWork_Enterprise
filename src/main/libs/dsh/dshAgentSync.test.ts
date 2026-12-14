@@ -7,7 +7,7 @@ import {
   SubagentCollaborationMode,
 } from '../../../shared/agent/constants';
 import { DshProgressiveCapability } from '../../../shared/dshEngine/hostConstants';
-import { CoreSkillId } from '../../../shared/skills/constants';
+import { CoreSkillId, LegacyCoreSkillId } from '../../../shared/skills/constants';
 import type { Agent } from '../../coworkStore';
 import {
   buildDshHostAgentSpecs,
@@ -41,6 +41,20 @@ function makeAgent(overrides: Partial<Agent> & { id: string; name: string }): Ag
 }
 
 describe('buildDshHostAgentSpecs', () => {
+  test('preserves legacy image bindings without broadening a restricted session', () => {
+    const id = CoreSkillId.ImageProcessing;
+    const legacy = LegacyCoreSkillId.ImageProcessing;
+    const agent = makeAgent({ id: 'art', name: 'Art', skillIds: [legacy, id] });
+    const [spec] = buildDshHostAgentSpecs({ agents: [agent], skills: [{ id, enabled: true }] });
+    expect(spec.allowedSkillIds).toEqual([id]);
+    expect(spec.skillSummaries).toEqual([{ id, name: id }]);
+    expect(resolveSelectedSkillIdsForTurn('', [legacy, id])).toEqual([id]);
+    expect(resolveAllowedSkillIdsForTurn({ agentId: agent.id, agentSkillIds: [legacy], optionSkillIds: [id, 'pdf'] }))
+      .toEqual([id]);
+    expect(resolveAllowedSkillIdsForTurn({ agentId: agent.id, agentSkillIds: ['pdf'], optionSkillIds: [legacy] }))
+      .toEqual([]);
+  });
+
   test('translates collaboration modes, deduplicates allowAgentIds, and scopes skills', () => {
     const agents: Agent[] = [
       makeAgent({

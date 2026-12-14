@@ -1,3 +1,4 @@
+import { UWorkToolName } from '../dshEngine/toolNames';
 import type { PptAsset, PptText } from './constants';
 
 export const PptCover = {
@@ -100,5 +101,5 @@ export const defaultCoverStyle: PptText = {
 };
 export function buildCoverImagePrompt(subject: string, style: string): string {
   if (!subject.trim() || subject.length > 800) throw new Error('Invalid cover subject');
-  return `Create ONE 16:9 landscape illustration for a PowerPoint cover. Subject: ${subject.trim()}\nStyle: ${style}\nUse the supplied image only as a style and composition reference; replace its subject with the requested subject. All objects must stay in the RIGHT 48% of the canvas. Leave the LEFT 52% completely empty warm ivory for editable text added later. No words, letters, numbers, labels, charts with text, watermarks, logos or title. Do not render a presentation or a mockup. Output one image (n=1), landscape 16:9, size 2848x1600 when supported by the selected model. Use lobsterai_image_generate exactly once with the selected image model. Do not use other models or generate another image automatically. Stop after the image task is submitted; the client will retrieve the result.`;
+  return `Create ONE 16:9 landscape illustration for a PowerPoint cover. Subject: ${subject.trim()}\nStyle: ${style}\nUse the supplied image only as a style and composition reference; replace its subject with the requested subject. All objects must stay in the RIGHT 48% of the canvas. Leave the LEFT 52% completely empty warm ivory for editable text added later. No words, letters, numbers, labels, charts with text, watermarks, logos or title. Do not render a presentation or a mockup. Output one image (n=1), landscape 16:9, size 2848x1600 when supported by the selected model. Use ${UWorkToolName.ImageGenerate} exactly once with the selected image model. Do not use other models or generate another image automatically. Stop after the image task is submitted; the client will retrieve the result.`;
 }

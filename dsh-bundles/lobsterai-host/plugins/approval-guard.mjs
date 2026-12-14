@@ -16,6 +16,7 @@
 import { evaluateOfficeGuiGuard } from './office-gui-guard-helpers.mjs';
 import { remoteToolDenied } from './remote-tool-scope.mjs';
 import { callLobsterBridge, getHostState, resolveSessionContext, resolveSessionId } from './shared-state.mjs';
+import { publicToolName } from './uwork-tool-aliases.mjs';
 import { evaluateWebAccessGuard } from './web-access-guard-helpers.mjs';
 import { isWebSearchEnabledByPolicy } from './web-search-bridge-helpers.mjs';
 import { workspaceDeletion } from './workspace-deletion.mjs';
@@ -195,14 +196,14 @@ export function apply(ctx) {
           kind: 'deny',
           reason: typeof decision.reason === 'string' && decision.reason.length > 0
             ? decision.reason
-            : `Tool "${exec.name}" was blocked by LobsterAI safety policy.`,
+            : `Tool "${publicToolName(exec.name)}" was blocked by UWork safety policy.`,
         };
       case 'ask':
         return {
           kind: 'ask',
           reason: typeof decision.reason === 'string' && decision.reason.length > 0
             ? decision.reason
-            : `LobsterAI approval required for tool "${exec.name}".`,
+            : `UWork approval required for tool "${publicToolName(exec.name)}".`,
         };
       case 'cancel':
         return { kind: 'cancel' };

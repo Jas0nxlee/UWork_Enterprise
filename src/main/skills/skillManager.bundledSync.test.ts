@@ -12,7 +12,7 @@ vi.mock('electron', () => ({
 }));
 
 import { KitStoreKey } from '../../shared/kit/constants';
-import { CoreSkillId, EMAIL_SKILL_CONFIG_DIR_NAME } from '../../shared/skills/constants';
+import { CoreSkillId, EMAIL_SKILL_CONFIG_DIR_NAME, LegacyCoreSkillId } from '../../shared/skills/constants';
 import { SkinPackKitId, SkinPackSkillId } from '../../shared/skin/kit';
 import type { SqliteStore } from '../sqliteStore';
 import expertCatalog from '../uwork/engineering-experts.json';
@@ -129,25 +129,26 @@ test('an installed CLI connector can be paused and resumed until explicitly disc
 test('a fresh install loads bundled core skills read-only without copying them into userData/SKILLs', () => {
   writeSkill(bundledRoot, 'docx');
   writeSkill(bundledRoot, 'skill-creator', 'disable-model-invocation: true');
-  writeSkill(bundledRoot, 'lobsterai-image-processing', 'user-invocable: false');
+  writeSkill(bundledRoot, CoreSkillId.ImageProcessing, 'user-invocable: false');
   for (const id of RETIRED_BUNDLED_SKILL_IDS) writeSkill(bundledRoot, id);
   writeConfig(bundledRoot, {
     docx: { enabled: true, order: 1, alwaysEnabled: true },
     'skill-creator': { enabled: true, order: 2, alwaysEnabled: true },
-    'lobsterai-image-processing': { enabled: true, order: 3, alwaysEnabled: true },
+    [CoreSkillId.ImageProcessing]: { enabled: true, order: 3, alwaysEnabled: true },
   });
 
   manager.syncBundledSkillsToUserData();
 
   const skills = manager.listSkills();
-  expect(skills.map((s) => s.id)).toEqual(['docx', 'skill-creator', 'lobsterai-image-processing']);
+  expect(skills.map((s) => s.id)).toEqual(['docx', 'skill-creator', CoreSkillId.ImageProcessing]);
   expect(skills.every((s) => s.isBuiltIn && s.enabled && s.canDisable === false)).toBe(true);
   expect(skills.find((s) => s.id === 'docx')?.skillPath).toBe(path.join(bundledRoot, 'docx', 'SKILL.md'));
   expect(skills.find((s) => s.id === 'skill-creator')?.modelInvocable).toBe(false);
   expect(skills.find((s) => s.id === 'skill-creator')?.userInvocable).toBe(true);
-  expect(skills.find((s) => s.id === 'lobsterai-image-processing')?.modelInvocable).toBe(true);
-  expect(skills.find((s) => s.id === 'lobsterai-image-processing')?.userInvocable).toBe(false);
+  expect(skills.find((s) => s.id === CoreSkillId.ImageProcessing)?.modelInvocable).toBe(true);
+  expect(skills.find((s) => s.id === CoreSkillId.ImageProcessing)?.userInvocable).toBe(false);
 
+  expect(manager.buildAutoRoutingPrompt()).toContain('without calling tools, reading files or scanning directories');
   // Bundled core skills are NOT copied into userRoot
   expect(fs.existsSync(path.join(userRoot, 'docx'))).toBe(false);
   for (const id of RETIRED_BUNDLED_SKILL_IDS) {
@@ -155,6 +156,40 @@ test('a fresh install loads bundled core skills read-only without copying them i
     expect(manager.buildAutoRoutingPrompt()).not.toContain(id);
   }
   expect(saveState).not.toHaveBeenCalled();
+});
+
+test('serves only the UWork image skill while preserving existing copies and the core policy', () => {
+  const legacy = LegacyCoreSkillId.ImageProcessing;
+  const id = CoreSkillId.ImageProcessing;
+  const builtin = writeSkill(bundledRoot, id, 'user-invocable: false');
+  writeConfig(bundledRoot, { [id]: { enabled: true, alwaysEnabled: true } });
+  const oldCopy = writeSkill(userRoot, legacy);
+  const collision = writeSkill(userRoot, id);
+  kvStore.set('skills_state', { [legacy]: { enabled: false }, other: { enabled: false } });
+  manager.syncBundledSkillsToUserData();
+  manager.syncBundledSkillsToUserData();
+  expect(manager.listSkills()).toMatchObject([{
+    id, isBuiltIn: true, userInvocable: false, enabled: true, skillPath: path.join(builtin, 'SKILL.md'),
+  }]);
+  expect(manager.buildAutoRoutingPrompt()).not.toContain(legacy);
+  expect(manager.isSkillEnabled(legacy)).toBe(true);
+  expect(() => manager.setSkillEnabled(legacy, false)).toThrow('Built-in skills cannot be disabled');
+  expect(manager.setSkillsEnabledBatch([legacy, id], false)).toMatchObject([{ id, enabled: true }]);
+  expect(kvStore.get('skills_state')).toEqual({ other: { enabled: false } });
+  for (const copy of [oldCopy, collision]) expect(fs.existsSync(path.join(copy, 'SKILL.md'))).toBe(true);
+});
+
+test('bundled skill instructions and image skill examples only reference current tool names', () => {
+  const root = path.resolve(__dirname, '../../../SKILLs');
+  for (const id of Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'skills.config.json'), 'utf8')).defaults)) {
+    const body = fs.readFileSync(path.join(root, id, 'SKILL.md'), 'utf8');
+    expect(body, id).not.toMatch(/lobster(?:ai)?[-_]|workbuddy/i);
+    if (id === CoreSkillId.ImageProcessing) {
+      expect(body).toContain('name: uwork-image-processing');
+      expect(body).toContain('uwork_image_generate');
+      expect(body).toContain('"eraseTarget":"uwork_watermark"');
+    }
+  }
 });
 
 test('a skill dropped from the bundle without retirement stays installed as a toggleable/deletable user skill', async () => {
@@ -457,6 +492,16 @@ test('importing a skill with a reserved core built-in ID auto-suffixes without s
     ['docx', true],
     ['docx-1', false],
   ]);
+});
+
+test('reserves the old image ID against a newly imported skill', async () => {
+  const id = CoreSkillId.ImageProcessing;
+  writeSkill(bundledRoot, id);
+  writeConfig(bundledRoot, { [id]: { order: 1, alwaysEnabled: true } });
+  const source = writeSkill(path.join(fixture.root, 'external'), LegacyCoreSkillId.ImageProcessing);
+  vi.spyOn(manager, 'startWatching').mockImplementation(() => {});
+  expect((await manager.downloadSkill(source, undefined, { skipSecurityScan: true })).success).toBe(true);
+  expect(manager.listSkills().map(s => [s.id, s.isBuiltIn])).toEqual([[id, true], [`${id}-1`, false]]);
 });
 
 test('hides skin-creator from listSkills unless ai-skin-designer Kit is installed', () => {

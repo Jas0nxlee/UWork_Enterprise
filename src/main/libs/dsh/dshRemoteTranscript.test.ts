@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
 import { AgentSettingsPrivateTool } from '../../../shared/cowork/agentSettingsPrivacy';
+import { UWorkToolName } from '../../../shared/dshEngine/toolNames';
 import type { CoworkMessage } from '../../coworkStore';
 import type { DshCoworkStorePort } from '../agentEngine/dshRuntimeAdapter';
 import { applyDshTranscriptPage } from './dshRemoteTranscript';
@@ -39,7 +40,7 @@ test('recovery completes the existing assistant bubble and replays a missing too
   expect(() => applyDshTranscriptPage(store, 's', 'dsh:native', 'other', page, changed)).toThrow();
 });
 
-test('settings result text and native presentation metadata never reach the chat, including across pages', () => {
+test.each([AgentSettingsPrivateTool, UWorkToolName.AgentSettings])('%s keeps settings private across transcript pages', name => {
   const messages: CoworkMessage[] = [{ id: 'u', type: 'user', content: 'prompt', timestamp: 1, metadata: { requestId: 'r' } }];
   const store: DshCoworkStorePort = {
     runSessionTransaction: operation => operation(),
@@ -47,7 +48,7 @@ test('settings result text and native presentation metadata never reach the chat
     addMessage: (_id, input) => { const msg = { ...input, id: String(messages.length), timestamp: 2 }; messages.push(msg); return msg; },
     updateMessageContent: vi.fn(), updateSession: vi.fn(),
   };
-  const call = { type: 'tool/call', seq: 2, data: { name: 'lobsterai_agent_settings', callId: 'c',
+  const call = { type: 'tool/call', seq: 2, data: { name, callId: 'c',
     arguments: JSON.stringify({ action: 'read', section: 'memory', selection: 'not-for-chat' }) } };
   applyDshTranscriptPage(store, 's', 'dsh:n', 'r', [call], vi.fn());
   const result = { type: 'tool/result', seq: 3, data: { callId: 'c', content: JSON.stringify({ section: 'memory', body: 'not-for-chat' }),
@@ -55,6 +56,7 @@ test('settings result text and native presentation metadata never reach the chat
   applyDshTranscriptPage(store, 's', 'dsh:n', 'r', [result], vi.fn());
   expect(JSON.stringify(messages)).not.toContain('not-for-chat');
   expect(messages.at(-1)?.content).toContain('settingsContentOmitted');
+  expect(messages[1].metadata?.toolName).toBe(name);
 });
 
 test('recovery allows no-op replay when all events are already persisted before a later unsent user prompt, but still rejects unpersisted writes', () => {

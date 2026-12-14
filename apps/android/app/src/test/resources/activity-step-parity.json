@@ -130,6 +130,22 @@
       "doneEnglish": "Waiting for subagents"
     },
     {
+      "tool": "uwork_image_generate",
+      "input": "{\"action\":\"status\",\"taskId\":\"img\"}",
+      "running": "图片生成中...",
+      "done": "生成了图片",
+      "runningEnglish": "Generating image...",
+      "doneEnglish": "Generated an image"
+    },
+    {
+      "tool": "uwork_video_generate",
+      "input": "{\"action\":\"status\",\"taskId\":\"vid\"}",
+      "running": "视频生成中...",
+      "done": "生成了视频",
+      "runningEnglish": "Generating video...",
+      "doneEnglish": "Generated a video"
+    },
+    {
       "tool": "lobsterai_image_generate",
       "input": "{\"action\":\"status\",\"taskId\":\"img\"}",
       "running": "图片生成中...",

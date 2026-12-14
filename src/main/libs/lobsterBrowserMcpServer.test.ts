@@ -127,7 +127,7 @@ describe('resolveLobsterBrowserMcpCommand', () => {
       }
 
       const stderrText = stderr.join('');
-      expect(stderrText).toContain('[LobsterBrowserMcp] startup');
+      expect(stderrText).toContain('[UWorkBrowserMcp] startup');
       expect(stderrText).toContain('runtimeConfig=loaded');
       expect(stderrText).not.toContain(bridgeSecret);
     },
@@ -249,7 +249,7 @@ describe('resolveLobsterBrowserMcpCommand', () => {
 
     expect(receivedSecrets).toEqual([bridgeSecret, bridgeSecret, bridgeSecret]);
     const stderrText = stderr.join('');
-    expect(stderrText).toContain('[LobsterBrowserMcp] startup');
+    expect(stderrText).toContain('[UWorkBrowserMcp] startup');
     expect(stderrText).toContain('runtimeConfig=loaded');
     expect(stderrText).toContain('bridgeUrlArg=true');
     expect(stderrText).toContain('bridgeSecretConfigured=true');

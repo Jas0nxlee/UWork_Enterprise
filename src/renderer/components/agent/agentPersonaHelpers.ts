@@ -1,4 +1,5 @@
 import { AgentRulePolishDirective, AgentSource } from '@shared/agent';
+import { UWorkToolName } from '@shared/dshEngine/toolNames';
 
 import { getLastPathSegment } from '../../utils/path';
 
@@ -255,10 +256,10 @@ export function buildAgentInterviewPrompt(options: {
   const folder = options.workingDirectory?.trim();
   if (options.language === 'zh') {
     const folderNote = folder ? `（已绑定工作目录：${folder}）` : '';
-    return `你好！我想把你配置成「${name}」专属助手${folderNote}。请先用 2~3 个简短问题向我了解目标场景、输出风格和偏好；等我确认后，请调用 \`lobster_agent_rules\` 将长期规则保存到你的专属角色设定中（不要在工作目录创建或修改 AGENTS.md / CLAUDE.md）。`;
+    return `你好！我想把你配置成「${name}」专属助手${folderNote}。请先用 2~3 个简短问题向我了解目标场景、输出风格和偏好；等我确认后，请调用 \`${UWorkToolName.AgentRules}\` 将长期规则保存到你的专属角色设定中（不要在工作目录创建或修改 AGENTS.md 或其他项目指令文件）。`;
   }
   const folderNote = folder ? ` (linked folder: ${folder})` : '';
-  return `Hi! I'd like to set you up as my "${name}" assistant${folderNote}. Please ask me 2–3 brief questions about my goals, output style, and preferences; once I confirm, call \`lobster_agent_rules\` to save these lasting guidelines to your own agent rules (do not create or edit AGENTS.md / CLAUDE.md in the working folder).`;
+  return `Hi! I'd like to set you up as my "${name}" assistant${folderNote}. Please ask me 2–3 brief questions about my goals, output style, and preferences; once I confirm, call \`${UWorkToolName.AgentRules}\` to save these lasting guidelines to your own agent rules (do not create or edit AGENTS.md or other shared instruction files in the working folder).`;
 }
 
 export function buildFolderScanSetupPrompt(options: {
@@ -269,9 +270,9 @@ export function buildFolderScanSetupPrompt(options: {
   const name = options.agentName.trim() || (options.language === 'zh' ? '这个助手' : 'this agent');
   const folder = options.workingDirectory.trim();
   if (options.language === 'zh') {
-    return `请先浏览已绑定的工作目录（${folder}）的文件结构与已有文档，帮我总结出一套适合「${name}」的工作规范与背景要点；征得我确认后，请调用 \`lobster_agent_rules\` 将工作规范保存到你的专属角色设定中，并将目录背景要点保存到项目记忆（不要在工作目录创建或修改 AGENTS.md / CLAUDE.md）。`;
+    return `请先浏览已绑定的工作目录（${folder}）的文件结构与已有文档，帮我总结出一套适合「${name}」的工作规范与背景要点；征得我确认后，请调用 \`${UWorkToolName.AgentRules}\` 将工作规范保存到你的专属角色设定中，并将目录背景要点保存到项目记忆（不要在工作目录创建或修改 AGENTS.md 或其他项目指令文件）。`;
   }
-  return `Please inspect the linked folder (${folder}) — including its file structure and existing docs — summarize practical working guidelines and background notes for "${name}"; once I confirm, call \`lobster_agent_rules\` to save the guidelines to your own agent rules and save folder context to project memory (do not create or edit AGENTS.md / CLAUDE.md in the working folder).`;
+  return `Please inspect the linked folder (${folder}) — including its file structure and existing docs — summarize practical working guidelines and background notes for "${name}"; once I confirm, call \`${UWorkToolName.AgentRules}\` to save the guidelines to your own agent rules and save folder context to project memory (do not create or edit AGENTS.md or other shared instruction files in the working folder).`;
 }
 
 /**

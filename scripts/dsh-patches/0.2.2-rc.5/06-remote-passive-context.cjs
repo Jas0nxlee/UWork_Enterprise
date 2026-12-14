@@ -5,7 +5,7 @@ const path = require('node:path');
 
 // Record only an id and producer, at the native creation site. A command, a tool
 // result or an external inbox message cannot acquire ownership by choosing a kind.
-const record = 'plugin:lobsterai/passive-context';
+const record = 'plugin:uwork/passive-context';
 const producers = [
   ['dsh-tool-skill', 'const catalog = history.published ? renderCatalogUpdate(entries, incomplete) : renderCatalogMessage(entries, incomplete);',
     'agent.session', 'catalog'],

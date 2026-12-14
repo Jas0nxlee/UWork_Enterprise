@@ -8,7 +8,7 @@ module.exports = {
   apply(runtimeRoot) {
     const file = path.join(runtimeRoot, 'node_modules/@deepseek-ai/dsh-tool-skill/lib/index.js');
     let source = fs.readFileSync(file, 'utf8');
-    const receipt = 'plugin:lobsterai/skill-invocation';
+    const receipt = 'plugin:uwork/skill-invocation';
     if (source.includes(receipt)) return 'request skill receipts already installed';
     const anchor = 'injections.push(createUserMessage({\n\t\t\t\tcontent: [{\n\t\t\t\t\ttype: "text",\n\t\t\t\t\ttext: renderSkillContent(skill)\n\t\t\t\t}],\n\t\t\t\tsource\n\t\t\t}));';
     if (source.split(anchor).length !== 2) throw new Error('Pinned user skill injection changed');

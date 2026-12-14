@@ -18,7 +18,7 @@ import {
 } from './dshAgentPresetViewModel';
 
 const BUILTIN_ONLY_PRESETS: DshAgentPresetInfo[] = [
-  { id: 'lobsterai', name: 'LobsterAI', order: 0, isDefault: true },
+  { id: 'lobsterai', name: 'UWork', order: 0, isDefault: true },
   { id: 'standard', name: 'standard', order: 1, isDefault: false },
   { id: 'ptc', name: 'ptc', order: 2, isDefault: false },
   { id: 'minimal', name: 'minimal', order: 3, isDefault: false },
@@ -35,7 +35,7 @@ const SAMPLE_PRESETS: DshAgentPresetInfo[] = [
 describe('dshAgentPresetViewModel', () => {
   test('filters broken presets and sorts by order ascending', () => {
     expect(getUsableDshAgentPresets(SAMPLE_PRESETS).map((p) => p.id)).toEqual([
-      'lobsterai',
+      'uwork',
       'standard',
       'ptc',
       'minimal',
@@ -52,7 +52,7 @@ describe('dshAgentPresetViewModel', () => {
     expect(isBuiltinDeveloperDshAgentPreset('lobsterai')).toBe(false);
 
     expect(filterVisibleDshAgentPresets(SAMPLE_PRESETS).map((p) => p.id)).toEqual([
-      'lobsterai',
+      'uwork',
       'standard',
       'ptc',
       'minimal',
@@ -62,23 +62,23 @@ describe('dshAgentPresetViewModel', () => {
     ]);
     expect(
       filterVisibleDshAgentPresets(SAMPLE_PRESETS, { showBuiltinDeveloperPresets: false }).map((p) => p.id),
-    ).toEqual(['lobsterai', 'pi', 'pi-plus']);
+    ).toEqual(['uwork', 'pi', 'pi-plus']);
 
     expect(hasThirdPartyDshAgentPresets(BUILTIN_ONLY_PRESETS)).toBe(false);
     expect(hasThirdPartyDshAgentPresets(SAMPLE_PRESETS)).toBe(true);
     expect(hasSelectableDshAgentPresets(BUILTIN_ONLY_PRESETS)).toBe(true);
-    expect(hasSelectableDshAgentPresets([{ id: 'lobsterai', name: 'LobsterAI', order: 0, isDefault: true }])).toBe(false);
+    expect(hasSelectableDshAgentPresets([{ id: 'lobsterai', name: 'UWork', order: 0, isDefault: true }])).toBe(false);
   });
 
   test('resolves effective new-session preset respecting master switch, default preset, and draft reset', () => {
-    // Master switch off always forces default lobsterai preset even if draft/default is set.
+    // Master switch off always forces default uwork preset even if draft/default is set.
     expect(
       resolveEffectiveNewSessionDshAgentPresetId({
         settings: { ...DEFAULT_DSH_AGENT_PRESET_SETTINGS, enabled: false, defaultPresetId: 'pi-plus' },
         draftPresetId: 'pi',
         presets: SAMPLE_PRESETS,
       }),
-    ).toBe('lobsterai');
+    ).toBe('uwork');
 
     // Enabled with configured default preset inherits default when draft override is null.
     const enabledWithDefault = {
@@ -100,7 +100,7 @@ describe('dshAgentPresetViewModel', () => {
         draftPresetId: 'lobsterai',
         presets: SAMPLE_PRESETS,
       }),
-    ).toBe('lobsterai');
+    ).toBe('uwork');
 
     // Native DSH modes (such as standard) work immediately once runtime mode switching is enabled.
     expect(
@@ -114,15 +114,15 @@ describe('dshAgentPresetViewModel', () => {
 
   test('resolves effective preset ID and falls back to default when selection is invalid or broken', () => {
     expect(resolveEffectiveDshAgentPresetId('pi-plus', SAMPLE_PRESETS)).toBe('pi-plus');
-    expect(resolveEffectiveDshAgentPresetId('broken-preset', SAMPLE_PRESETS)).toBe('lobsterai');
-    expect(resolveEffectiveDshAgentPresetId('unknown', SAMPLE_PRESETS)).toBe('lobsterai');
-    expect(resolveEffectiveDshAgentPresetId(undefined, SAMPLE_PRESETS)).toBe('lobsterai');
+    expect(resolveEffectiveDshAgentPresetId('broken-preset', SAMPLE_PRESETS)).toBe('uwork');
+    expect(resolveEffectiveDshAgentPresetId('unknown', SAMPLE_PRESETS)).toBe('uwork');
+    expect(resolveEffectiveDshAgentPresetId(undefined, SAMPLE_PRESETS)).toBe('uwork');
   });
 
   test('formats display names and locked-badge visibility', () => {
-    expect(getDshAgentPresetDisplayName('lobsterai', SAMPLE_PRESETS, 'LobsterAI')).toBe('LobsterAI');
-    expect(getDshAgentPresetDisplayName('pi', SAMPLE_PRESETS, 'LobsterAI')).toBe('Pi 模式');
-    expect(getDshAgentPresetDisplayName('custom-id', SAMPLE_PRESETS, 'LobsterAI')).toBe('custom-id');
+    expect(getDshAgentPresetDisplayName('lobsterai', SAMPLE_PRESETS, 'UWork')).toBe('UWork');
+    expect(getDshAgentPresetDisplayName('pi', SAMPLE_PRESETS, 'UWork')).toBe('Pi 模式');
+    expect(getDshAgentPresetDisplayName('custom-id', SAMPLE_PRESETS, 'UWork')).toBe('custom-id');
 
     expect(shouldShowLockedDshAgentPresetBadge(undefined)).toBe(false);
     expect(shouldShowLockedDshAgentPresetBadge('')).toBe(false);
@@ -130,10 +130,10 @@ describe('dshAgentPresetViewModel', () => {
     expect(shouldShowLockedDshAgentPresetBadge('pi-plus')).toBe(true);
   });
 
-  test('resolves localized names and descriptions for LobsterAI and DSH built-in modes while preserving plugin copy', () => {
+  test('resolves localized names and descriptions for UWork and DSH built-in modes while preserving plugin copy', () => {
     const dict: Record<string, string> = {
-      dshAgentPresetDefault: 'LobsterAI',
-      dshAgentPresetDefaultDesc: 'Default LobsterAI mode',
+      dshAgentPresetDefault: 'UWork',
+      dshAgentPresetDefaultDesc: 'Default UWork mode',
       dshAgentPresetStandardName: '标准模式',
       dshAgentPresetStandardDesc: '处理代码、文件和资料',
       dshAgentPresetPtcName: 'PTC 模式',
@@ -146,8 +146,8 @@ describe('dshAgentPresetViewModel', () => {
     const t = (key: string) => dict[key] ?? key;
 
     expect(resolveDshAgentPresetCopy('lobsterai', SAMPLE_PRESETS, t)).toEqual({
-      name: 'LobsterAI',
-      description: 'Default LobsterAI mode',
+      name: 'UWork',
+      description: 'Default UWork mode',
     });
     expect(resolveDshAgentPresetCopy('standard', SAMPLE_PRESETS, t)).toEqual({
       name: '标准模式',

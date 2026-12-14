@@ -6,6 +6,7 @@ import {
 } from '@heroicons/react/24/outline';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
+import { APP_NAME } from '../../constants/app';
 import { i18nService } from '../../services/i18n';
 import { showToast } from '../../utils/localFileActions';
 import PlanModeIcon from '../icons/PlanModeIcon';
@@ -73,7 +74,7 @@ const ProposedPlanBlockImpl: React.FC<ProposedPlanBlockProps> = ({
       objectUrl = URL.createObjectURL(blob);
       anchor = document.createElement('a');
       anchor.href = objectUrl;
-      anchor.download = `lobsterai-plan-${new Date().toISOString().slice(0, 10)}.md`;
+      anchor.download = `${APP_NAME}-plan-${new Date().toISOString().slice(0, 10)}.md`;
       document.body.appendChild(anchor);
       anchor.click();
       setIsDownloaded(true);

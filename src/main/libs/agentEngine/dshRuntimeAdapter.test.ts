@@ -35,6 +35,7 @@ import {
   DshPermissionPreset,
   DshProgressiveCapability,
 } from '../../../shared/dshEngine/hostConstants';
+import { UWorkToolName } from '../../../shared/dshEngine/toolNames';
 import { ImageEditOperation } from '../../../shared/imageEditing/types';
 import { MediaSelectionMode } from '../../../shared/media/defaultPolicy';
 import { ModelPresetId } from '../../../shared/modelPresets/constants';
@@ -1495,6 +1496,17 @@ describe('DshRuntimeAdapter', () => {
     expect(callOrder).toEqual(['prompt:first', 'cancel:start', 'cancel:done', 'prompt:second']);
     expect(completed).toEqual(['cw-interrupt']);
     expect(messages.some((m) => m.type === 'assistant' && m.content === 'Final answer')).toBe(true);
+  });
+
+  test('recognizes both names when the turn pre-unlocks skin and HTML tools', () => {
+    for (const [mediaInstruction, systemPrompt] of [
+      [UWorkToolName.SkinManage, UWorkToolName.RenderHtmlToImage],
+      ['lobsterai_skin_manage', 'lobsterai_render_html_to_image'],
+    ]) {
+      expect(resolveUnlockedCapabilitiesForTurn({ mediaInstruction, systemPrompt })).toEqual([
+        DshProgressiveCapability.SkinManage, DshProgressiveCapability.HtmlRender,
+      ]);
+    }
   });
 
   test('passes unlockedCapabilities only for explicitly selected messageSkillIds or browserAnnotations', async () => {

@@ -186,6 +186,8 @@ test('input: DSH pi-ai silent context overflow and preflight overflow classify c
     .toBe(CoworkErrorI18nKey.InputTooLong);
   expect(classifyError('[CONTEXT_WINDOW_EXCEEDED] pi-ai detected context overflow for model "deepseek-flash"'))
     .toBe(CoworkErrorI18nKey.InputTooLong);
+  expect(classifyError('UWork context preflight: estimated request exceeds capacity'))
+    .toBe(CoworkErrorI18nKey.InputTooLong);
   expect(classifyError('LobsterAI context preflight: estimated request (426604 input + 8192 reserved output tokens) exceeds context window (400000) for model "deepseek-flash"'))
     .toBe(CoworkErrorI18nKey.InputTooLong);
   expect(classifyError('lobster-preflight-context-overflow: estimated request exceeds context window (400000)'))

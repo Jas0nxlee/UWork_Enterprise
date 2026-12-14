@@ -26,7 +26,7 @@ internal fun RemoteDeviceDownloadCard(language: AppLanguage, compact: Boolean = 
     fun t(value: String) = L10n.source(value, language)
     val context = LocalContext.current
     val view = LocalView.current
-    val website = "https://lobsterai.youdao.com/"
+    val website = "https://jas0nxlee.github.io/UWork_Enterprise/"
     var expanded by rememberSaveable(compact) { mutableStateOf(!compact) }
     var copyCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(copyCount) {
@@ -67,21 +67,21 @@ internal fun RemoteDeviceDownloadCard(language: AppLanguage, compact: Boolean = 
             }
             if (expanded) {
                 if (compact) HorizontalDivider(thickness = .5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                if (compact) Text(t("在电脑端安装 LobsterAI、登录同一账号并开启“手机控制电脑”，回到此页刷新即可自动关联。"), style = LobsterTypography.Caption)
+                if (compact) Text(t("在电脑端登录同一企业账号，打开 UWork 的“设置 → 设备管理”，开启“允许手机访问本机任务”，再到企业微信工作台选择这台电脑。"), style = LobsterTypography.Caption)
                 RemoteDeviceButton(t("发送下载链接到电脑"), RemoteDeviceButtonStyle.PRIMARY, Modifier.fillMaxWidth(), leadingIcon = LobsterIconName.Share) {
                     val share = Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, t("在电脑浏览器打开下载 LobsterAI，即可用手机远程控制电脑执行任务：") + " " + website)
+                        .putExtra(Intent.EXTRA_TEXT, t("请在电脑浏览器中打开这个链接，下载安装 UWork 企业版。") + " " + website)
                     context.startActivity(Intent.createChooser(share, t("发送下载链接到电脑")))
                 }
                 Surface(shape = RoundedCornerShape(12.dp), color = RemoteDevicePalette.homeAuxiliarySurface, onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("LobsterAI", website))
+                    clipboard.setPrimaryClip(ClipData.newPlainText("UWork", website))
                     LobsterHaptics.play(view, LobsterHaptics.Event.Copied)
                     copyCount++
                 }) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("lobsterai.youdao.com", Modifier.weight(1f), style = LobsterTypography.SecondaryBody)
+                        Text(website, Modifier.weight(1f), style = LobsterTypography.SecondaryBody)
                         LobsterIcon(if (copyCount > 0) LobsterIconName.Check else LobsterIconName.Copy, 15.dp)
                         Text(t(if (copyCount > 0) "已复制" else "复制链接"), style = LobsterTypography.Caption)
                     }
@@ -93,9 +93,9 @@ internal fun RemoteDeviceDownloadCard(language: AppLanguage, compact: Boolean = 
         DeviceSetupCard {
             Text(t("3 步连接你的电脑"), style = LobsterTypography.CardTitle)
             listOf(
-                "电脑安装 LobsterAI 桌面版" to "在电脑浏览器打开 lobsterai.youdao.com 下载安装",
-                "登录同一账号并开启远控" to "在电脑端设置中开启“手机控制电脑”",
-                "回到 App 立即开始遥控" to "同账号电脑会自动关联，随时切过去发任务",
+                "电脑安装 UWork 桌面版" to "在电脑浏览器中打开上方的 UWork 下载链接",
+                "登录同一账号并开启远控" to "在“设置 → 设备管理”中开启“允许手机访问本机任务”",
+                "在企业微信中选择电脑" to "打开“企业微信 → 工作台 → UWork 远程控制”，选择这台电脑",
             ).forEachIndexed { index, (title, detail) ->
                 Column {
                     Text("${index + 1}.  ${t(title)}", style = LobsterTypography.Emphasis)

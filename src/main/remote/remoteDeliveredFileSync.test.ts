@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { UWorkToolName } from '../../shared/dshEngine/toolNames';
 import { LibraryRelationKind } from '../../shared/library/constants';
 import type { LibraryArtifactCandidate } from '../../shared/library/types';
 import type { RemoteOwner } from '../../shared/remote/constants';
@@ -772,12 +773,15 @@ describe('relative final Word deliveries retain run and directory evidence', () 
 describe('generated media delivery', () => {
   const rules = { ...policy, types: [...policy.types, { ...policy.types[0], category: 'image', extensions: ['png'] }] };
 
-  test.each([true, false])('publishes exactly the saved output of a successful media tool (linked=%s)', async linked => {
+  test.each([
+    [true, 'lobsterai_image_generate'], [false, 'lobsterai_image_generate'],
+    [true, UWorkToolName.ImageGenerate], [false, UWorkToolName.ImageGenerate],
+  ] as const)('publishes exactly the saved output of a successful media tool (linked=%s, tool=%s)', async (linked, toolName) => {
     const f = fixture(), png = path.join(f.workspace, '海报.png'), other = path.join(f.workspace, '参考.png');
     await f.prepare();
     f.write('generated image', png); f.write('unrelated', other);
     for (const action of ['generate', 'status']) {
-      f.message(action, 'tool_use', '', { toolUseId: action, toolName: 'lobsterai_image_generate', toolInput: { action } });
+      f.message(action, 'tool_use', '', { toolUseId: action, toolName, toolInput: { action } });
       f.message(action + '-result', 'tool_result', '', { toolUseId: action, isFinal: true,
         toolResultDetails: { status: 'succeeded', ...(action === 'status' ? { deliveryStatus: 'saved', mediaType: 'image' } : {}),
           assets: [{ type: 'image', filePath: png }] } });
@@ -787,11 +791,11 @@ describe('generated media delivery', () => {
     expect(f.accept.mock.calls.map(call => [call[1], call[3]])).toEqual([['final', png]]);
   });
 
-  test('accepts the default video generate action and a saved localPath without a Markdown link', async () => {
+  test.each(['lobsterai_video_generate', UWorkToolName.VideoGenerate])('%s accepts a saved localPath without a Markdown link', async toolName => {
     const f = fixture(), video = path.join(f.workspace, '成片.mp4');
     await f.prepare();
     f.write('video bytes', video);
-    f.message('call', 'tool_use', '', { toolUseId: 'video', toolName: 'lobsterai_video_generate', toolInput: { prompt: 'clip' } });
+    f.message('call', 'tool_use', '', { toolUseId: 'video', toolName, toolInput: { prompt: 'clip' } });
     f.message('result', 'tool_result', '', { toolUseId: 'video', isFinal: true, toolResultDetails: { status: 'succeeded',
       deliveryStatus: 'saved', mediaType: 'video', assets: [{ type: 'video', localPath: video }] } });
     f.finish({ withoutTools: true, assistantText: '视频生成完成。' });

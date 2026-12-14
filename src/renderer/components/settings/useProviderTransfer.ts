@@ -1,6 +1,6 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 
-import { APP_ID } from '../../constants/app';
+import { APP_NAME } from '../../constants/app';
 import { i18nService } from '../../services/i18n';
 import { buildProvidersExport, importProviders, type ParsedProvidersImport, parseProvidersImport } from '../../services/providerTransfer';
 import {
@@ -24,7 +24,7 @@ const downloadProviders = (json: string): void => {
   const link = document.createElement('a');
   try {
     link.href = url;
-    link.download = `${APP_ID}-providers-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `${APP_NAME}-providers-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
   } finally {

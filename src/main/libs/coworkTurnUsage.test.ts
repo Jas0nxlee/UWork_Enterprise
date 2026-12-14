@@ -604,12 +604,15 @@ describe('CoworkTurnUsageService', () => {
     expect(harness.message.metadata?.turnUsage).toMatchObject({ status: CoworkTurnUsageStatus.Failed });
   });
 
-  test('skips turns that made no LobsterAI model requests', async () => {
+  test('logs skipped UWork turns without reporting or altering provider routing', async () => {
     const harness = createHarness();
     harness.stats = null;
 
     await harness.service.settleLatestTurn(SESSION_ID);
 
+    expect(console.debug).toHaveBeenCalledWith(
+      `[TurnUsage] skipped session ${SESSION_ID}: trace ${TRACE_ID} had no UWork billing candidates.`,
+    );
     expect(harness.fetchWithAuth).not.toHaveBeenCalled();
     expect(harness.events).toEqual([]);
   });

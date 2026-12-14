@@ -19,9 +19,10 @@ import { modelPresetName } from '../../services/modelPresets';
 import type { Artifact } from '../../types/artifact';
 import type { CoworkMessage, CoworkMessageMetadata } from '../../types/cowork';
 import { formatModelDisplayName } from '../../utils/modelDisplayName';
+import { commandActivityLabel, displayActivityNarration, getHostToolLabel, getSkillActivityLabel } from './activityPresentation';
 import { ActivityStepKind } from './constants';
 import type { MediaPollingGroup } from './MediaPollingIndicator';
-import type { MediaTaskPresentations } from './mediaTaskPresentation';
+import { mediaComparisonKey, type MediaTaskPresentations, MediaToolKey } from './mediaTaskPresentation';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ export const normalizeToolName = (value: string): string => {
   let name = value.toLowerCase();
   if (isDshSubagentSpawn(name)) name = SubagentToolName.Spawn;
   if (name === SubagentToolName.DshWait) name = SubagentToolName.Yield;
-  return name.replace(/[\s_]+/g, '');
+  return mediaComparisonKey(name.replace(/[\s_]+/g, ''));
 };
 
 const MCP_TOOL_NAME_SEPARATOR = '__';
@@ -191,6 +192,8 @@ const NormalizedJobToolName = {
 
 export const getToolDisplayName = (toolName: string | undefined): string => {
   if (!toolName) return 'Tool';
+  const hostLabel = getHostToolLabel(toolName);
+  if (hostLabel) return hostLabel;
   const normalized = normalizeToolName(toolName);
   switch (normalized) {
     case 'cron':
@@ -1272,7 +1275,7 @@ export const isMediaStatusPoll = (group: ToolGroupItem): boolean => {
   const toolName = group.toolUse.metadata?.toolName;
   if (!toolName) return false;
   const normalized = normalizeToolName(toolName);
-  if (normalized !== 'lobsteraivideogenerate' && normalized !== 'lobsteraiimagegenerate') return false;
+  if (normalized !== MediaToolKey.Video && normalized !== MediaToolKey.Image) return false;
   const input = group.toolUse.metadata?.toolInput as Record<string, unknown> | undefined;
   return input?.action === 'status' && typeof input?.taskId === 'string';
 };
@@ -1322,7 +1325,7 @@ export const isMediaGenerateRunning = (group: ToolGroupItem): boolean => {
   const toolName = group.toolUse.metadata?.toolName;
   if (!toolName) return false;
   const normalized = normalizeToolName(toolName);
-  if (normalized !== 'lobsteraivideogenerate') return false;
+  if (normalized !== MediaToolKey.Video) return false;
   const input = group.toolUse.metadata?.toolInput as Record<string, unknown> | undefined;
   const action = input?.action;
   if (action !== 'generate' && action !== undefined) return false;
@@ -1923,7 +1926,7 @@ export const getShellCommandDescription = (
   if (!isBashLikeToolName(rawToolName) || !toolInput) return null;
   const description = toTrimmedString(toolInput.description);
   return description
-    ? truncatePreview(description.replace(/\s+/g, ' '), SHELL_COMMAND_DESCRIPTION_MAX_CHARS)
+    ? truncatePreview(displayActivityNarration(description).replace(/\s+/g, ' '), SHELL_COMMAND_DESCRIPTION_MAX_CHARS)
     : null;
 };
 
@@ -1939,7 +1942,7 @@ export const getToolStepDisplay = (
 ): ActivityStepDisplay => {
   const commandDescription = getShellCommandDescription(rawToolName, toolInput);
   if (commandDescription) {
-    return { name: commandDescription, summary: null };
+    return { name: commandActivityLabel(commandDescription, false), summary: null };
   }
   const name = getToolDisplayName(rawToolName);
   let summary = getToolInputSummary(rawToolName, toolInput);
@@ -1985,7 +1988,7 @@ export const getActivityCurrentActionText = (item: ConsolidatedItem): string => 
       ? item.group.toolUse.metadata?.toolName
       : null;
   if (typeof mediaToolName === 'string') {
-    const isVideo = normalizeToolName(mediaToolName) === 'lobsteraivideogenerate';
+    const isVideo = normalizeToolName(mediaToolName) === MediaToolKey.Video;
     return i18nService.t(isVideo ? 'mediaGeneratingVideo' : 'mediaGeneratingImage');
   }
   if (item.type === 'tool_group') {
@@ -2008,8 +2011,7 @@ export const getActivityCurrentActionText = (item: ConsolidatedItem): string => 
     const toolInput = item.group.toolUse.metadata?.toolInput;
     // A shell step never names its raw command here; that lives in the detail.
     if (isBashLikeToolName(toolName)) {
-      return getShellCommandDescription(toolName, toolInput)
-        ?? i18nService.t('coworkActivityLiveCommandGeneric');
+      return commandActivityLabel(getShellCommandDescription(toolName, toolInput), true);
     }
     const descriptiveLabel = getDescriptiveStepLabel(item.group, true);
     if (descriptiveLabel) return descriptiveLabel;
@@ -2197,6 +2199,8 @@ const getDescriptiveStepLabel = (group: ToolGroupItem, isLive: boolean): string 
   if (!toolName) return null;
   const normalized = normalizeToolName(toolName);
   const toolInput = group.toolUse.metadata?.toolInput;
+  const skillActivity = getSkillActivityLabel(toolName, toolInput, isLive);
+  if (skillActivity) return skillActivity;
   const pick = (liveKey: string, doneKey: string): string => i18nService.t(isLive ? liveKey : doneKey);
 
   if (isPlanToolName(toolName)) {
@@ -2246,7 +2250,7 @@ export const getActivityLiveStatusText = (item: ConsolidatedItem): string => {
   }
   if (item.type === 'media_polling_group') {
     return i18nService.t(
-      normalizeToolName(item.group.toolName) === 'lobsteraivideogenerate' ? 'mediaGeneratingVideo' : 'mediaGeneratingImage',
+      normalizeToolName(item.group.toolName) === MediaToolKey.Video ? 'mediaGeneratingVideo' : 'mediaGeneratingImage',
     );
   }
   if (item.type !== 'tool_group') {
@@ -2255,10 +2259,10 @@ export const getActivityLiveStatusText = (item: ConsolidatedItem): string => {
   const rawName = item.group.toolUse.metadata?.toolName;
   const toolName = typeof rawName === 'string' ? rawName : undefined;
   const normalized = toolName ? normalizeToolName(toolName) : '';
-  if (normalized === 'lobsteraivideogenerate') {
+  if (normalized === MediaToolKey.Video) {
     return i18nService.t(parseMediaStreamingInfo(item.group).taskId ? 'mediaGeneratingVideo' : 'mediaTaskPreparing');
   }
-  if (normalized === 'lobsteraiimagegenerate') {
+  if (normalized === MediaToolKey.Image) {
     return i18nService.t(parseMediaStreamingInfo(item.group).taskId ? 'mediaGeneratingImage' : 'mediaTaskPreparing');
   }
   const toolInput = item.group.toolUse.metadata?.toolInput;
@@ -2298,7 +2302,7 @@ export const getActivityLiveStatusText = (item: ConsolidatedItem): string => {
   return i18nService.t('coworkActivityStatusTool');
 };
 
-const MEDIA_GENERATE_TOOL_NAMES = new Set(['lobsteraivideogenerate', 'lobsteraiimagegenerate']);
+const MEDIA_GENERATE_TOOL_NAMES = new Set([MediaToolKey.Video, MediaToolKey.Image]);
 const SUBAGENT_TOOL_NAMES = new Set(['sessionsspawn', 'sessionsyield', ...SUBAGENT_IO_TOOL_NAMES]);
 
 /** Which icon a step line leads with. */
@@ -2353,7 +2357,7 @@ export const getActivityStepDoneLabel = (item: ConsolidatedItem): string => {
   }
   if (item.type === 'media_polling_group') {
     return i18nService.t(
-      normalizeToolName(item.group.toolName) === 'lobsteraivideogenerate' ? 'coworkActivityDoneVideo' : 'coworkActivityDoneImage',
+      normalizeToolName(item.group.toolName) === MediaToolKey.Video ? 'coworkActivityDoneVideo' : 'coworkActivityDoneImage',
     );
   }
   if (item.type !== 'tool_group') {
@@ -2362,14 +2366,13 @@ export const getActivityStepDoneLabel = (item: ConsolidatedItem): string => {
   const rawName = item.group.toolUse.metadata?.toolName;
   const toolName = typeof rawName === 'string' ? rawName : undefined;
   const normalized = toolName ? normalizeToolName(toolName) : '';
-  if (normalized === 'lobsteraivideogenerate') return i18nService.t('coworkActivityDoneVideo');
-  if (normalized === 'lobsteraiimagegenerate') return i18nService.t('coworkActivityDoneImage');
+  if (normalized === MediaToolKey.Video) return i18nService.t('coworkActivityDoneVideo');
+  if (normalized === MediaToolKey.Image) return i18nService.t('coworkActivityDoneImage');
   if (normalized === 'sessionsspawn') return i18nService.t('coworkActivityDoneSpawnSubagent');
   if (normalized === 'sessionsyield') return i18nService.t('coworkToolWaitingSubagents');
   const toolInput = item.group.toolUse.metadata?.toolInput;
   if (isBashLikeToolName(toolName)) {
-    return getShellCommandDescription(toolName, toolInput)
-      ?? i18nService.t('coworkActivityDoneCommandGeneric');
+    return commandActivityLabel(getShellCommandDescription(toolName, toolInput), false);
   }
   const descriptiveLabel = getDescriptiveStepLabel(item.group, false);
   if (descriptiveLabel) return descriptiveLabel;

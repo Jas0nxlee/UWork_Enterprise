@@ -58,7 +58,7 @@ export function apply(ctx) {
       return pending;
     }
   }).catch(error => {
-    ctx.logger?.warn?.('[LobsterAI:Channels] Initial instance restore failed:', error);
+    ctx.logger?.warn?.('[UWork:Channels] Initial instance restore failed:', error);
   });
 
   ctx.connection.fetch.register({
@@ -155,7 +155,7 @@ export function apply(ctx) {
         }
       } catch (error) {
         ctx.logger?.warn?.(
-          `[LobsterAI:Channels] action "${String(action)}" failed: ${error instanceof Error ? error.message : String(error)}`,
+          `[UWork:Channels] action "${String(action)}" failed: ${error instanceof Error ? error.message : String(error)}`,
         );
         const message = error instanceof Error ? error.message : 'Channels request failed';
         return jsonResponse({ ok: false, error: message }, 500);

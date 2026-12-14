@@ -122,7 +122,7 @@ internal object RemoteActivityLayout {
         "write", "writefile", "edit", "editfile", "multiedit", "applypatch" -> Kind.Edit
         "glob", "grep", "find", "ls", "search", "searchfiles", "filesearch", "listdir", "memorysearch", "memoryget" -> Kind.Search
         "cloudsearch", "cloudwebfetch", "websearch", "searchweb", "webfetch", "fetch", "fetchurl", "fetchpage", "browser", "agentbrowser" -> Kind.Web
-        "lobsteraivideogenerate", "lobsteraiimagegenerate", "image", "viewimage" -> Kind.Media
+        "uworkvideogenerate", "uworkimagegenerate", "lobsteraivideogenerate", "lobsteraiimagegenerate", "image", "viewimage" -> Kind.Media
         "sessionsspawn", "sessionsyield", "sessionssend", "sessionsread", "sessionshistory", "sessionslist", "sessionsresume" -> Kind.Agent
         "progresscard", "updateplan", "todowrite" -> Kind.Todo
         "cron" -> Kind.Schedule

@@ -104,7 +104,7 @@
 
 - id: agent-preset-registry
   config:
-    default: lobsterai
+    default: uwork
 
 # ── Context compaction policy ────────────────────────────────────────────────
 # DSH's default headroomTokens (65536) causes TargetPressureConfigError on
@@ -117,13 +117,13 @@
   config:
     headroomTokens: 8192
 
-# ── LobsterAI Default Agent Preset & Host Cordis Plugins ─────────────────────
+# ── UWork Default Agent Preset & Host Cordis Plugins ─────────────────────
 
 - insert:
     - id: preset-lobsterai
       name: '@deepseek-ai/dsh-agent-preset'
       config:
-        id: lobsterai
+        id: uwork
         name: UWork
         description: UWork 默认智能体配置
         order: 0

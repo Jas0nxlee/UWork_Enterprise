@@ -8,8 +8,10 @@ import path from 'path';
 import { ComputerUseSkillId } from '../../shared/computerUse/constants';
 import { isCliConnectorId } from '../../shared/mcp/cliConnector';
 import {
+  canonicalSkillId,
   CoreSkillId,
   EMAIL_SKILL_CONFIG_DIR_NAME,
+  LegacyCoreSkillId,
   SkillLoadIssue,
 } from '../../shared/skills/constants';
 import { SkinPackSkillId } from '../../shared/skin/kit';
@@ -1721,6 +1723,11 @@ export class SkillManager {
       const state = this.loadSkillStateMap();
       let stateChanged = removeRetiredSkillEntries(state);
       const alwaysEnabledIds = this.listAlwaysEnabledSkillIds();
+      if (state[LegacyCoreSkillId.ImageProcessing] && this.listBuiltInSkillIds().has(CoreSkillId.ImageProcessing)) {
+        state[CoreSkillId.ImageProcessing] ??= state[LegacyCoreSkillId.ImageProcessing];
+        delete state[LegacyCoreSkillId.ImageProcessing];
+        stateChanged = true;
+      }
       for (const id of alwaysEnabledIds) {
         if (state[id]?.enabled === false) {
           delete state[id];
@@ -1739,6 +1746,9 @@ export class SkillManager {
       for (const id of builtInIds) {
         if (onlySkillId && onlySkillId !== id) continue;
         if (RETIRED_BUNDLED_SKILL_IDS.has(id)) continue;
+        // The new image ID has never been copied into user data. Ignore both aliases
+        // in discovery, but leave pre-existing directories intact for rollback.
+        if (id === CoreSkillId.ImageProcessing) continue;
         if (id === CoreSkillId.Email && !emailMigration.safeToRemoveLegacyDir) {
           console.warn('[skills] Skipping cleanup of legacy imap-smtp-email copy because credential migration did not finish');
           continue;
@@ -1780,7 +1790,7 @@ export class SkillManager {
       const userDirs = listSkillDirs(primaryRoot);
       userDirs.forEach(dir => {
         const skillId = path.basename(dir);
-        if (builtInSkillIds.has(skillId)) return;
+        if (builtInSkillIds.has(canonicalSkillId(skillId))) return;
         if (skillId === ComputerUseSkillId.BuiltIn && !isComputerUseKitInstalled(store)) {
           return;
         }
@@ -1828,7 +1838,8 @@ export class SkillManager {
 
     return [
       '## Skills (mandatory)',
-      'Before replying: scan <available_skills> <description> entries.',
+      'For skill inventory or recommendation questions, answer from the current <available_skills> catalog without calling tools, reading files or scanning directories.',
+      'When performing a task, use the descriptions in this catalog to select the relevant skill.',
       '- If exactly one skill clearly applies: read its SKILL.md at <location> with the Read tool, then follow it.',
       '- If multiple could apply: choose the most specific one, then read/follow it.',
       '- If none clearly apply: do not read any SKILL.md.',
@@ -1936,6 +1947,7 @@ export class SkillManager {
   }
 
   isSkillEnabled(id: string): boolean {
+    id = canonicalSkillId(id);
     if (this.isAlwaysEnabledSkillId(id)) {
       return true;
     }
@@ -1948,6 +1960,7 @@ export class SkillManager {
   }
 
   setSkillEnabled(id: string, enabled: boolean, disconnectConnector = false): SkillRecord[] {
+    id = canonicalSkillId(id);
     if (!enabled && this.isAlwaysEnabledSkillId(id)) {
       throw new Error('Built-in skills cannot be disabled');
     }
@@ -1959,7 +1972,7 @@ export class SkillManager {
   }
 
   setSkillsEnabledBatch(ids: readonly string[], enabled: boolean): SkillRecord[] {
-    const cleanIds = [...new Set(ids.map(id => id.trim()).filter(Boolean))]
+    const cleanIds = [...new Set(ids.map(id => canonicalSkillId(id.trim())).filter(Boolean))]
       .filter(id => enabled || !this.isAlwaysEnabledSkillId(id));
     if (cleanIds.length === 0) {
       return this.listSkills();
@@ -2823,11 +2836,11 @@ export class SkillManager {
   }
 
   isAlwaysEnabledSkillId(id: string): boolean {
-    return this.listAlwaysEnabledSkillIds().has(id);
+    return this.listAlwaysEnabledSkillIds().has(canonicalSkillId(id));
   }
 
   private isBuiltInSkillId(id: string): boolean {
-    return this.listBuiltInSkillIds().has(id) || this.pluginSkillIds.has(id);
+    return this.listBuiltInSkillIds().has(canonicalSkillId(id)) || this.pluginSkillIds.has(id);
   }
 
   private loadSkillStateMap(): SkillStateMap {
@@ -3416,7 +3429,7 @@ export class SkillManager {
 
   private resolveSkillDir(skillId: string): string {
     const skills = this.listSkills();
-    const skill = skills.find(s => s.id === skillId);
+    const skill = skills.find(s => s.id === canonicalSkillId(skillId));
     if (!skill) {
       throw new Error('Skill not found');
     }

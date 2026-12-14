@@ -27,7 +27,7 @@ module.exports = {
   apply(root) {
     const file = path.join(root, 'node_modules/@deepseek-ai/dsh-tool-jobs/lib/index.js');
     let source = fs.readFileSync(file, 'utf8');
-    const marker = 'lobsterai/quiet-job-receipt';
+    const marker = 'uwork/quiet-job-receipt';
     if (source.includes(marker)) return 'quiet job receipts already installed';
     function replace(from, to) {
       if (source.split(from).length !== 2) throw new Error('Pinned job settlement producer changed');

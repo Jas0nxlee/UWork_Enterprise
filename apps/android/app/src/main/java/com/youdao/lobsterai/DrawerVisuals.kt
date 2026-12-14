@@ -97,7 +97,7 @@ internal fun DrawerGroupTitle(title: String, modifier: Modifier = Modifier) {
 internal fun DrawerBrandBar(searchLabel: String, search: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "LobsterAI",
+            "UWork",
             modifier = Modifier.weight(1f),
             color = drawerPalette().primary,
             style = LobsterTypography.SectionTitle.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),

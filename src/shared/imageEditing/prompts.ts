@@ -1,3 +1,4 @@
+import { UWorkToolName } from '../dshEngine/toolNames';
 import { imageRegionCoordinates } from './geometry';
 import { ImageEditOperation, type ImageEditRequest } from './types';
 
@@ -15,7 +16,7 @@ export function imageEditMaskContext(request: ImageEditRequest): string {
     + 'WHITE marks the removal area; BLACK marks the area to preserve. UWork automatically sends a close-up of the marked area with this mask to the image model, '
     + 'uses its own fixed erase prompt, and blends the result back into the source. '
     + 'Do not open, inspect or analyze the mask, and do not describe or guess the marked object: your prompt text is not used for this edit. '
-    + 'Call lobsterai_image_generate once with the mapped source path and a short prompt such as "Erase the marked area".';
+    + `Call ${UWorkToolName.ImageGenerate} once with the mapped source path and a short prompt such as "Erase the marked area".`;
 }
 
 export function imageEditPrompt(request: ImageEditRequest): string {

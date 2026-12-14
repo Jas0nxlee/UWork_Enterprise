@@ -127,9 +127,9 @@ afterEach(async () => {
 });
 
 describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: lobster_enable_tools', () => {
-  test(
-    'executes lobster_enable_tools without spill-policy content.some errors and unlocks the requested group on the next step',
-    async () => {
+  test.each(['uwork_enable_tools', 'lobster_enable_tools'])(
+    'dispatches %s through the original scoped registry, advertising only UWork names',
+    async (enableTool) => {
       const tempRoot = createTempDir('lobsterai-dsh-disclosure-e2e-');
       const userDataDir = path.join(tempRoot, 'userData');
       const skillsDir = path.join(tempRoot, 'skills');
@@ -155,8 +155,8 @@ describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: lobster_enable_tools', 
           if (currentStep === 0) {
             sendSseChunks(
               res,
-              makeToolCallSse('call-enable-1', 'lobster_enable_tools', {
-                capabilities: ['computer-use'],
+              makeToolCallSse('call-enable-1', enableTool, {
+                capabilities: ['computer-use', 'word'],
               }),
             );
             return;
@@ -197,6 +197,11 @@ describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: lobster_enable_tools', 
           {
             name: 'mcp__computer-use__list_windows',
             description: 'Mock Computer Use list windows tool',
+            inputSchema: { type: 'object', properties: {} },
+          },
+          {
+            name: 'mcp__lobster-word__word_read',
+            description: 'Mock document tool',
             inputSchema: { type: 'object', properties: {} },
           },
           {
@@ -254,11 +259,13 @@ describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: lobster_enable_tools', 
 
         expect(capturedRequests).toHaveLength(2);
         const firstStepTools = (capturedRequests[0].tools ?? []).map((t) => t.function?.name).filter(Boolean);
-        expect(firstStepTools).toContain('lobster_enable_tools');
+        expect(firstStepTools).toContain('uwork_enable_tools');
+        expect(firstStepTools).not.toContain('mcp__uwork-word__word_read');
+        expect(JSON.stringify(capturedRequests[0].tools)).not.toMatch(/lobster|workbuddy|claude\.md/i);
         expect(firstStepTools).not.toContain('ask_user_question');
         expect(firstStepTools).not.toContain('mcp__computer-use__list_windows');
-        expect(firstStepTools).not.toContain('lobsterai_render_html_to_image');
-        expect(firstStepTools).not.toContain('lobsterai_skin_manage');
+        expect(firstStepTools).not.toContain('uwork_render_html_to_image');
+        expect(firstStepTools).not.toContain('uwork_skin_manage');
         expect(firstStepTools).not.toContain('subagent_fork');
         expect(firstStepTools).not.toContain('list_subagent_models');
         expect(firstStepTools).not.toContain('create_goal');
@@ -277,6 +284,9 @@ describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: lobster_enable_tools', 
 
         const secondStepTools = (capturedRequests[1].tools ?? []).map((t) => t.function?.name).filter(Boolean);
         expect(secondStepTools).toContain('mcp__computer-use__list_windows');
+        expect(secondStepTools).toContain('mcp__uwork-word__word_read');
+        expect(secondStepToolResultText).toContain('mcp__uwork-word__word_read');
+        expect(secondStepToolResultText).not.toMatch(/lobster/i);
         expect(secondStepTools).not.toContain('ask_user_question');
       } finally {
         await manager.stop();

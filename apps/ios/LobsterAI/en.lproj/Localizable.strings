@@ -11,7 +11,7 @@
 "common.back" = "Back";
 
 "login.title" = "Phone Sign-In";
-"login.headline" = "Welcome to LobsterAI";
+"login.headline" = "Welcome to UWork";
 "login.phone.placeholder" = "Phone number";
 "login.code.placeholder" = "Verification code";
 "login.code.send" = "Send code";
@@ -55,7 +55,7 @@
 
 "app.protocol_block.title" = "Remote Control Unavailable";
 "app.protocol_block.later" = "Later";
-"app.launch.headline" = "I'm LobsterAI";
+"app.launch.headline" = "I'm UWork";
 "app.launch.subtitle" = "All-in-One Work Assistant Agent";
 "app.launch_ad.badge" = "Ad";
 "app.launch_ad.skip" = "Skip";
@@ -67,7 +67,7 @@
 "profile.load_failed" = "Couldn't load your profile. Please reload.";
 "profile.language.title" = "Language";
 "profile.privacy.title" = "Privacy & Permissions";
-"profile.privacy.usage_analytics.title" = "Help improve LobsterAI";
+"profile.privacy.usage_analytics.title" = "Help improve UWork";
 "profile.privacy.usage_analytics.description" = "Allow basic usage analytics to help improve the product. Chat content, file content, and API keys are not uploaded.";
 "profile.about.test_mode" = "Test Mode";
 "profile.about.title" = "About Us";
@@ -199,7 +199,7 @@
 "%lld分%lld秒" = "%lldm %llds";
 "%lld时%lld分%lld秒" = "%lldh %lldm %llds";
 "Agent 列表 · %lld" = "Agents · %lld";
-"LobsterAI" = "LobsterAI";
+"UWork" = "UWork";
 "·" = "·";
 "浙ICP备2023037206号-67A" = "浙ICP备2023037206号-67A";
 "仅显示当前账号可同步的会话；旧版未关联账号的历史仍保留在电脑端。" = "Only conversations synced to this account are shown. Older unlinked history remains on your computer.";
@@ -342,7 +342,7 @@
 "登录未完成，请重试" = "Login wasn't completed. Try again.";
 "登录后同步任务" = "Log in to sync tasks";
 "已登录" = "Logged In";
-"未获得麦克风权限，请在系统设置中允许 LobsterAI 使用麦克风。" = "Microphone access is off. Allow LobsterAI to use the microphone in Settings.";
+"未获得麦克风权限，请在系统设置中允许 UWork 使用麦克风。" = "Microphone access is off. Allow UWork to use the microphone in Settings.";
 "语音识别服务暂不可用，请检查网络后重试。" = "Speech recognition is unavailable. Check your connection and try again.";
 "当前无法获取麦克风输入，请检查音频设备后重试。" = "Microphone input is unavailable. Check your audio device and try again.";
 "录音启动失败，请稍后重试。" = "Recording couldn't start. Try again later.";
@@ -594,7 +594,7 @@
 "无法使用照片" = "Couldn't Use Photo";
 "无法保存命令恢复状态，请稍后重试。" = "The command recovery state couldn't be saved. Try again later.";
 "无法打开相机" = "Couldn't Open Camera";
-"未获得相机权限，请在系统设置中允许 LobsterAI 使用相机。" = "Camera access is off. Allow LobsterAI to use the camera in Settings.";
+"未获得相机权限，请在系统设置中允许 UWork 使用相机。" = "Camera access is off. Allow UWork to use the camera in Settings.";
 "无法打开选择器" = "Couldn't Open Picker";
 "无法读取照片" = "Couldn't Read Photo";
 "暂不支持的内容类型" = "Unsupported Content Type";
@@ -633,7 +633,7 @@
 "自定义" = "Custom";
 "设备已移除" = "Device Removed";
 "请先选择一台可远程控制的电脑。" = "Choose a computer with remote control enabled first.";
-"请在电脑版 LobsterAI 登录同一账号，并打开“手机控制电脑”。" = "Log in to the same account in LobsterAI on your computer and turn on Mobile Control.";
+"请在电脑端 UWork 登录同一账号，在“设置 → 设备管理”中开启“允许手机访问本机任务”。" = "Sign in to the same UWork account on the computer and turn on “Allow phone access to local tasks” in Settings → Device Management.";
 "读取了 %lld 个文件" = "Read %lld files";
 "调用了 %lld 次工具" = "Used tools %lld times";
 "跟随 Agent 默认配置" = "Use Agent Default";
@@ -828,7 +828,7 @@
 "iap.restore.loading" = "Restoring purchases...";
 "iap.restore.success" = "Active subscription restored";
 "iap.restore.active_with_history" = "Your Apple subscription is active. An earlier purchase still needs review.";
-"iap.restore.account_active" = "No active subscription was found to restore for this Apple Account. Your LobsterAI membership is still active.";
+"iap.restore.account_active" = "No active subscription was found to restore for this Apple Account. Your UWork membership is still active.";
 "iap.restore.empty" = "No active subscription";
 "iap.restore.failed_title" = "Could not restore purchases";
 "iap.restore.failed" = "Unable to confirm your subscription status. Please try again later.";
@@ -836,7 +836,7 @@
 "iap.manage" = "Manage Apple Subscriptions";
 "iap.support.retry" = "This transaction needs support review. Restore Purchases after it is resolved.";
 "iap.support.copy" = "Copy Support Reference";
-"iap.support.help" = "Provide this reference through official LobsterAI support. Restore Purchases after resolution; do not pay again.";
+"iap.support.help" = "Provide this reference through official UWork support. Restore Purchases after resolution; do not pay again.";
 "iap.preview.notice" = "Plan preview. Actual products, prices and benefits will be shown when purchasing becomes available.";
 
 "暂时无法加载会话" = "Unable to load conversations";
@@ -950,8 +950,8 @@
 "iap.conflict.in_progress" = "A subscription payment is in progress. Check again later to avoid paying twice.";
 "iap.conflict.payment" = "A subscription payment needs review. Contact support before making another payment.";
 "iap.conflict.recheck" = "Check again";
-"iap.change.multiple_apple_plans" = "Your LobsterAI account has %1$@ and is linked to multiple active Apple subscriptions. Open Apple to view or change the subscription for your current Apple Account.";
-"iap.change.separate_apple_plan" = "Your LobsterAI account has %1$@. This Apple Account pays for %2$@. You can view or change that subscription with Apple.";
+"iap.change.multiple_apple_plans" = "Your UWork account has %1$@ and is linked to multiple active Apple subscriptions. Open Apple to view or change the subscription for your current Apple Account.";
+"iap.change.separate_apple_plan" = "Your UWork account has %1$@. This Apple Account pays for %2$@. You can view or change that subscription with Apple.";
 "iap.conflict.manage_apple" = "Manage Apple subscription";
 
 /* Checkout stages share the existing primary action and restore link. */
@@ -996,12 +996,12 @@
 "devices.connection.removed" = "Disconnected · Resume on the computer";
 "devices.connection.recovery.title" = "How to Reconnect";
 "devices.connection.recovery.action" = "Recovery Help";
-"devices.connection.recovery.message" = "Open LobsterAI on this computer and resume the remote connection in the phone control settings. Then return to the app and tap Refresh in the top-right corner to check the connection status. The app cannot reconnect the computer directly yet.";
-"devices.connection.recovery.upgradeMessage" = "First update LobsterAI on this computer to a version that supports resuming connections. Then resume the remote connection in the phone control settings. Return to the app and tap Refresh in the top-right corner to check the connection status.";
+"devices.connection.recovery.message" = "Open UWork on your computer. Under Settings → Device Management, turn on “Allow phone access to local tasks” again, then refresh the device list on your phone.";
+"devices.connection.recovery.upgradeMessage" = "Update UWork on your computer. Under Settings → Device Management, turn on “Allow phone access to local tasks”, then refresh the device list.";
 "devices.connection.recovery.dismiss" = "Got It";
 "devices.connection.recovery.summary" = "Remote sync and control are paused. Resume on the computer, then refresh this list.";
 "devices.connection.recovery.checkSummary" = "Check the network and remote connection on the computer.";
-"devices.connection.recovery.checkMessage" = "Make sure the computer is online and check the phone control settings in LobsterAI. If you previously disconnected it, resume the connection on the computer. Update the desktop app if prompted. Then return here and tap Refresh in the top-right corner.";
+"devices.connection.recovery.checkMessage" = "Check that the computer is online. In UWork, open Settings → Device Management and check “Allow phone access to local tasks”. If prompted, update the desktop app before refreshing the device list.";
 "devices.management.title" = "Device Management";
 "devices.management.expanded" = "Expanded";
 "devices.management.collapsed" = "Collapsed";
@@ -1009,7 +1009,7 @@
 "devices.management.retireHint" = "Removes the computer registration and all mobile access. Register again on the computer to use it again.";
 
 /* Conversation error card */
-"remote.error.lobsterPlan" = "LobsterAI Plan";
+"remote.error.lobsterPlan" = "UWork Plan";
 "remote.error.model" = "Model: %@";
 "remote.error.details" = "Technical details";
 "remote.error.expanded" = "Expanded";
@@ -1101,7 +1101,7 @@
 "closure.lobster_both_reason" = "Remaining credits and an unexpired subscription prevent deletion.";
 
 /* Device download introduction */
-"devices.download.message" = "Install LobsterAI on your computer. Send tasks from your phone and check results on the go.";
+"devices.download.message" = "Install UWork on your computer. Send tasks from your phone and check results on the go.";
 "devices.download.copy" = "Copy desktop download website";
 "devices.download.copied" = "Website address copied";
 "devices.download.share" = "Share desktop download website";
@@ -1119,16 +1119,16 @@
 "devices.hero.feature3.title" = "Background runs with mobile approval";
 "devices.hero.feature3.subtitle" = "Track long tasks away from your desk and approve steps from your phone";
 "devices.download.sendToComputer" = "Send Download Link to Computer";
-"devices.download.shareMessage" = "Open on your computer to install LobsterAI and control it remotely from your phone:";
+"devices.download.shareMessage" = "Open this link on your computer to download and install UWork Enterprise.";
 "devices.download.copyShort" = "Copy link";
 "devices.download.copiedShort" = "Copied";
 "devices.steps.title" = "Connect in 3 Steps";
-"devices.steps.1.title" = "Install LobsterAI on your computer";
-"devices.steps.1.detail" = "Open lobsterai.youdao.com in your computer browser to download";
+"devices.steps.1.title" = "Install UWork on your computer";
+"devices.steps.1.detail" = "Open the UWork download link above in your computer browser";
 "devices.steps.2.title" = "Sign in & enable Phone Control";
-"devices.steps.2.detail" = "Sign in with the same account and turn on Phone Control in desktop settings";
-"devices.steps.3.title" = "Return here to start controlling";
-"devices.steps.3.detail" = "Your computer connects automatically so you can switch and dispatch tasks anytime";
+"devices.steps.2.detail" = "In Settings → Device Management, turn on “Allow phone access to local tasks”";
+"devices.steps.3.title" = "Select the computer in WeCom";
+"devices.steps.3.detail" = "Open WeCom → Workbench → UWork Remote Control and select this computer";
 "devices.steps.checkConnection" = "I've enabled it — Check Connection";
 "devices.steps.checking" = "Checking for computers…";
 "devices.onlineSlot.summary" = "%lld / %lld online";
@@ -1145,8 +1145,8 @@
 "devices.sync.error.syncOnlySummary" = "Recent desktop history hasn’t updated yet.";
 "devices.sync.error.action" = "Details";
 "devices.sync.error.helpTitle" = "History Sync Issue";
-"devices.sync.error.helpMessage" = "Your computer is online and you can still send new tasks, but syncing conversation history failed. Check your computer’s network connection, make sure LobsterAI is running on the desktop, then return here and tap Refresh.";
-"devices.sync.error.syncOnlyHelpMessage" = "Your computer is online, but syncing conversation history failed. Check your computer’s network connection, make sure LobsterAI is running on the desktop, then return here and tap Refresh.";
+"devices.sync.error.helpMessage" = "Your computer is online and you can still send new tasks, but syncing conversation history failed. Check your computer’s network connection, make sure UWork is running on the desktop, then return here and tap Refresh.";
+"devices.sync.error.syncOnlyHelpMessage" = "Your computer is online, but syncing conversation history failed. Check your computer’s network connection, make sure UWork is running on the desktop, then return here and tap Refresh.";
 "devices.action.useComputer" = "Use This Computer";
 "devices.action.startTask" = "Start a Task on This Computer";
 "devices.action.connect" = "Connect This Computer";
@@ -1160,7 +1160,7 @@
 "devices.menu.retire" = "Remove Computer from Account";
 "devices.addAnother.title" = "Connect Another Computer";
 "devices.addAnother.subtitle" = "Install on work or home computers to manage them together";
-"devices.addAnother.hint" = "Install LobsterAI on your computer, sign in with the same account, and enable Phone Control. Return here and refresh to connect.";
+"devices.addAnother.hint" = "On the computer, sign in to UWork with the same enterprise account. In Settings → Device Management, turn on “Allow phone access to local tasks”, then select the computer in WeCom Workbench.";
 "devices.mobileFooter.label" = "This phone: %@ · Code %@";
 "deviceSwitcher.connect.title" = "Connect Your Computer";
 "deviceSwitcher.connect.subtitle" = "Command your computer remotely to work with local files and tools";
@@ -1171,8 +1171,8 @@
 "remote.credits.purchase" = "Buy a plan";
 
 // First-launch consent
-"consent.welcome" = "Welcome to LobsterAI";
-"consent.introduction" = "Thank you for choosing LobsterAI. Your privacy and the security of your personal information matter to us.";
+"consent.welcome" = "Welcome to UWork";
+"consent.introduction" = "Thank you for choosing UWork. Your privacy and the security of your personal information matter to us.";
 "consent.read" = "Before getting started, please read and understand the ";
 "consent.agreement" = "LobsterAI Service Agreement";
 "consent.privacy" = "LobsterAI Personal Information Processing Rules";
@@ -1211,7 +1211,7 @@
 "usage.activity" = "Token activity";
 "usage.year" = "Past year";
 "usage.share" = "Share";
-"usage.share_brand" = "LobsterAI";
+"usage.share_brand" = "UWork";
 "usage.share_total" = "lifetime tokens";
 "usage.share_peak" = "peak day";
 "usage.activity_mode" = "Activity display";
@@ -1376,7 +1376,7 @@
 "iap.preflight.history_rejected" = "A previous Apple purchase could not be verified. Try Restore Purchases. If the issue continues, contact support. No new purchase was started.";
 "iap.preflight.history_limit" = "Your Apple subscription history could not be checked. Please contact support. No purchase was started.";
 "iap.preflight.recheck" = "Subscription information has changed or the check has expired. Tap subscribe again. No purchase was started.";
-"iap.preflight.account_conflict" = "This Apple subscription is linked to another LobsterAI account. Sign in to the original account or contact support. No purchase was started.";
+"iap.preflight.account_conflict" = "This Apple subscription is linked to another UWork account. Sign in to the original account or contact support. No purchase was started.";
 "iap.preflight.review_required" = "We could not confirm which account owns this Apple subscription. Tap Restore Purchases to sync your subscription history. If the issue persists, contact support. No purchase was started.";
 "iap.preflight.unavailable" = "The subscription check is temporarily unavailable. Please try again later. No purchase was started.";
 "iap.support.account_conflict" = "Apple reported a successful purchase, but an account ownership conflict is preventing activation. Do not purchase again. Contact support with the reference below.";
@@ -1455,7 +1455,7 @@
 "pricing.day.SATURDAY" = "Saturday";
 "pricing.day.SUNDAY" = "Sunday";
 "pricing.headline" = "Choose the right model for you";
-"pricing.subtitle" = "Compare the capabilities and prices of LobsterAI text, image, and video models to find the right fit for your workflow.";
+"pricing.subtitle" = "Compare the capabilities and prices of UWork text, image, and video models to find the right fit for your workflow.";
 
 "pricing.current" = "Current";
 "pricing.range" = "%@ < Input ≤ %@ tokens";
@@ -1631,11 +1631,11 @@
 "help.title" = "Help & Feedback";
 "help.resources" = "Get Help";
 "help.manual" = "User Manual";
-"help.manual.description" = "Learn about LobsterAI features and how to use them";
+"help.manual.description" = "Learn about UWork features and how to use them";
 "help.community" = "Official Community";
 "help.community.description" = "Join the official community and share tips with other users";
 "help.contact" = "Contact Us";
-"help.feedback.description" = "Tell us about issues you encounter and help improve LobsterAI";
+"help.feedback.description" = "Tell us about issues you encounter and help improve UWork";
 "help.email" = "Contact Email";
 "help.email.description" = "Email us with other questions or partnership inquiries";
 "help.copy" = "Copy";
@@ -1835,7 +1835,7 @@
 "conversation.share.me" = "Me";
 "conversation.share.back" = "Back";
 
-"conversation.share.assistant" = "LobsterAI";
+"conversation.share.assistant" = "UWork";
 "conversation.share.detail_title" = "View image";
 "conversation.share.selection_hint" = "Only selected content is shared. Questions and answers can be selected separately.";
 "conversation.share.scroll_hint" = "Scroll to view the full image";
@@ -2433,7 +2433,7 @@
 "电脑已离线" = "Computer Offline";
 "电脑已关闭远程控制" = "Remote Control Disabled";
 "电脑已移除" = "Computer Removed";
-"该任务记录暂未同步。在电脑上打开 LobsterAI 并保持联网，上线后将自动加载。" = "This task hasn't synced yet. Keep LobsterAI open and online on your computer — messages will load automatically once it's back.";
+"该任务记录暂未同步。在电脑上打开 UWork 并保持联网，上线后将自动加载。" = "This task hasn't synced yet. Keep UWork open and online on your computer — messages will load automatically once it's back.";
 "该任务记录暂未同步。请在电脑端开启远程控制后重新查看。" = "This task hasn't synced yet. Enable Remote Control on your computer to view it here.";
 "该电脑已从账号中移除，无法继续加载未同步的消息。" = "This computer was removed from your account. Unsynced messages can no longer be loaded.";
 "最近在线 %@" = "Last seen %@";
@@ -2441,16 +2441,16 @@
 "电脑仍未上线" = "Computer is still offline";
 "电脑端仍未开启远程控制" = "Remote Control is still disabled on this computer";
 "remote.syncOnly.controlNotice.title" = "Remote control is off on this computer";
-"remote.syncOnly.controlNotice.detail" = "Cloud sync is on and your draft is saved. In LobsterAI on your computer, click “Connect your phone” in the bottom-left and turn on “Allow phone access”, or enable it in Settings → Device management.";
+"remote.syncOnly.controlNotice.detail" = "Only cloud sync is enabled. Your draft is saved. Open UWork on the computer and turn on “Allow phone access to local tasks” in Settings → Device Management.";
 "remote.syncOnly.controlNotice.refresh" = "Refresh";
 "remote.syncOnly.controlNotice.refreshing" = "Refreshing…";
 "remote.syncOnly.compactStatus" = "Remote control is off (sync only) · Tap to refresh";
-"remote.syncOnly.inputGuide" = "Remote control is off on this computer. In LobsterAI on your computer, click “Connect your phone” in the bottom-left and turn on “Allow phone access”, or enable it in Settings → Device management, then try again.";
-"remote.syncOnly.createGuide" = "This computer currently has cloud sync on without remote control. In LobsterAI on your computer, click “Connect your phone” in the bottom-left and turn on “Allow phone access” (or enable it in Settings → Device management), then send your task again.";
+"remote.syncOnly.inputGuide" = "Phone access is off. In UWork on your computer, turn on “Allow phone access to local tasks” in Settings → Device Management, then try again.";
+"remote.syncOnly.createGuide" = "Only task history is synced. Before sending a task, open UWork on the computer and turn on “Allow phone access to local tasks” in Settings → Device Management.";
 "remote.syncOnly.stillDisabledToast" = "Remote control is still off on this computer";
 "devices.status.syncOnly" = "Online · Sync only (remote control off)";
 "devices.action.viewTasks" = "View Synced Tasks";
-"devices.syncOnly.guide" = "Only synced tasks are visible right now. To send tasks or continue chats from your phone, click “Connect your phone” in the bottom-left of LobsterAI on your computer and turn on “Allow phone access” (or enable it in Settings → Device management).";
+"devices.syncOnly.guide" = "Only task history is synced. To send tasks or continue chats, open UWork on the computer and turn on “Allow phone access to local tasks” in Settings → Device Management.";
 "cloud.error.copyDiagnostics" = "Copy diagnostics";
 "cloud.turn.budgetExceeded" = "This run has used all of its execution time.";
 "cloud.turn.externalResultUnconfirmed" = "This reply could not be saved completely.";

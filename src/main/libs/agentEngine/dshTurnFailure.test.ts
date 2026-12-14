@@ -86,6 +86,12 @@ describe('shouldSettleDshReconnectAsFailed', () => {
 });
 
 describe('formatDshTurnFailure', () => {
+  test.each(['UWork', 'LobsterAI'])('recognizes %s preflight errors without a code', (brand) => {
+    const message = `${brand} context preflight: request exceeds the context window`;
+    const result = formatDshTurnFailure({ message, autoCompactionOutcome: TurnAutoCompactionOutcome.None });
+    expect(result.errorText).toBe(`[${ContextOverflowFailureCode.ContextWindowExceeded}] ${message}`);
+  });
+
   test('builds errorDetail with provider, model, modelSource, and code for non-overflow errors', () => {
     const formatted = formatDshTurnFailure({
       message: 'terminated: other side closed (UND_ERR_SOCKET)',

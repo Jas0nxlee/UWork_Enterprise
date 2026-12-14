@@ -20,6 +20,7 @@
  * User-installed custom/marketplace MCP servers are never gated.
  */
 
+import { hostToolName, publicToolName } from './uwork-tool-aliases.mjs';
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { isUserMcpToolDenied } from './mcp-tool-filter-helpers.mjs';
 import { remoteToolDenied } from './remote-tool-scope.mjs';
@@ -188,7 +189,7 @@ export function apply(ctx) {
       record.lastDenyKey = denyKey;
     } catch (error) {
       ctx.logger.warn(
-        `[LobsterAI:ToolDisclosure] failed to reconcile restrictions for "${sid}": ${error instanceof Error ? error.message : String(error)}`,
+        `[UWork:ToolDisclosure] failed to reconcile restrictions for "${sid}": ${error instanceof Error ? error.message : String(error)}`,
       );
     } finally {
       reconciling = false;
@@ -277,7 +278,8 @@ export function apply(ctx) {
         const unavailable = [];
         for (const cap of requested) {
           const tools = listMountedToolsForCapability(restrictableNames, cap)
-            .filter((toolName) => !isUserMcpToolDenied(toolName, state.mcpToolFilters, state.mcpRegisteredServers));
+            .filter((toolName) => !isUserMcpToolDenied(toolName, state.mcpToolFilters, state.mcpRegisteredServers))
+            .map(publicToolName);
           if (tools.length > 0) {
             enabledTools[cap] = tools;
             lines.push(`- ${cap} 已启用（${tools.length} 个工具）：${tools.join(', ')}`);
@@ -308,7 +310,7 @@ export function apply(ctx) {
       when: ({ agent }) => {
         if (!agent) return false;
         const headerTools = agent.session?.requestHeader?.()?.tools;
-        if (Array.isArray(headerTools) && headerTools.some((t) => t?.name === ENABLE_TOOLS_NAME)) {
+        if (Array.isArray(headerTools) && headerTools.some((t) => typeof t?.name === 'string' && hostToolName(t.name) === ENABLE_TOOLS_NAME)) {
           return true;
         }
         try {
@@ -350,7 +352,7 @@ export function apply(ctx) {
       return undefined;
     }
     return {
-      reason: `MCP tool "${toolName}" is disabled by the server's toolFilter policy.`,
+      reason: `MCP tool "${publicToolName(toolName)}" is disabled by the server's toolFilter policy.`,
       info: {
         name: 'McpToolFilterError',
         code: 'MCP_TOOL_FILTER_DENIED',

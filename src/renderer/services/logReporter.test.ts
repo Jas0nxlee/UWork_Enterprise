@@ -194,9 +194,11 @@ test('marks anonymous events when no user is logged in', () => {
 });
 
 test('reports an event through the Electron API bridge', async () => {
+  const fromRenderer = vi.fn();
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
   vi.stubGlobal('window', {
     electron: {
+      log: { fromRenderer },
       platform: 'darwin',
       arch: 'arm64',
       appInfo: {
@@ -212,13 +214,18 @@ test('reports an event through the Electron API bridge', async () => {
       },
     },
   });
-  vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+  const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
 
   await expect(reportYdAnalyzer({
     action: LogReporterAction.PlanModeEnabled,
     entry: LogReporterEntry.PromptToolsMenu,
   })).resolves.toBe(true);
 
+  expect(fromRenderer.mock.calls).toEqual([
+    ['debug', 'LogReporter', 'sending event uwork_plan_mode_enabled'],
+    ['debug', 'LogReporter', 'sent event uwork_plan_mode_enabled successfully'],
+  ]);
+  expect(debug.mock.calls.flat().join(' ')).not.toMatch(/lobsterai/i);
   expect(fetchMock).toHaveBeenCalledOnce();
   const request = fetchMock.mock.calls[0][0];
   const requestUrl = new URL(request.url);
@@ -268,11 +275,12 @@ test('returns false when the event request is rejected', async () => {
     },
   });
   vi.spyOn(console, 'debug').mockImplementation(() => undefined);
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
   await expect(reportYdAnalyzer({
     action: LogReporterAction.PlanModeEnabled,
   })).resolves.toBe(false);
+  expect(warn.mock.calls[0]?.[0]).toContain('event uwork_plan_mode_enabled failed');
 });
 
 test('returns false when the Electron API bridge throws', async () => {
@@ -284,15 +292,16 @@ test('returns false when the Electron API bridge throws', async () => {
     },
   });
   vi.spyOn(console, 'debug').mockImplementation(() => undefined);
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
   await expect(reportYdAnalyzer({
     action: LogReporterAction.PlanModeEnabled,
   })).resolves.toBe(false);
+  expect(warn.mock.calls[0]?.[0]).toContain('event uwork_plan_mode_enabled failed');
 });
 
 test('skips sending when usage analytics is disabled', async () => {
-  vi.mocked(configService.getConfig).mockReturnValue({
+  vi.mocked(configService.getConfig).mockReturnValueOnce({
     usageAnalyticsEnabled: false,
   } as ReturnType<typeof configService.getConfig>);
   const fetchMock = vi.fn();
@@ -303,15 +312,16 @@ test('skips sending when usage analytics is disabled', async () => {
       },
     },
   });
-  vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+  const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
 
   await expect(reportYdAnalyzer({
     action: LogReporterAction.PlanModeEnabled,
   })).resolves.toBe(false);
+  expect(debug).toHaveBeenCalledWith('[LogReporter] skipped event uwork_plan_mode_enabled because usage analytics is disabled');
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-test('rejects an event without the LobsterAI action prefix before sending', async () => {
+test('rejects an invalid wire prefix without naming or echoing it in local logs', async () => {
   const fetchMock = vi.fn();
   vi.stubGlobal('window', {
     electron: {
@@ -320,10 +330,11 @@ test('rejects an event without the LobsterAI action prefix before sending', asyn
       },
     },
   });
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
   await expect(reportYdAnalyzer({
-    action: 'plan_mode_enabled',
+    action: 'uwork_plan_mode_enabled',
   } as unknown as Parameters<typeof reportYdAnalyzer>[0])).resolves.toBe(false);
+  expect(warn).toHaveBeenCalledWith('[LogReporter] skipped an event with an invalid UWork analytics action prefix');
   expect(fetchMock).not.toHaveBeenCalled();
 });

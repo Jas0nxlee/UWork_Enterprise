@@ -4,6 +4,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AppLanguageTest {
+    @Test fun uworkDeviceSetupUsesDesktopSettingsAndWeComInBothLanguages() {
+        val messages = mapOf(
+            "在“设置 → 设备管理”中开启“允许手机访问本机任务”" to
+                "In Settings → Device Management, turn on “Allow phone access to local tasks”",
+            "打开“企业微信 → 工作台 → UWork 远程控制”，选择这台电脑" to
+                "Open WeCom → Workbench → UWork Remote Control and select this computer",
+            "请在电脑端打开 UWork，进入“设置 → 设备管理”，重新开启“允许手机访问本机任务”，再刷新手机上的设备列表。" to
+                "Open UWork on your computer. Under Settings → Device Management, turn on “Allow phone access to local tasks” again, then refresh the device list on your phone.",
+        )
+        messages.forEach { (source, english) ->
+            assertEquals(english, L10n.source(source, AppLanguage.ENGLISH))
+            assertEquals(source, L10n.source(source, AppLanguage.SIMPLIFIED_CHINESE))
+        }
+    }
+
     @Test fun unavailableAgentNoticeMatchesIosInBothLanguages() {
         val message = RemoteInputPreparationFailure.message("AGENT_UNAVAILABLE")
         assertEquals("当前 Agent 不可用，请在电脑端检查访问权限和启用状态后重试。",

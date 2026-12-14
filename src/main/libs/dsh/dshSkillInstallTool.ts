@@ -50,7 +50,7 @@ export function createDshSkillInstallProvider(options: SkillInstallOptions): Hos
   return {
     listDescriptors: () => [{
       name: DSH_SKILL_INSTALL_TOOL,
-      description: 'Install a user-requested local skill into My Skills of this LobsterAI instance. Inspect returns its actual destination. Use this tool for skill installation, including attached folders, SKILL.md files and ZIPs. The desktop manages review and registration. Never guess a skills directory or copy files with shell commands.',
+      description: 'Use the current UWork skill catalog for discovery. If the personal skills directory is needed, action="inspect" returns its actual path for the active account without making changes. Never guess the path or scan the disk. Only use action="install" when asked to install a local skill from a folder, SKILL.md file or ZIP. UWork handles security review and registration. Never copy skills with shell commands.',
       inputSchema: {
         type: 'object', required: ['action'],
         properties: {

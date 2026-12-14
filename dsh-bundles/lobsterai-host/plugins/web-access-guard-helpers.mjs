@@ -90,14 +90,14 @@ export function isUrlBlockedByHostnames(rawUrl, blockedHostnames) {
   } catch {
     return {
       blocked: true,
-      reason: `Invalid URL "${rawUrl}" rejected by LobsterAI web access policy.`,
+      reason: `Invalid URL "${rawUrl}" rejected by UWork web access policy.`,
     };
   }
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     return {
       blocked: true,
-      reason: `Blocked URL scheme "${parsed.protocol}" — only http/https URLs are allowed by LobsterAI web access policy.`,
+      reason: `Blocked URL scheme "${parsed.protocol}" — only http/https URLs are allowed by UWork web access policy.`,
     };
   }
 
@@ -139,7 +139,7 @@ export function evaluateWebAccessGuard(toolName, args, policy, context = {}) {
 
   if (normalizedTool === WEB_FETCH_TOOL_NAME) {
     if (policy?.webFetchEnabled === false) {
-      return 'web_fetch is disabled by LobsterAI browser and web access settings.';
+      return 'web_fetch is disabled by UWork browser and web access settings.';
     }
 
     const rawUrl = args && typeof args === 'object' && typeof /** @type {Record<string, unknown>} */ (args).url === 'string'
@@ -150,14 +150,14 @@ export function evaluateWebAccessGuard(toolName, args, policy, context = {}) {
     const verdict = isUrlBlockedByHostnames(rawUrl, policy?.blockedHostnames ?? []);
     if (verdict.blocked) {
       return verdict.reason
-        ?? `Access to "${verdict.hostname}" is blocked by LobsterAI web access policy (blockedHostnames rule: ${verdict.matchedRule}).`;
+        ?? `Access to "${verdict.hostname}" is blocked by UWork web access policy (blockedHostnames rule: ${verdict.matchedRule}).`;
     }
     return undefined;
   }
 
   if (normalizedTool === WEB_SEARCH_TOOL_NAME) {
     if (policy?.webSearchEnabled === false) {
-      return 'web_search is disabled by LobsterAI web-search skill policy.';
+      return 'web_search is disabled by UWork web-search skill policy.';
     }
 
     const searchPolicy = typeof policy?.searchPolicy === 'string' && policy.searchPolicy.trim().length > 0
@@ -165,7 +165,7 @@ export function evaluateWebAccessGuard(toolName, args, policy, context = {}) {
       : DSH_SEARCH_POLICY.AllowAll;
 
     if (searchPolicy === DSH_SEARCH_POLICY.LobsterWebSearchOnly) {
-      return 'Built-in DSH web_search is disabled by LobsterAI search policy. Use a configured MCP search server instead.';
+      return 'Built-in DSH web_search is disabled by UWork search policy. Use a configured MCP search server instead.';
     }
 
     if (searchPolicy === DSH_SEARCH_POLICY.DeepSeekNativeOnly) {
@@ -173,7 +173,7 @@ export function evaluateWebAccessGuard(toolName, args, policy, context = {}) {
         ? context.llmProvider.trim().toLowerCase()
         : '';
       if (!llmProvider || !DEEPSEEK_SEARCH_ROUTES.has(llmProvider)) {
-        return 'Built-in DSH web_search is restricted to DeepSeek routes by LobsterAI search policy. Use a configured MCP search server instead.';
+        return 'Built-in DSH web_search is restricted to DeepSeek routes by UWork search policy. Use a configured MCP search server instead.';
       }
     }
     return undefined;

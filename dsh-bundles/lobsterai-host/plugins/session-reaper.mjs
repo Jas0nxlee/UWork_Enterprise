@@ -249,11 +249,11 @@ export function apply(ctx) {
       if (reason === 'idle-reap') {
         reapedTotal += 1;
       }
-      ctx.logger.info(`[LobsterAI:SessionReaper] disposed live agent sessionId=${sessionId} reason=${reason}`);
+      ctx.logger.info(`[UWork:SessionReaper] disposed live agent sessionId=${sessionId} reason=${reason}`);
       return true;
     } catch (error) {
       ctx.logger.warn(
-        `[LobsterAI:SessionReaper] failed to dispose agent sessionId=${sessionId}: ${error instanceof Error ? error.message : String(error)}`,
+        `[UWork:SessionReaper] failed to dispose agent sessionId=${sessionId}: ${error instanceof Error ? error.message : String(error)}`,
       );
       return false;
     } finally {
@@ -427,7 +427,7 @@ export function apply(ctx) {
 
   const timer = setInterval(() => {
     void reapIdleSessions().catch((error) => {
-      ctx.logger.warn(`[LobsterAI:SessionReaper] sweep failed: ${error instanceof Error ? error.message : String(error)}`);
+      ctx.logger.warn(`[UWork:SessionReaper] sweep failed: ${error instanceof Error ? error.message : String(error)}`);
     });
   }, config.intervalMs);
   timer.unref?.();

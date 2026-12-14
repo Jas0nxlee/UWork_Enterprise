@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
+import { CoreSkillId, LegacyCoreSkillId } from '../../shared/skills/constants';
 import { SkinPackSkillId } from '../../shared/skin/kit';
 
 export function resolveWithin(root: string, target: string): string {
@@ -19,6 +20,9 @@ export function resolveSkillInstallTarget(
   builtInIds?: ReadonlySet<string>,
   isSameRelease?: (targetDir: string) => boolean,
 ): { targetDir: string; alreadyInstalled: boolean } {
+  if (folderName.toLowerCase() === LegacyCoreSkillId.ImageProcessing && builtInIds?.has(CoreSkillId.ImageProcessing)) {
+    folderName = CoreSkillId.ImageProcessing;
+  }
   for (let suffix = 0; ; suffix += 1) {
     const id = suffix === 0 ? folderName : `${folderName}-${suffix}`;
     const targetDir = resolveWithin(root, id);

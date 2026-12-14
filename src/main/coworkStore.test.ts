@@ -41,6 +41,7 @@ import { DshPermissionPreset } from '../shared/dshEngine/hostConstants';
 import { ModelPresetId } from '../shared/modelPresets/constants';
 import { ModelThinkingLevel } from '../shared/providers/modelThinking';
 import { RemoteDeletion } from '../shared/remote/deletions';
+import { CoreSkillId, LegacyCoreSkillId } from '../shared/skills/constants';
 import { CoworkStore } from './coworkStore';
 import { setLanguage, t } from './i18n';
 import { buildCoworkContinuityCapsule, ContinuityCapsuleSource } from './libs/agentEngine/coworkContinuityCapsule';
@@ -273,6 +274,19 @@ function insertMessage(
 
 beforeEach(() => {
   setupDb();
+});
+
+test('returns canonical image bindings from old sessions and agents without rewriting history', () => {
+  const sid = 'legacy-skills';
+  insertSession(sid);
+  const agent = store.createAgent({ name: 'Image' }, null);
+  const stored = JSON.stringify([LegacyCoreSkillId.ImageProcessing, CoreSkillId.ImageProcessing, 'custom']);
+  db.prepare('UPDATE cowork_sessions SET active_skill_ids = ? WHERE id = ?').run(stored, sid);
+  db.prepare('UPDATE agents SET skill_ids = ? WHERE id = ?').run(stored, agent.id);
+  expect(store.getSession(sid)?.activeSkillIds).toEqual([CoreSkillId.ImageProcessing, 'custom']);
+  expect(store.getAgent(agent.id)?.skillIds).toEqual([CoreSkillId.ImageProcessing, 'custom']);
+  expect(db.prepare('SELECT active_skill_ids FROM cowork_sessions WHERE id = ?').get(sid)).toEqual({ active_skill_ids: stored });
+  expect(db.prepare('SELECT skill_ids FROM agents WHERE id = ?').get(agent.id)).toEqual({ skill_ids: stored });
 });
 
 test('getSession returns all messages when one has corrupt metadata', () => {

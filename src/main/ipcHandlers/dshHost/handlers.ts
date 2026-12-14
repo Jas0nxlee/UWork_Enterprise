@@ -6,6 +6,7 @@ import { clipboard, dialog, ipcMain, shell } from 'electron';
 import * as fs from 'fs';
 
 import {
+  canonicalDshAgentPresetId,
   DEFAULT_DSH_AGENT_PRESET_ID,
   DEFAULT_DSH_PERMISSION_PRESET,
   DSH_BUILTIN_DEVELOPER_AGENT_PRESET_IDS,
@@ -373,7 +374,7 @@ export function registerDshHostHandlers(deps: DshHostIpcDeps): void {
     }
     try {
       const rawPresets = await manager.listAgentPresets();
-      const sorted = [...rawPresets].sort((a, b) => {
+      const sorted = rawPresets.map(preset => ({ ...preset, id: canonicalDshAgentPresetId(preset.id) })).sort((a, b) => {
         const orderA = typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
         const orderB = typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
         if (orderA !== orderB) return orderA - orderB;

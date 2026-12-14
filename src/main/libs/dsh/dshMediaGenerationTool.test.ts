@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 
+import { UWorkToolName, UWorkWatermarkTarget } from '../../../shared/dshEngine/toolNames';
 import { MediaDeliveryStatus, MediaTaskStatus } from '../../../shared/media/constants';
 import { MediaPreferenceMode, MediaSelectionMode } from '../../../shared/media/defaultPolicy';
 import { SkinToolAction, SkinToolName, SkinWorkflowKind } from '../../../shared/skin/constants';
@@ -11,7 +12,17 @@ vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn().mockResolvedValue(u
 const name = MediaGenerationTool.Image;
 const context = { agentId: 'artist', coworkSessionId: 'conversation', callId: 'call-1' };
 
-describe('LobsterAI media generation in dsh', () => {
+describe('UWork media generation in dsh', () => {
+  test('keeps UWork in model-facing descriptions and preserves the media protocol', () => {
+    const descriptors = createDshMediaGenerationProvider(vi.fn()).listDescriptors();
+    const prompt = buildDshMediaTurnInstruction({ mode: MediaSelectionMode.None });
+    expect(prompt).toContain('UWork image generation is unavailable');
+    expect(prompt).toContain('UWork video generation is unavailable');
+    expect(prompt).toContain(UWorkWatermarkTarget);
+    expect(prompt).not.toMatch(/lobster|workbuddy/i);
+    expect(JSON.stringify([descriptors, prompt])).not.toMatch(/\blobsterai\b/i);
+  });
+
   test('uses the bound conversation and native call ID, preserving the desktop response', async () => {
     const response = { content: [{ type: 'text', text: 'Task 1' }], details: { taskId: '1', status: 'pending' } };
     const submit = vi.fn().mockResolvedValue(response);
@@ -42,15 +53,15 @@ describe('LobsterAI media generation in dsh', () => {
     const selection = { mode: MediaSelectionMode.Image, imageModelId: 'chosen' };
     const ref = { token: '@image1', mediaType: 'image' as const, index: 0, fileId: 'old', fileName: 'old.png', mimeType: 'image/png', localPath: '/old.png' };
     const instruction = buildDshMediaTurnInstruction(selection, [ref], SkinWorkflowKind.SkinPack);
-    expect(instruction).toContain(SkinToolName.Manage);
+    expect(instruction).toContain(UWorkToolName.SkinManage);
     expect(instruction).toContain('"@image1"');
     expect(instruction).toContain('"chosen"');
     expect(instruction).toContain('waitForResult=true');
-    expect(buildDshMediaTurnInstruction(selection, [ref])).not.toContain(SkinToolName.Manage);
+    expect(buildDshMediaTurnInstruction(selection, [ref])).not.toContain(UWorkToolName.SkinManage);
     expect(buildDshMediaTurnInstruction(undefined, undefined, SkinWorkflowKind.SkinPack)).not.toContain('create_draft');
     const directOnly = buildDshMediaTurnInstruction(undefined, [ref], SkinWorkflowKind.SkinPack);
     expect(directOnly).toContain('"@image1"');
-    expect(directOnly).toContain('Do NOT call lobsterai_image_generate');
+    expect(directOnly).toContain('Do NOT call uwork_image_generate');
   });
 
   test('rejects unbound and aborted submissions before invoking the account service', async () => {
@@ -127,7 +138,7 @@ describe('LobsterAI media generation in dsh', () => {
       mimeType: 'video/mp4', localPath: '/project/v.mp4', role: 'reference_video' as const };
     const selection = { mode: MediaSelectionMode.Video, modelId: 'chosen-video' };
     const instruction = buildDshMediaTurnInstruction(selection, [ref]);
-    expect(instruction).toContain(MediaGenerationTool.Video);
+    expect(instruction).toContain(UWorkToolName.VideoGenerate);
     expect(instruction).toContain('chosen-video');
     expect(instruction).toContain('reference_video');
     expect(instruction).toContain('/project/v.mp4');

@@ -14,6 +14,7 @@ import {
   isPathWithinDirectory,
   isProtectedAppContainerPath,
   probeNativePath,
+  resolveInlineAttachmentDir,
   shouldStageReadableFileAttachment,
 } from './pathAccess';
 
@@ -24,6 +25,23 @@ describe('pathAccess', () => {
     await Promise.all(
       tempDirs.splice(0).map(dir => fs.rm(dir, { recursive: true, force: true })),
     );
+  });
+
+  test('keeps manual attachments in the workspace and writes new fallback files under UWork', async () => {
+    const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'uwork-attachments-'));
+    tempDirs.push(temp);
+    const workspace = path.join(temp, '我的项目');
+    await fs.mkdir(workspace);
+    expect(resolveInlineAttachmentDir(temp, workspace)).toBe(path.join(workspace, '.cowork-temp', 'attachments', 'manual'));
+
+    const legacy = path.join(temp, 'lobsterai', 'attachments', 'clipboard.png');
+    await fs.mkdir(path.dirname(legacy), { recursive: true });
+    await fs.writeFile(legacy, 'legacy');
+    for (const cwd of [undefined, ' ', path.join(temp, 'missing'), legacy]) {
+      expect(resolveInlineAttachmentDir(temp, cwd)).toBe(path.join(temp, 'uwork', 'attachments'));
+    }
+    expect(await probeNativePath(legacy)).toMatchObject({ readable: true, resolvedPath: legacy });
+    expect(await fs.readFile(legacy, 'utf8')).toBe('legacy');
   });
 
   test('detects macOS App Sandbox Containers and Group Containers except own bundle IDs', () => {

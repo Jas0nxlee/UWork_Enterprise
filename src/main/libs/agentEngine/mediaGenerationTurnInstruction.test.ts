@@ -17,7 +17,7 @@ describe('buildMediaGenerationTurnInstruction', () => {
 
     expect(instruction).toContain('exactly once with action="generate"');
     expect(instruction).not.toContain('[AI skin pack workflow: strict two-asset transaction]');
-    expect(instruction).not.toContain('lobsterai_skin_manage');
+    expect(instruction).not.toContain('uwork_skin_manage');
   });
 
   test('guides a two-slot serial skin flow without a hard generation quota', () => {
@@ -32,39 +32,39 @@ describe('buildMediaGenerationTurnInstruction', () => {
 
     expect(backdropIndex).toBeGreaterThan(-1);
     expect(emblemIndex).toBeGreaterThan(backdropIndex);
-    expect(instruction).toContain('soft budget of about two serial lobsterai_image_generate calls');
+    expect(instruction).toContain('soft budget of about two serial uwork_image_generate calls');
     expect(instruction).toContain('guidance, not a hard quota');
     expect(instruction).toContain('Extra serial attempts are allowed');
     expect(instruction).toContain('action="status" and waitForResult=true');
     expect(instruction).toContain('action="register_asset" succeeds');
     expect(instruction).toContain('action="apply" with the same skinId');
     expect(instruction).toContain('Never start parallel generations');
-    expect(instruction).not.toContain('you must call the lobsterai_image_generate tool exactly once');
+    expect(instruction).not.toContain('you must call the uwork_image_generate tool exactly once');
   });
 
-  test('stops a skin workflow without an available LobsterAI image route', () => {
+  test('stops a skin workflow without an available UWork image route', () => {
     const instruction = buildMediaGenerationTurnInstruction(undefined, false, SkinWorkflowKind.SkinPack);
-    expect(instruction).toContain('needs an available LobsterAI image model');
+    expect(instruction).toContain('needs an available UWork image model');
     expect(instruction).not.toContain('image_generate');
     expect(instruction).not.toContain('create_draft');
   });
 
-  test('uses the LobsterAI image route for auto media selection', () => {
+  test('uses the UWork image route for auto media selection', () => {
     const instruction = buildMediaGenerationTurnInstruction(
       { mode: 'auto', imageModelId: 'image-model' },
       false,
       SkinWorkflowKind.SkinPack,
     );
 
-    expect(instruction).toContain('locked to lobsterai_image_generate');
+    expect(instruction).toContain('locked to uwork_image_generate');
     expect(instruction).toContain('model "image-model" for both image generation jobs');
     expect(instruction).not.toContain('OpenClaw-native image_generate tool');
   });
 
-  test('preserves the media-skill fallback when LobsterAI tools are unavailable', () => {
+  test('preserves the media-skill fallback when UWork tools are unavailable', () => {
     const instruction = buildMediaGenerationTurnInstruction(undefined, true);
 
-    expect(instruction).toContain('LobsterAI media generation tools - NOT AVAILABLE');
+    expect(instruction).toContain('UWork media generation tools - NOT AVAILABLE');
     expect(instruction).toContain('You may use it');
   });
 });
@@ -77,8 +77,8 @@ test('system defaults do not claim user authorization and point at the cached po
   });
   expect(instruction).toContain('NOT user authorization');
   expect(instruction).toContain('"Media Generation Policy" in AGENTS.md');
-  expect(instruction).toContain('lobsterai_image_generate with model "image"');
-  expect(instruction).toContain('lobsterai_video_generate with model "video"');
+  expect(instruction).toContain('uwork_image_generate with model "image"');
+  expect(instruction).toContain('uwork_video_generate with model "video"');
   expect(instruction).not.toContain('The user selected');
   // The static rules travel in the cached AGENTS.md section, not this per-session message.
   expect(instruction).not.toContain('mind maps');
@@ -119,7 +119,7 @@ test('skin pack instruction supports direct reuse of attached images with or wit
   expect(withModel).toContain('do NOT misinterpret "1:1" as a square aspect ratio');
 
   const withoutModel = buildSkinPackInstruction(undefined, [ref]);
-  expect(withoutModel).toContain('Do NOT call lobsterai_image_generate');
+  expect(withoutModel).toContain('Do NOT call uwork_image_generate');
   expect(withoutModel).toContain('"@图片1"');
   expect(withoutModel).toContain('action="register_asset"');
 
@@ -129,5 +129,5 @@ test('skin pack instruction supports direct reuse of attached images with or wit
   );
   expect(disabledWithRef).toContain('Image generation is disabled by the user');
   expect(disabledWithRef).toContain('"@图片1"');
-  expect(disabledWithRef).toContain('Do NOT call lobsterai_image_generate');
+  expect(disabledWithRef).toContain('Do NOT call uwork_image_generate');
 });

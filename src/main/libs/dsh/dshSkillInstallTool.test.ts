@@ -34,6 +34,11 @@ test('uses the bound profile, accepts a chat attachment outside cwd, and rejects
     session: () => ({ cwd, userMessage: 'Install this\nInput Folder: ' + attachment }),
     ask: vi.fn(),
   });
+  const [descriptor] = provider.listDescriptors();
+  expect(descriptor.name).toBe(DSH_SKILL_INSTALL_TOOL);
+  expect(descriptor.description).toContain('UWork');
+  expect(descriptor.description).not.toMatch(/\blobsterai\b/i);
+  expect(descriptor.description).toContain(`action="${DshSkillInstallAction.Inspect}"`);
   const context = { coworkSessionId: 'chat', agentId: 'main' };
   expect(await provider.execute(DSH_SKILL_INSTALL_TOOL, { action: DshSkillInstallAction.Inspect }, context)).toEqual({ root });
   const install = (source: string) => provider.execute(DSH_SKILL_INSTALL_TOOL, { source, action: DshSkillInstallAction.Install }, context);

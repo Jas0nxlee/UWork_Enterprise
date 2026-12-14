@@ -352,8 +352,8 @@ internal object RemoteActivityPresentation {
                     else -> if (active) "正在查看图片" else "查看了图片"
                 }
             }
-            "lobsteraivideogenerate", "lobsteraiimagegenerate" -> {
-                val video = name == "lobsteraivideogenerate"
+            "uworkvideogenerate", "uworkimagegenerate", "lobsteraivideogenerate", "lobsteraiimagegenerate" -> {
+                val video = name == "uworkvideogenerate" || name == "lobsteraivideogenerate"
                 if (!active) return if (video) "生成了视频" else "生成了图片"
                 if (value("action") == "status" && input?.opt("taskId") is String)
                     return if (video) "视频生成中..." else "图片生成中..."

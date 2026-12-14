@@ -242,14 +242,14 @@ export function startOpenClawTokenProxy(config: OpenClawTokenProxyConfig): Promi
     try {
       const { port, reused } = await listenOnLoopback(server, PROXY_BIND_HOST, config.preferredPort);
       server.on('error', (err) => {
-        console.error('[OpenClawTokenProxy] server error:', err);
+        console.error('[UWorkModelProxy] server error:', err);
       });
       proxyPort = port;
       proxyServer = server;
-      console.log(`[OpenClawTokenProxy] started on ${PROXY_BIND_HOST}:${port}${reused ? ' (reused port)' : ''}`);
+      console.log(`[UWorkModelProxy] started on ${PROXY_BIND_HOST}:${port}${reused ? ' (reused port)' : ''}`);
       return { port };
     } catch (error) {
-      console.error('[OpenClawTokenProxy] server error:', error);
+      console.error('[UWorkModelProxy] server error:', error);
       server.close();
       throw error;
     }
@@ -262,7 +262,7 @@ export function startOpenClawTokenProxy(config: OpenClawTokenProxyConfig): Promi
 export function stopOpenClawTokenProxy(): void {
   if (proxyServer) {
     proxyServer.close();
-    console.log('[OpenClawTokenProxy] stopped');
+    console.log('[UWorkModelProxy] stopped');
   }
   proxyServer = null;
   proxyPort = null;
@@ -344,7 +344,7 @@ function recordProxyRequestStarted(trace: ProxyRequestTrace, bodyBytes: number):
     pruneTraceStats();
   }
   console.debug(
-    `[OpenClawTokenProxy] LLM request started trace=${trace.traceId} span=${trace.spanId}`
+    `[UWorkModelProxy] LLM request started trace=${trace.traceId} span=${trace.spanId}`
     + `${trace.generated ? ' traceSource=generated' : ''} path=${trace.path} bytes=${bodyBytes}`,
   );
 }
@@ -395,7 +395,7 @@ function finishProxyRequest(
     }
     stats.lastSeenAt = now;
   }
-  const message = `[OpenClawTokenProxy] LLM request finished trace=${trace.traceId} span=${trace.spanId}`
+  const message = `[UWorkModelProxy] LLM request finished trace=${trace.traceId} span=${trace.spanId}`
     + ` serverTrace=${trace.serverTraceId ?? 'none'} status=${trace.status ?? 'none'} outcome=${outcome}`
     + `${detail ? ` ${detail}` : ''} durationMs=${Math.max(0, now - trace.startedAt)}`;
   if (completed) {
@@ -412,14 +412,14 @@ function finishProxyRequest(
       durationMs: Math.max(0, now - trace.startedAt),
     });
   } catch {
-    console.debug('[OpenClawTokenProxy] Request completion observation skipped');
+    console.debug('[UWorkModelProxy] Request completion observation skipped');
   }
   // Capture attribution at admission, never from the latest turn/account at completion.
   if (trace.usageOrigin && trace.usageOrigin.owner === sessionKeyGetter?.()) {
     try {
       requestFinishedHandler?.(trace.usageOrigin);
     } catch (error) {
-      console.warn('[OpenClawTokenProxy] failed to refresh completed request usage.', error);
+      console.warn('[UWorkModelProxy] failed to refresh completed request usage.', error);
     }
   }
   const mayHaveChargedCredits = completed
@@ -432,7 +432,7 @@ function finishProxyRequest(
         status: trace.status,
       });
     } catch (error) {
-      console.warn('[OpenClawTokenProxy] failed to notify credits activity.', error);
+      console.warn('[UWorkModelProxy] failed to notify credits activity.', error);
     }
   }
 }
@@ -459,7 +459,7 @@ function observePromptPrefix(trace: ProxyRequestTrace, body: unknown, bodyBytes:
       observation: promptPrefixTracker.observe(key, trace.traceId, fingerprint, trace.startedAt),
     };
   } catch (error) {
-    console.debug('[OpenClawTokenProxy] prompt prefix diagnostic skipped:', error);
+    console.debug('[UWorkModelProxy] prompt prefix diagnostic skipped:', error);
   }
 }
 
@@ -509,7 +509,7 @@ function recordPromptUsageFromPayload(trace: ProxyRequestTrace | undefined, payl
 function logPromptPrefixObservation(trace: ProxyRequestTrace): void {
   if (!trace.promptPrefix) return;
   const { key, observation } = trace.promptPrefix;
-  const message = `[OpenClawTokenProxy] prompt prefix trace=${trace.traceId} span=${trace.spanId} key=${key} `
+  const message = `[UWorkModelProxy] prompt prefix trace=${trace.traceId} span=${trace.spanId} key=${key} `
     + formatPromptPrefixObservation(observation, trace.promptUsage);
   if (isRoutinePromptPrefixObservation(observation)) {
     console.debug(message);
@@ -560,7 +560,7 @@ async function handleNativeRunLlmTraceReport(req: http.IncomingMessage, res: htt
   if (typeof report.traceId === 'string') getLlmUsageContext(report.traceId, sessionKeyGetter?.());
   if (recordNativeRunLlmTrace(report, Date.now(), sessionKeyGetter?.() ?? undefined)) {
     console.debug(
-      `[OpenClawTokenProxy] native run ${String(report.runId)} uses trace=${String(report.traceId)}`
+      `[UWorkModelProxy] native run ${String(report.runId)} uses trace=${String(report.traceId)}`
       + ` model=${String(report.model ?? 'unknown')} virtualModel=${String(report.virtualModelId ?? 'none')}`,
     );
   }
@@ -647,7 +647,7 @@ function rejectInboundRequest(req: http.IncomingMessage, res: http.ServerRespons
       ...INBOUND_API_KEY_HEADERS.filter(name => req.headers[name]),
     ];
     const pathname = (req.url ?? '/').split('?')[0];
-    console.warn(`[OpenClawTokenProxy] rejected ${req.method ?? 'GET'} ${pathname}: ${code} (auth headers: ${presented.join(',') || 'none'})`);
+    console.warn(`[UWorkModelProxy] rejected ${req.method ?? 'GET'} ${pathname}: ${code} (auth headers: ${presented.join(',') || 'none'})`);
   }
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({
@@ -766,7 +766,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
           }
         } catch (error) {
           if (signal.aborted) return;
-          console.warn('[OpenClawTokenProxy] OAuth upstream request failed for %s:', providerId, error);
+          console.warn('[UWorkModelProxy] OAuth upstream request failed for %s:', providerId, error);
           if (!res.headersSent) {
             res.writeHead(502, { 'Content-Type': 'application/json' });
             res.end(buildUpstreamRequestFailureBody(error));
@@ -845,7 +845,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
         dshInstanceId: req.headers[DSH_INSTANCE_HEADER],
       });
     } catch {
-      console.debug('[OpenClawTokenProxy] Request observation skipped');
+      console.debug('[UWorkModelProxy] Request observation skipped');
     }
     observePromptPrefix(requestTrace, parsedBody, body.length, requestModel);
     const upstreamBody = shouldHydrateGeminiChatCompletionsBody(effectiveReqUrl)
@@ -905,7 +905,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
         }
       }
 
-      console.log('[OpenClawTokenProxy] received 401, attempting token refresh');
+      console.log('[UWorkModelProxy] received 401, attempting token refresh');
       const refreshResult = await tokenRefresher(AuthRefreshReason.OpenClawProxy);
       signal.throwIfAborted();
       if (!isProxySessionKeyCurrent(requestSessionKey, sessionKeyGetter)) {
@@ -947,7 +947,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
       finishProxyRequest(requestTrace, ProxyRequestOutcome.DownstreamClosed);
       return;
     }
-    console.error('[OpenClawTokenProxy] request handling error:', err);
+    console.error('[UWorkModelProxy] request handling error:', err);
     finishProxyRequest(requestTrace, ProxyRequestOutcome.ProxyError);
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'application/json' });
@@ -969,7 +969,7 @@ function buildUpstreamRequestFailureBody(error: unknown): string {
   }
   return JSON.stringify({
     error: {
-      message: `LobsterAI proxy upstream request failed: net::${netErrorName}`,
+      message: `UWork proxy upstream request failed: net::${netErrorName}`,
       type: PROXY_UPSTREAM_NETWORK_ERROR_TYPE,
       code: netErrorName,
     },
@@ -997,11 +997,11 @@ function cancelUpstreamResult(result: UpstreamResult): void {
     }
     if (typeof body.cancel === 'function') {
       void body.cancel('Authenticated account changed').catch(error => {
-        console.debug('[OpenClawTokenProxy] stale upstream cancellation failed:', error);
+        console.debug('[UWorkModelProxy] stale upstream cancellation failed:', error);
       });
     }
   } catch (error) {
-    console.debug('[OpenClawTokenProxy] stale upstream cancellation failed:', error);
+    console.debug('[UWorkModelProxy] stale upstream cancellation failed:', error);
   }
 }
 
@@ -1437,7 +1437,7 @@ function notifyEnterpriseMembershipRevoked(
       requestSession: scanState.inspectionContext.requestEnterpriseSession,
     });
   } catch (error) {
-    console.warn('[OpenClawTokenProxy] failed to invalidate revoked enterprise session:', error);
+    console.warn('[UWorkModelProxy] failed to invalidate revoked enterprise session:', error);
   }
 }
 
@@ -1535,7 +1535,7 @@ function scanProxyBodyForQuotaError(
         requestSession: inspectionContext.requestEnterpriseSession,
       });
     } catch (error) {
-      console.warn('[OpenClawTokenProxy] failed to invalidate revoked enterprise session:', error);
+      console.warn('[UWorkModelProxy] failed to invalidate revoked enterprise session:', error);
     }
   }
 }
@@ -1556,7 +1556,7 @@ async function forwardRequest(
   try {
     accountContextHeaders = accountContextHeadersGetter?.() ?? {};
   } catch (error) {
-    console.warn('[OpenClawTokenProxy] failed to read account context headers; forwarding with token only:', error);
+    console.warn('[UWorkModelProxy] failed to read account context headers; forwarding with token only:', error);
   }
   const headers = buildUpstreamRequestHeaders(
     accessToken,
@@ -1739,7 +1739,7 @@ function formatProxySSEOutcome(
   const diagnosticShape = !scanState.sawTerminalPacket
     ? ` lastEvent=${scanState.lastEventName ?? 'none'} lastShape=${scanState.lastPayloadShape ?? 'none'}`
     : '';
-  return `[OpenClawTokenProxy] upstream SSE outcome=${outcome}`
+  return `[UWorkModelProxy] upstream SSE outcome=${outcome}`
     + (trace ? ` trace=${trace.traceId} span=${trace.spanId} serverTrace=${trace.serverTraceId ?? 'none'}` : '')
     + ` terminal=${scanState.terminalKind ?? 'none'}`
     + ` events=${scanState.eventCount}`
@@ -1852,7 +1852,7 @@ function abortProxyResponseAfterReadError(
     console.error(formatProxySSEOutcome(outcome, scanState), error);
     finishProxyRequest(scanState.requestTrace, ProxyRequestOutcome.TransportError, `events=${scanState.eventCount}`);
   } else {
-    console.error('[OpenClawTokenProxy] upstream stream read error', error);
+    console.error('[UWorkModelProxy] upstream stream read error', error);
   }
   abortProxyResponse(res);
 }
@@ -1881,12 +1881,12 @@ function pipeNodeReadableResponseWithQuotaScan(
       destroyableStream.destroy();
       return true;
     } catch (error) {
-      console.debug('[OpenClawTokenProxy] upstream stream cancellation failed:', error);
+      console.debug('[UWorkModelProxy] upstream stream cancellation failed:', error);
       return false;
     }
   }, scanState);
   res.on('error', (err) => {
-    console.debug('[OpenClawTokenProxy] response write error:', err);
+    console.debug('[UWorkModelProxy] response write error:', err);
   });
 
   stream.on('data', (chunk: Buffer | Uint8Array | string) => {
@@ -1928,12 +1928,12 @@ function pipeWebReadableResponseWithQuotaScan(
       return false;
     }
     void reader.cancel('Downstream response closed').catch((error) => {
-      console.debug('[OpenClawTokenProxy] upstream stream cancellation failed:', error);
+      console.debug('[UWorkModelProxy] upstream stream cancellation failed:', error);
     });
     return true;
   }, scanState);
   res.on('error', (err) => {
-    console.debug('[OpenClawTokenProxy] response write error:', err);
+    console.debug('[UWorkModelProxy] response write error:', err);
   });
 
   const pump = (): void => {

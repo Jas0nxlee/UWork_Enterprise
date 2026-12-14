@@ -40,15 +40,19 @@ function isStepContext(source) {
     && source.form === 'snapshot' && Array.isArray(source.sections);
 }
 
-const PASSIVE_CONTEXT = 'plugin:lobsterai/passive-context';
+// Accept existing producer receipts without relaxing any ownership checks.
+const receiptTypes = kind => new Set([`plugin:uwork/${kind}`, `plugin:lobsterai/${kind}`]);
+const PASSIVE_CONTEXT = receiptTypes('passive-context');
+const QUIET_JOB = receiptTypes('quiet-job-receipt');
+const REQUEST_SKILL = receiptTypes('skill-invocation');
 
 function rememberContext(event, ids, requestId) {
-  if (event.type === PASSIVE_CONTEXT && event.ignorable === true && typeof event.data?.id === 'string') {
+  if (PASSIVE_CONTEXT.has(event.type) && event.ignorable === true && typeof event.data?.id === 'string') {
     ids.set(event.data.id, event.data.kind);
-  } else if (event.type === 'plugin:lobsterai/quiet-job-receipt' && event.ignorable === true
+  } else if (QUIET_JOB.has(event.type) && event.ignorable === true
     && typeof event.data?.id === 'string' && /^bash-[a-f0-9]{16}$/u.test(event.data.jobId)) {
     ids.set(event.data.id, { jobId: event.data.jobId });
-  } else if (event.type === 'plugin:lobsterai/skill-invocation' && event.ignorable === true
+  } else if (REQUEST_SKILL.has(event.type) && event.ignorable === true
     && typeof requestId === 'string' && event.data?.requestId === requestId && typeof event.data.id === 'string') {
     ids.set(event.data.id, { name: event.data.name, inputId: event.data.inputId });
   }
@@ -271,7 +275,8 @@ export function inspectRemoteTurn(events, inheritedCount, requestId, afterSeq, i
       const sendTarget = pendingSendMessages.get(resultCallId);
       if (sendTarget !== undefined) {
         pendingSendMessages.delete(resultCallId);
-        const isError = Boolean(data.isError || data.message?.isError || data.error || data.meta?.lobsterToolResult?.isError);
+        const isError = Boolean(data.isError || data.message?.isError || data.error
+          || data.meta?.uworkToolResult?.isError || data.meta?.lobsterToolResult?.isError);
         if (!inherited && !isError && openTurn !== null && (ownedTurn === openTurn || consumedLocalSteer)) {
           const childId = sessionCatalogByName.has(sendTarget)
             ? sessionCatalogByName.get(sendTarget)

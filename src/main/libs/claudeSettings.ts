@@ -281,7 +281,7 @@ export function updateServerModelMetadata(models: ServerModelMetadataInput[]): b
     const invalidRuntimeProfile = hasRuntimeProfileValue && !runtimeProfile;
     if (invalidRuntimeProfile) {
       console.warn(
-        `[ClaudeSettings] ignored unsupported runtime profile for server model "${modelId}".`,
+        `[UWorkModels] ignored unsupported runtime profile for server model "${modelId}".`,
       );
     }
     const runtimeMetadata = applyModelRuntimeProfileMetadata({
@@ -596,8 +596,7 @@ function tryLobsteraiServerFallback(modelId?: string): MatchedProvider | null {
   const effectiveApiFormat = cachedMeta?.apiFormat
     ? normalizeProviderApiFormat(cachedMeta.apiFormat)
     : 'openai';
-  console.debug('[ClaudeSettings] lobsterai-server provider resolved:', {
-    baseURL,
+  console.debug('[UWorkModels] managed provider resolved:', {
     modelId: effectiveModelId,
     apiFormat: effectiveApiFormat,
     supportsImage: cachedMeta?.supportsImage,
@@ -787,12 +786,12 @@ function resolveMatchedProvider(appConfig: AppConfig): { matched: MatchedProvide
 export function resolveRawApiConfig(): ApiConfigResolution {
   const sqliteStore = getStore();
   if (!sqliteStore) {
-    console.debug('[ClaudeSettings] resolveRawApiConfig: store is null, storeGetter not set yet');
+    console.debug('[UWorkModels] resolveRawApiConfig: store is null, storeGetter not set yet');
     return { config: null, error: 'Store is not initialized.' };
   }
   const appConfig = sqliteStore.get<AppConfig>('app_config');
   if (!appConfig) {
-    console.debug('[ClaudeSettings] resolveRawApiConfig: app_config not found in store');
+    console.debug('[UWorkModels] resolveRawApiConfig: app_config not found in store');
     return { config: null, error: 'Application config not found.' };
   }
   const { matched, error } = resolveMatchedProvider(appConfig);
@@ -800,7 +799,7 @@ export function resolveRawApiConfig(): ApiConfigResolution {
     const providerKeys = Object.keys(appConfig.providers ?? {});
     const defaultModel = appConfig.model?.defaultModel;
     const defaultProvider = appConfig.model?.defaultModelProvider;
-    console.debug(`[ClaudeSettings] resolveRawApiConfig: no matched provider, error=${error}, providers=[${providerKeys.join(',')}], defaultModel=${defaultModel}, defaultProvider=${defaultProvider}`);
+    console.debug(`[UWorkModels] resolveRawApiConfig: no matched provider, error=${error}, providers=[${providerKeys.join(',')}], defaultModel=${defaultModel}, defaultProvider=${defaultProvider}`);
     return { config: null, error };
   }
   let apiKey = matched.providerConfig.apiKey?.trim() || '';
@@ -818,8 +817,8 @@ export function resolveRawApiConfig(): ApiConfigResolution {
     }
   }
 
-  console.log('[ClaudeSettings] resolved raw API config:', JSON.stringify({
-    providerName: matched.providerName,
+  console.debug('[UWorkModels] resolved raw API config:', JSON.stringify({
+    providerName: matched.providerName === ProviderName.LobsteraiServer ? 'UWork' : matched.providerName,
     modelId: matched.modelId,
     apiFormat: effectiveApiFormat,
     runtimeProfile: matched.runtimeProfile,
