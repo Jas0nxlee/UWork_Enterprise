@@ -1,14 +1,25 @@
 import { AuthSessionStatus } from '@shared/auth/constants';
 
-import { ServerModelLoadStatus } from '../store/slices/modelSlice';
+import { ServerModelLoadStatus, UworkModelStatus } from '../store/slices/modelSlice';
 
 export const AccountConnectionState = {
   Restoring: 'restoring',
   Unavailable: 'unavailable',
   ModelsLoading: 'models_loading',
   ModelsUnavailable: 'models_unavailable',
+  UworkLoading: 'uwork_loading',
+  UworkFailed: 'uwork_failed',
+  UworkEmpty: 'uwork_empty',
+  UworkKeyRequired: 'uwork_key_required',
 } as const;
 export type AccountConnectionState = typeof AccountConnectionState[keyof typeof AccountConnectionState];
+
+export const uworkConnectionStates = {
+  [UworkModelStatus.Loading]: AccountConnectionState.UworkLoading,
+  [UworkModelStatus.Failed]: AccountConnectionState.UworkFailed,
+  [UworkModelStatus.Ready]: AccountConnectionState.UworkEmpty,
+  [UworkModelStatus.KeyRequired]: AccountConnectionState.UworkKeyRequired,
+} as const;
 
 interface AuthSnapshot {
   isLoading: boolean;

@@ -55,6 +55,7 @@ import {
   ThemeServiceEvent,
 } from '../services/theme';
 import { applyTypographyPreferences } from '../services/typography';
+import { hasUworkMobile } from '../services/uworkMobile';
 import type { RootState } from '../store';
 import { selectCoworkConfig } from '../store/selectors/coworkSelectors';
 import { setAvailableModels } from '../store/slices/modelSlice';
@@ -79,6 +80,7 @@ import RemoteControlIcon from './icons/RemoteControlIcon';
 import IMSettings from './im/IMSettings';
 import { RemoteDeviceHelp } from './remote/RemoteDeviceHelp';
 import { RemoteDeviceSettings } from './remote/RemoteDeviceSettings';
+import { UworkMobilePanel } from './remote/UworkMobile';
 import { AboutEngineAcknowledgement } from './settings/AboutOpenSource';
 import BrowserWebAccessSettings from './settings/BrowserWebAccessSettings';
 import { hasCloudSyncAttention } from './settings/CloudSyncSettingsCard';
@@ -1113,6 +1115,7 @@ const Settings: React.FC<SettingsProps> = ({
 }) => {
   const dispatch = useDispatch();
   const showCloudSync = ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC && enterpriseConfig?.ui?.['settings.cloudSync'] !== 'hide';
+  const uworkMobile = hasUworkMobile();
   const remoteSyncSnapshot = useSyncExternalStore(
     showCloudSync ? remoteSettingsService.subscribe : skipCloudSyncSubscription,
     remoteSettingsService.getSnapshot,
@@ -4490,6 +4493,7 @@ const Settings: React.FC<SettingsProps> = ({
       case SettingsTabId.Uwork:
         return <UworkSettings />;
       case SettingsTabId.RemoteDevices:
+        if (uworkMobile) return <UworkMobilePanel />;
         return <RemoteDeviceSettings onLogin={onShowLogin} loginAllowed={enterpriseConfig?.ui?.login !== 'hide'} />;
       case SettingsTabId.Experimental:
         return (
@@ -5299,7 +5303,7 @@ const Settings: React.FC<SettingsProps> = ({
           <div className="flex justify-between items-center gap-3 px-6 pt-5 pb-3 shrink-0">
             <div className="flex min-w-0 items-center gap-1.5">
               <h3 className={`min-w-0 truncate ${SETTINGS_PAGE_TITLE_TEXT} font-semibold text-foreground`}>{activeTabLabel}</h3>
-              {activeTab === SettingsTabId.RemoteDevices && <RemoteDeviceHelp />}
+              {activeTab === SettingsTabId.RemoteDevices && !uworkMobile && <RemoteDeviceHelp />}
             </div>
             <button
               onClick={guardedClose}

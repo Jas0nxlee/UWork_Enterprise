@@ -58,6 +58,35 @@ beforeEach(() => {
 afterEach(() => { account.signOut(); vi.clearAllMocks(); });
 
 describe('UWork account and model routing', () => {
+  const advertise = (endpoint: unknown) => {
+    const normal = mock.fetch.getMockImplementation()!;
+    mock.fetch.mockImplementation((raw, init) => new URL(raw).pathname === '/api/auth/orgs'
+      ? Promise.resolve(Response.json({ llm_base_url: endpoint, llm_base_url_internal: 'https://ignored.example' }))
+      : normal(raw, init));
+  };
+
+  it('uses the pinned gateway for an empty endpoint without widening the employee plan', async () => {
+    advertise('');
+    await account.signIn(org.orgId, null);
+    await account.sync(false);
+    expect(account.state().message).toBe('');
+    expect(account.state().models.map(model => model.id)).toEqual(['ucas-glm']);
+    expect(account.provider()?.baseUrl).toBe('https://llm.ucas.com.cn:15000/v1');
+    expect(mock.fetch.mock.calls.some(([url]) => url === 'https://llm.ucas.com.cn:15000/v1/models')).toBe(true);
+  });
+
+  it.each([null, undefined, 'http://llm.ucas.com.cn:15000', 'https://other.example', 'invalid'])(
+    'rejects malformed or untrusted endpoints before requesting any key material (%s)', async endpoint => {
+      advertise(endpoint);
+      await account.signIn(org.orgId, null);
+      await account.sync(false);
+      expect(account.hasVerifiedSession()).toBe(true);
+      expect(account.state().message).toContain('invalid');
+      expect(account.provider()).toBeNull();
+      expect(mock.fetch.mock.calls.some(([url]) => url.endsWith('/reveal'))).toBe(false);
+    },
+  );
+
   it('verifies the issuer, routes only authorized models, and keeps credentials out of public state', async () => {
     await account.signIn(org.orgId, null);
     expect(account.state().message).toBe('');

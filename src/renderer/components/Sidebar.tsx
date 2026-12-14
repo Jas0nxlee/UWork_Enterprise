@@ -20,6 +20,7 @@ import {
 } from '../services/dshHost';
 import { i18nService } from '../services/i18n';
 import { LogReporterAction, reportYdAnalyzer } from '../services/logReporter';
+import { hasUworkMobile } from '../services/uworkMobile';
 import { RootState } from '../store';
 import {
   selectCoworkSessions,
@@ -67,6 +68,7 @@ import TrashIcon from './icons/TrashIcon';
 import LoginButton from './LoginButton';
 import LowCreditPurchaseOfferCard from './LowCreditPurchaseOfferCard';
 import { RemoteControlPopover } from './remote/RemoteControlPopover';
+import { UworkMobileDialog } from './remote/UworkMobile';
 import type { SettingsOpenOptions } from './Settings';
 import { SettingsTabId } from './settings/settingsTabs';
 import SidebarCapabilitiesMenu from './SidebarCapabilitiesMenu';
@@ -256,6 +258,9 @@ const Sidebar: React.FC<SidebarProps> = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
   const remoteControlButton = useRef<HTMLButtonElement>(null);
+  const uworkMobile = hasUworkMobile();
+  const remoteTitle = i18nService.t(uworkMobile ? 'uworkMobileTitle' : 'remoteTitle');
+  const openDeviceManagement = hideDeviceManagement ? undefined : () => onShowSettings({ initialTab: SettingsTabId.RemoteDevices });
   const accountGeneration = useSelector((state: RootState) => state.auth.accountGeneration);
   const closeRemote = useCallback(() => onRemoteControlOpenChange(false), [onRemoteControlOpenChange]);
   useEffect(() => { onBatchModeChange(isBatchMode); }, [isBatchMode, onBatchModeChange]);
@@ -1109,8 +1114,8 @@ const Sidebar: React.FC<SidebarProps> = ({
                 ref={remoteControlButton}
                 onClick={() => onRemoteControlOpenChange(!remoteOpen)}
                 className={`${sidebarBottomIconButtonClassName} ${remoteOpen ? 'bg-primary-muted text-primary' : ''}`}
-                title={i18nService.t('remoteTitle')}
-                aria-label={i18nService.t('remoteTitle')}
+                title={remoteTitle}
+                aria-label={remoteTitle}
                 aria-haspopup="dialog"
                 aria-expanded={remoteOpen}
               >
@@ -1143,9 +1148,10 @@ const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
       )}
-      {remoteOpen && <RemoteControlPopover anchorRef={remoteControlButton} onClose={closeRemote}
-        onLogin={onShowLogin} loginAllowed={!hideLogin}
-        onOpenDeviceManagement={hideDeviceManagement ? undefined : () => onShowSettings({ initialTab: SettingsTabId.RemoteDevices })} />}
+      {remoteOpen && (uworkMobile
+        ? <UworkMobileDialog onClose={closeRemote} onOpenDeviceManagement={openDeviceManagement} />
+        : <RemoteControlPopover anchorRef={remoteControlButton} onClose={closeRemote}
+          onLogin={onShowLogin} loginAllowed={!hideLogin} onOpenDeviceManagement={openDeviceManagement} />)}
       {/* Batch Delete Confirmation Modal */}
       {showBatchDeleteConfirm && (
         <Modal

@@ -4,6 +4,16 @@ import { authorizedModels } from './models';
 
 const unrestricted = {unrestricted: true, hasSubscription: true, models: []};
 describe('UCAS model capability mapping', () => {
+  it('prefers DeepSeek Flash only when authorized and eligible for agent use', () => {
+    const flash = { id: 'ucas-deepseek-flash' };
+    const others = [{ id: 'ucas-kimi' }, { id: 'ucas-glm' }];
+    const catalog = [...others, flash];
+    expect(authorizedModels(catalog, unrestricted).map(m => m.id)).toEqual([flash.id, ...others.map(m => m.id)]);
+    const plan = { ...unrestricted, unrestricted: false, models: ['ucas-glm'] };
+    expect(authorizedModels(catalog, plan).map(m => m.id)).toEqual(plan.models);
+    expect(authorizedModels([...others, { ...flash, supportsTools: false }], unrestricted).map(m => m.id))
+      .toEqual(others.map(m => m.id));
+  });
   it('takes explicit endpoint restrictions ahead of release metadata and filters unsupported agent models', () => {
     const result = authorizedModels([{id:'ucas-glm', contextWindow:64000, supportsReasoning:false}, {id:'ucas-kimi',supportsTools:false}, {id:'unknown'}], unrestricted);
     expect(result).toHaveLength(1);

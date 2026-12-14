@@ -143,7 +143,7 @@ import {
   setDraftSkillIds,
 } from './store/slices/coworkSlice';
 import { setActiveKitIds } from './store/slices/kitSlice';
-import { setAvailableModels, setDefaultSelectedModel, setDshPluginModels, setUworkModels } from './store/slices/modelSlice';
+import { setAvailableModels, setDefaultSelectedModel, setDshPluginModels, setUworkModels, UworkModelStatus } from './store/slices/modelSlice';
 import { clearSelection } from './store/slices/quickActionSlice';
 import { setActiveSkillIds } from './store/slices/skillSlice';
 import type { Agent } from './types/agent';
@@ -1404,7 +1404,10 @@ const App: React.FC = () => {
         const models = next.models.map(m => ({
           ...m, isUworkModel: true, isDshPluginModel: true, dshPluginBadge: 'UWork', provider: 'UCAS', providerKey: UWORK_PROVIDER_ID, openClawProviderId: UWORK_PROVIDER_ID,
         }));
-        dispatch(setUworkModels(models));
+        const status = next.syncing ? UworkModelStatus.Loading
+          : next.keyRequired ? UworkModelStatus.KeyRequired
+          : next.message ? UworkModelStatus.Failed : UworkModelStatus.Ready;
+        dispatch(setUworkModels({ models, status }));
         if (uworkOnboarding.current && next.account && !next.syncing) {
           if (models.length) {
             uworkOnboarding.current = false;
@@ -1415,7 +1418,7 @@ const App: React.FC = () => {
         }
         if (!next.account && !next.signInPending) uworkOnboarding.current = false;
       } catch {
-        if (current === revision) dispatch(setUworkModels([]));
+        if (current === revision) dispatch(setUworkModels({ models: [], status: UworkModelStatus.Failed }));
       }
     };
     const unsubscribe = service.onChange(() => { void refresh(); });

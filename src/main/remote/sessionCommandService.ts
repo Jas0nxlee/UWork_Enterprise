@@ -35,7 +35,7 @@ import { RemoteRunRecovery } from './remoteRunRecovery';
 import { remoteDiagnosticLog, remoteLogMessage } from './remoteSyncLog';
 import { captureRemoteTelemetry } from './remoteTelemetry';
 
-interface ExecutionContext { owner: RemoteOwner | null; preparedSessionId?: string; runId?: string; commandId?: string; commandType?: string; stillPermitted?: () => boolean; assertAgentBinding?: () => void; verifyFilesBeforeDispatch?: () => Promise<void> }
+interface ExecutionContext { owner: RemoteOwner | null; preparedSessionId?: string; runId?: string; commandId?: string; commandType?: string; stillPermitted?: () => boolean; assertAgentBinding?: () => void; verifyFilesBeforeDispatch?: () => Promise<void>; mobileDraftId?: string }
 const context = new AsyncLocalStorage<ExecutionContext>();
 const inputPreparationProcessId = randomUUID();
 export const currentRemoteExecution = (): ExecutionContext | undefined => context.getStore();
@@ -572,7 +572,8 @@ export class SessionCommandService {
   }
   configure(start: (options: any) => Promise<any>, resume: (options: any) => Promise<any>): void { this.startHandler = start; this.continueHandler = resume; }
   isSubmitting(id: string): boolean { return this.submitting.has(id) || this.recovering.has(id); }
-  async submit(options: any, create: boolean, handler: (options: any) => Promise<any>): Promise<any> {
+  async submit(options: any, create: boolean, handler: (options: any) => Promise<any>,
+    mobile?: { draftId?: string; assertCurrent(): void }): Promise<any> {
     const inherited = currentRemoteExecution();
     const actor = inherited ? inherited.owner : this.getOwner();
     const generation = this.ownershipOptions.getGeneration?.();
@@ -611,7 +612,9 @@ export class SessionCommandService {
       if (!this.store.getAgent(agentId)?.enabled) throw remoteAgentFailure('DISABLED');
       const versions = new Map(agentIds.map(target => [target, this.store.agentOwnership.get(target)?.version]));
       const inheritedBinding = inherited?.assertAgentBinding;
-      return await context.run({ ...inherited, owner: actor, assertAgentBinding: () => {
+      mobile?.assertCurrent();
+      return await context.run({ ...inherited, owner: actor, mobileDraftId: mobile?.draftId, assertAgentBinding: () => {
+        mobile?.assertCurrent();
         inheritedBinding?.();
         if (generation !== this.ownershipOptions.getGeneration?.()
           || (actor === null ? this.getOwner() !== null : !sameOwner(actor, this.getOwner()))) throw new Error('Account changed');

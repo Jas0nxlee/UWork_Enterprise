@@ -141,7 +141,16 @@ export const ServerModelLoadStatus = {
 } as const;
 export type ServerModelLoadStatus = typeof ServerModelLoadStatus[keyof typeof ServerModelLoadStatus];
 
+export const UworkModelStatus = {
+  Loading: 'loading',
+  Failed: 'failed',
+  KeyRequired: 'keyRequired',
+  Ready: 'ready',
+} as const;
+export type UworkModelStatus = typeof UworkModelStatus[keyof typeof UworkModelStatus];
+
 interface ModelState {
+  uworkModelStatus?: UworkModelStatus;
   defaultSelectedModel: Model;
   selectedModelByAgent: Record<string, Model>;
   availableModels: Model[];
@@ -218,6 +227,7 @@ const modelSlice = createSlice({
       const fallback = { ...initialState.defaultSelectedModel, accessible: false };
       return {
         ...initialState,
+        uworkModelStatus: state.uworkModelStatus,
         availableModels: localModels,
         defaultSelectedModel: localModels.find(model => isSameModelIdentity(model, state.defaultSelectedModel))
           ?? localModels.find(isModelAccessible) ?? fallback,
@@ -285,8 +295,9 @@ const modelSlice = createSlice({
       // 同步 per-agent 选中模型
       syncSelectedModelByAgent(state.selectedModelByAgent, state.availableModels);
     },
-    setUworkModels: (state, action: PayloadAction<Model[]>) => {
-      state.availableModels = [...state.availableModels.filter(m => !m.isUworkModel), ...action.payload];
+    setUworkModels: (state, action: PayloadAction<{ models: Model[]; status: UworkModelStatus }>) => {
+      state.uworkModelStatus = action.payload.status;
+      state.availableModels = [...state.availableModels.filter(m => !m.isUworkModel), ...action.payload.models];
       availableModels = state.availableModels;
       if (state.availableModels.length || state.defaultSelectedModel.isUworkModel) {
         state.defaultSelectedModel = state.availableModels.length

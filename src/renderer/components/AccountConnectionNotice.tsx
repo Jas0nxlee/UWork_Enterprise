@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 
 import { authService } from '../services/auth';
 import { i18nService } from '../services/i18n';
+import { retryUworkModels } from '../services/uwork';
 import { AccountConnectionState } from './accountConnectionState';
 import Tooltip, { TooltipPosition } from './ui/Tooltip';
 
@@ -11,6 +12,10 @@ const messageKeys = {
   [AccountConnectionState.Unavailable]: 'authConnectionUnavailable',
   [AccountConnectionState.ModelsLoading]: 'modelSelectorLoading',
   [AccountConnectionState.ModelsUnavailable]: 'modelSelectorUnavailable',
+  [AccountConnectionState.UworkLoading]: 'uworkLoading',
+  [AccountConnectionState.UworkFailed]: 'uworkModelsFailed',
+  [AccountConnectionState.UworkEmpty]: 'uworkNoModels',
+  [AccountConnectionState.UworkKeyRequired]: 'uworkModelsKeyRequired',
 } as const;
 
 interface AccountConnectionNoticeProps {
@@ -28,21 +33,28 @@ export const AccountConnectionNotice: React.FC<AccountConnectionNoticeProps> = (
 }) => {
   const [retrying, setRetrying] = useState(false);
   const loading = state === AccountConnectionState.Restoring
-    || state === AccountConnectionState.ModelsLoading;
+    || state === AccountConnectionState.ModelsLoading
+    || state === AccountConnectionState.UworkLoading;
+  const enterprise = state === AccountConnectionState.UworkFailed
+    || state === AccountConnectionState.UworkEmpty || state === AccountConnectionState.UworkKeyRequired;
   const busy = loading || retrying;
   const label = i18nService.t(retrying ? 'authConnectionRetrying' : messageKeys[state]);
   const retry = async () => {
     if (busy) return;
     setRetrying(true);
     try {
-      await authService.recoverAccount();
+      if (enterprise) {
+        await retryUworkModels().catch(() => console.warn('[UWork] Model retry unavailable'));
+      } else {
+        await authService.recoverAccount();
+      }
     } finally {
       setRetrying(false);
     }
   };
 
   return (
-    <Tooltip content={busy ? label : i18nService.t('authConnectionRetryHint')} position={TooltipPosition.Top}>
+    <Tooltip content={busy || enterprise ? label : i18nService.t('authConnectionRetryHint')} position={TooltipPosition.Top}>
       <button
         type="button"
         disabled={disabled || busy}

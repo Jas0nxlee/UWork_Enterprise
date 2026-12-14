@@ -51,6 +51,11 @@ export class UworkAccount {
   hasVerifiedSession() {
     return this.identity !== null && this.identity.expiresAt > Date.now();
   }
+  /** Main process only. reset() revokes every outstanding mobile connection. */
+  mobileSession() {
+    return this.identity && this.hasVerifiedSession() && !this.controller.signal.aborted
+      ? { identity: this.identity, signal: this.controller.signal, generation: this.generation } : null;
+  }
   provider() {
     return this.hasVerifiedSession() ? this.route : null;
   }

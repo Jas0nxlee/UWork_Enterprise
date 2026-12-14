@@ -6,14 +6,15 @@ import type { GatewayModel, GatewayPlanModels } from './gatewayTypes';
 // Per-model fallback declarations from uwork-desktop/cordis.patch.yml.
 const gpt = ['low', 'medium', 'high', 'xhigh', 'max'];
 const deepseek = ['low', 'high', 'max'];
+const preferredModelId = 'ucas-deepseek-flash';
 const release: Record<string, [number, boolean, string[], string?]> = {
   'ucas-gpt-max': [1_000_000, true, gpt], 'ucas-gpt-mini': [1_000_000, true, gpt],
   'ucas-kimi': [1_048_576, true, deepseek], 'ucas-glm': [1_000_000, false, deepseek, 'deepseek'],
-  'ucas-deepseek-flash': [1_048_576, true, deepseek, 'deepseek'], 'ucas-deepseek-pro': [1_048_576, true, deepseek, 'deepseek'],
+  [preferredModelId]: [1_048_576, true, deepseek, 'deepseek'], 'ucas-deepseek-pro': [1_048_576, true, deepseek, 'deepseek'],
 };
 
 export function authorizedModels(catalog: readonly GatewayModel[], plan: GatewayPlanModels): (UworkModel & LobsterProviderModelConfig)[] {
-  return catalog.flatMap(m => {
+  const models = catalog.flatMap(m => {
     if (!plan.unrestricted && !plan.models.includes(m.id)) return [];
     const known = Object.hasOwn(release, m.id) ? release[m.id] : undefined;
     const contextWindow = m.contextWindow ?? known?.[0];
@@ -32,4 +33,8 @@ export function authorizedModels(catalog: readonly GatewayModel[], plan: Gateway
       ...(known ? { compat: { maxTokensField: 'max_tokens', supportsReasoningEffort: true, ...(known[3] ? { thinkingFormat: known[3] } : {}) } } : {}),
     }];
   });
+  // New agents use the first eligible model. Preserve the remaining gateway order.
+  const preferred = models.findIndex(model => model.id === preferredModelId);
+  if (preferred > 0) models.unshift(...models.splice(preferred, 1));
+  return models;
 }

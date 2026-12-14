@@ -407,6 +407,7 @@ import { registerSiteIpcHandlers } from './ipcHandlers/site';
 import { registerSkillHandlers } from './ipcHandlers/skills';
 import { registerSubscriptionTrialIpcHandlers } from './ipcHandlers/subscriptionTrial';
 import { registerUworkHandlers } from './ipcHandlers/uwork/handlers';
+import { registerUworkMobileHandlers } from './ipcHandlers/uwork/mobile';
 import { registerWordPanelHandlers } from './ipcHandlers/wordPanel';
 import { LibraryFileAccessError, LibraryFileAccessPolicy } from './library/libraryFileAccess';
 import { LibraryIndexService } from './library/libraryIndexService';
@@ -11199,6 +11200,7 @@ if (!gotTheLock) {
           options.agentId || 'main',
           options.modelPresetId ? '' : options.modelOverride || '',
           {
+            id: execution?.mobileDraftId,
             thinkingLevel: thinkingLevel || '',
             owner: execution?.owner ?? null,
             ...(typeof options.dshAgentPreset === 'string' && options.dshAgentPreset.trim()
@@ -11315,6 +11317,7 @@ if (!gotTheLock) {
                 ? options.exampleConnectorId : null,
             } : {}),
             ...imageEditMessageMetadata(hydratedMediaReferences),
+            ...(execution?.mobileDraftId && options.submissionId ? { requestId: desktopRequestId(options.submissionId) } : {}),
             remoteRunId: reservation.localReservation?.runId ?? execution?.runId,
             remoteCommandId: execution?.commandId,
           },
@@ -11726,6 +11729,17 @@ if (!gotTheLock) {
   ipcMain.handle(CoworkIpcChannel.SessionStart, (event, options) => submitStart(options, event.sender.id));
   ipcMain.handle(CoworkIpcChannel.SessionContinue, (event, options) => submitContinue({ ...options, editRequest: undefined }, event.sender.id));
 
+  const uworkMobile = registerUworkMobileHandlers({
+    account: uworkAccount, window: () => mainWindow, store: getCoworkStore,
+    blocked: () => isQuitting || !accountRuntimeReady || !remoteCredentialsAllowed || isAuthGateBlocked(),
+    defaultCwd: resolveAgentDefaultWorkingDirectory,
+    defaultModel: () => resolveCoworkTurnModelRef({}) || resolveDefaultAgentModelRef(),
+    canView: canViewCoworkSession,
+    permission: id => getDshBootstrap().getPermissionPreset(id).preset,
+    start: (input, permit) => remoteSessionCommands!.submit(input, true, startCoworkSession, permit),
+    resume: (input, permit) => remoteSessionCommands!.submit(input, false, continueCoworkSession, permit),
+    stop: (id, check) => stopOwnedSessionWithRecovery(getCoworkStore().remote, getCoworkEngineRouter(), getCurrentRemoteOwner(), id, check),
+  });
 
   registerCoworkMessageEditHandlers(ipcMain, {
     captureAccount: () => captureCoworkPermissionAccount(),
@@ -16411,6 +16425,7 @@ if (!gotTheLock) {
   ): Promise<void> => {
     const cleanupStartedAt = Date.now();
     console.log(`[Main] App cleanup started for ${reason}`);
+    void uworkMobile.stop();
     remoteBridge?.beginShutdown();
     mobileAccountFence.dispose();
     remoteStartupReady = false;

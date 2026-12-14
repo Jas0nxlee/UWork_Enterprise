@@ -34,9 +34,9 @@ import {
 } from '../services/modelThinkingLevelMemory';
 import { RootState } from '../store';
 import type { Model, ModelCustomTag } from '../store/slices/modelSlice';
-import { getModelIdentityKey, isSameModelIdentity, ServerModelLoadStatus, setDshPluginModels, setSelectedModel } from '../store/slices/modelSlice';
+import { getModelIdentityKey, isSameModelIdentity, ServerModelLoadStatus, setDshPluginModels, setSelectedModel, UworkModelStatus } from '../store/slices/modelSlice';
 import { AccountConnectionNotice } from './AccountConnectionNotice';
-import { getAccountConnectionState, getModelConnectionState } from './accountConnectionState';
+import { getAccountConnectionState, getModelConnectionState, uworkConnectionStates } from './accountConnectionState';
 import Modal from './common/Modal';
 import { POPOVER_BOUNDARY_SELECTOR, resolvePopoverPlacement } from './cowork/popoverPlacement';
 import BalancedModelIcon from './icons/BalancedModelIcon';
@@ -639,12 +639,11 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   const { isLoggedIn } = auth;
   const accountConnectionState = getAccountConnectionState(auth);
   const serverModelLoadStatus = useSelector((state: RootState) => state.model.serverModelLoadStatus);
+  const uworkStatus = useSelector((state: RootState) => state.model.uworkModelStatus);
   const availableModels = useSelector((state: RootState) => state.model.availableModels);
-  const connectionState = getModelConnectionState(
-    auth,
-    serverModelLoadStatus,
-    availableModels.some(model => model.isServerModel),
-  );
+  const connectionState = auth.accessState?.verifiedUworkSession && !isLoggedIn
+    ? (availableModels.length ? null : uworkConnectionStates[uworkStatus ?? UworkModelStatus.Loading])
+    : getModelConnectionState(auth, serverModelLoadStatus, availableModels.some(model => model.isServerModel));
   const selectedValue = controlled ? value ?? null : globalSelectedModel;
   const currentModelMetadata = selectedValue
     ? availableModels.find(model => isSameModelIdentity(model, selectedValue)) : undefined;

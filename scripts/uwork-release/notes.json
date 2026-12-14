@@ -1,11 +1,13 @@
 {
-  "version": "2026.12.14",
+  "version": "2026.12.15",
   "zh": [
-    "在「设置 → 关于 → 下载中心」获取 Mac、Windows 和 Linux 安装包及校验文件。",
-    "在「设置 → 数据与隐私 → 备份与迁移」只读预览旧版 UWork 项目，核对会话标题、消息数量和附件状态。预览不会导入数据或修改旧版文件。"
+    "修复企业微信登录后仍提示登录、企业内置模型不显示的问题。新用户优先使用授权的 DeepSeek Flash，已有模型选择会保留。",
+    "侧栏「手机远程控制」和「设置 → 设备管理」共用一个开关。开启后，在企业微信工作台选择这台电脑，使用同一企业账号查看主 Agent 的本地任务、新建或继续文字对话。",
+    "手机远控默认关闭。关闭开关、退出账号或退出应用后，手机连接会断开。需要审批的操作仍在电脑上确认。"
   ],
   "en": [
-    "Open Settings → About → Download Center to get installers and checksums for Mac, Windows and Linux.",
-    "In Settings → Data & Privacy → Backup & Migration, preview older UWork projects and check chat titles, message counts and attachment status. The preview leaves the original files unchanged and does not import data."
+    "Fixed missing enterprise models and repeated sign-in prompts after WeCom sign-in. New users default to DeepSeek Flash when authorized. Existing model selections are preserved.",
+    "Mobile Remote Control in the sidebar and Settings → Device Management share one switch. When enabled, select this computer in WeCom Workbench with the same enterprise account to view local main agent tasks and start or continue text chats.",
+    "Phone access is off by default and ends when you turn it off, sign out or quit UWork. Approvals stay on the computer."
   ]
 }

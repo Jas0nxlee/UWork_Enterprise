@@ -255,7 +255,7 @@ import type {
   SkinSetBackdropVisibilityResponse,
 } from '../shared/skin/types';
 import { SubscriptionTrialIpc } from '../shared/subscriptionTrial/constants';
-import { UworkChannel } from '../shared/uwork/constants';
+import { UworkChannel, UworkMobileChannel } from '../shared/uwork/constants';
 import { createMessageSpeechBridge } from './conversation/messageSpeechPreload';
 import { createLanguageToolsBridge } from './desktopCompanion/languageToolsPreload';
 import { createImageEditingBridge } from './imageEditingPreload';
@@ -391,6 +391,15 @@ contextBridge.exposeInMainWorld('electron', {
     get: (key: string) => ipcRenderer.invoke('store:get', key),
     set: (key: string, value: any) => ipcRenderer.invoke('store:set', key, value),
     remove: (key: string) => ipcRenderer.invoke('store:remove', key),
+  },
+  uworkMobile: {
+    state: () => ipcRenderer.invoke(UworkMobileChannel.State),
+    setEnabled: (enabled: boolean, generation: string) => ipcRenderer.invoke(UworkMobileChannel.SetEnabled, enabled, generation),
+    onChange: (listener: () => void) => {
+      const refresh = () => listener();
+      ipcRenderer.on(UworkMobileChannel.Changed, refresh);
+      return () => { ipcRenderer.removeListener(UworkMobileChannel.Changed, refresh); };
+    },
   },
   uwork: {
     state: () => ipcRenderer.invoke(UworkChannel.state),

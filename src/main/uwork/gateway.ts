@@ -154,9 +154,12 @@ export class GatewayClient {
    * @returns Public HTTPS model endpoint; a bare origin uses the OpenAI `/v1` prefix.
    */
   async readPublicEndpoint(): Promise<string> {
-    const result = parse(z.object({ llm_base_url: text }), await this.send('GET', '/api/auth/orgs'))
+    const result = parse(z.object({ llm_base_url: z.string().trim() }), await this.send('GET', '/api/auth/orgs'))
     try {
-      const url = publicHttps(result.llm_base_url)
+      // Some deployments advertise an empty string. Only an unambiguous pinned
+      // origin can fill that gap. Never substitute for an invalid advertised URL.
+      const pinned = this.allowedOrigins.size === 1 ? this.config.allowedModelEndpointOrigins[0] : ''
+      const url = publicHttps(result.llm_base_url || pinned)
       if (!this.allowedOrigins.has(url.origin)) throw new Error('Model endpoint is not allowlisted')
       if (url.pathname === '/') url.pathname = '/v1'
       const endpoint = url.href.replace(/\/$/, '')

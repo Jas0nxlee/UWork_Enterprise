@@ -1,4 +1,9 @@
 export const UWORK_PROVIDER_ID = 'uwork-ucas';
+export const UworkMobileChannel = {
+  State: 'uwork-mobile:state',
+  SetEnabled: 'uwork-mobile:set-enabled',
+  Changed: 'uwork-mobile:changed',
+} as const;
 export const UworkChannel = {
   enterpriseConfig: 'enterprise:getConfig',
   state: 'uwork:state', changed: 'uwork:changed', signIn: 'uwork:sign-in', signOut: 'uwork:sign-out',

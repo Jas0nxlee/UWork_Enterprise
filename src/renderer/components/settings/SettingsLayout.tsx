@@ -138,8 +138,8 @@ export const SettingsSwitch: React.FC<{
     }`}
   >
     <span
-      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-        checked ? 'translate-x-6' : 'translate-x-1'
+      className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+        checked ? 'translate-x-6 bg-primary-foreground' : 'translate-x-1 bg-white'
       }`}
     />
   </button>

@@ -1,13 +1,14 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { AuthSessionStatus } from '@shared/auth/constants';
+import { AuthAccessPolicy, AuthSessionStatus } from '@shared/auth/constants';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Provider } from 'react-redux';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { i18nService } from '../services/i18n';
+import { retryUworkModels } from '../services/uwork';
 import { type RootState, store } from '../store';
-import { ServerModelLoadStatus } from '../store/slices/modelSlice';
+import { ServerModelLoadStatus, UworkModelStatus } from '../store/slices/modelSlice';
 import { AccountConnectionState, getModelConnectionState } from './accountConnectionState';
 import LoginButton from './LoginButton';
 import ModelSelector from './ModelSelector';
@@ -35,6 +36,32 @@ const render = (state: RootState, component: React.ReactElement): string => rend
 
 const picker = React.createElement(ModelSelector, { value: null, onChange: () => {} });
 const account = React.createElement(LoginButton, { loggedOutVariant: 'sidebarPromo' });
+
+test.each([
+  [UworkModelStatus.Loading, '正在同步…'],
+  [UworkModelStatus.Failed, '企业模型加载失败'],
+  [UworkModelStatus.Ready, '当前没有可用模型'],
+  [UworkModelStatus.KeyRequired, '创建密钥'],
+] as const)('verified UWork session shows enterprise status %s without a plan login', (uworkModelStatus, label) => {
+  const state = snapshot({
+    isLoading: false, isLoggedIn: false, sessionStatus: AuthSessionStatus.Unauthenticated,
+    accessState: { verifiedUworkSession: true, policy: AuthAccessPolicy.LoginRequired, blocked: false, loginRequired: false, reason: null },
+  }, { uworkModelStatus });
+  const html = render(state, picker);
+  expect(html).toContain(label);
+  expect(html).not.toContain('登录使用套餐模型');
+  if (uworkModelStatus === UworkModelStatus.Failed) expect(html).toContain('重试');
+  if (uworkModelStatus === UworkModelStatus.Loading) expect(html).toContain('disabled=""');
+});
+
+test('enterprise retry uses the current account without creating a key or overlapping a sync', async () => {
+  const models = vi.fn();
+  const state = vi.fn().mockResolvedValueOnce({ account: null })
+    .mockResolvedValueOnce({ account: { generation: 'old' }, syncing: true })
+    .mockResolvedValueOnce({ account: { generation: 'current' }, syncing: false });
+  for (let i = 0; i < 3; i++) await retryUworkModels({ state, models });
+  expect(models).toHaveBeenCalledExactlyOnceWith(false, 'current');
+});
 
 test('cold startup keeps My visible and describes session restoration instead of asking for login', () => {
   const state = snapshot({ isLoading: true, isLoggedIn: false });

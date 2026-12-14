@@ -893,6 +893,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   );
 
   const resolveSubmitModelAccessPrompt = useCallback((): ModelAccessPromptKind | null => {
+    if (auth.accessState?.verifiedUworkSession && availableModels.length === 0) return null;
     if (!isLoggedIn && !hasAccessibleUserModel) {
       return ModelAccessPromptKind.Login;
     }
@@ -912,6 +913,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     }
     return null;
   }, [
+    auth.accessState?.verifiedUworkSession,
     availableModels,
     effectiveSelectedModel,
     hasAccessibleUserModel,

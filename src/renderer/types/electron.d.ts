@@ -792,6 +792,7 @@ interface HtmlShareResult {
 
 interface IElectronAPI {
   uwork: import('../../shared/uwork/types').UworkApi;
+  uworkMobile: import('../../shared/uwork/mobile').MobileApi;
   ownership: OwnershipApi;
   remote: RemoteSettingsApi;
   messageSpeech: MessageSpeechBridge;

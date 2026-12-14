@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { AgentSource } from '@shared/agent/constants';
-import { AuthSessionStatus } from '@shared/auth/constants';
+import { AuthAccessPolicy, AuthSessionStatus } from '@shared/auth/constants';
 import { DSH_SESSION_ID_PREFIX } from '@shared/dshEngine/hostConstants';
 import { ModelPresetId } from '@shared/modelPresets/constants';
 import { ProviderName } from '@shared/providers';
@@ -15,7 +15,7 @@ import { i18nService } from '../../services/i18n';
 import { modelPresetName } from '../../services/modelPresets';
 import { store as applicationStore } from '../../store';
 import coworkReducer, { setCurrentSession } from '../../store/slices/coworkSlice';
-import { type Model, ServerModelLoadStatus } from '../../store/slices/modelSlice';
+import { type Model, ServerModelLoadStatus, UworkModelStatus } from '../../store/slices/modelSlice';
 import type { Agent } from '../../types/agent';
 import { type CoworkSession, CoworkSessionStatusValue } from '../../types/cowork';
 import ModelSelector, { ModelSelectorGroup } from '../ModelSelector';
@@ -78,15 +78,19 @@ const invalidFastHint = i18nService.t('sessionModelPresetInvalidHint')
   .replace('{preset}', modelPresetName(ModelPresetId.Balanced));
 const sendButton = (html: string) => html.match(new RegExp(`<button[^>]*aria-label="${i18nService.t('sendMessage')}"[^>]*>`))?.[0];
 
-function setup(options: { session?: CoworkSession; models?: Model[]; loadStatus?: ServerModelLoadStatus } = {}) {
+function setup(options: { session?: CoworkSession; models?: Model[]; loadStatus?: ServerModelLoadStatus; enterprise?: boolean } = {}) {
   const base = applicationStore.getState();
   const session = options.session ?? oldSession;
   const initialState = {
     ...base,
-    auth: { ...base.auth, isLoggedIn: true, isLoading: false, sessionStatus: AuthSessionStatus.Authenticated },
+    auth: { ...base.auth, isLoggedIn: !options.enterprise, isLoading: false,
+      sessionStatus: options.enterprise ? AuthSessionStatus.Unauthenticated : AuthSessionStatus.Authenticated,
+      accessState: options.enterprise ? { verifiedUworkSession: true, policy: AuthAccessPolicy.LoginRequired,
+        blocked: false, loginRequired: false, reason: null } : null },
     agent: { ...base.agent, currentAgentId: agent.id, agents: [agent] },
     model: { ...base.model, availableModels: options.models ?? [fast, currentFlash, custom],
       defaultSelectedModel: custom, selectedModelByAgent: {},
+      uworkModelStatus: options.enterprise ? UworkModelStatus.Failed : undefined,
       serverModelLoadStatus: options.loadStatus ?? ServerModelLoadStatus.Ready },
     cowork: { ...base.cowork, currentSession: session, currentSessionId: session.id,
       draftPrompts: { [session.id]: 'Continue', __home__: 'New task' } },
@@ -116,6 +120,14 @@ function setup(options: { session?: CoworkSession; models?: Model[]; loadStatus?
 beforeEach(() => vi.clearAllMocks());
 
 describe('model switching while work is pending', () => {
+  test('keeps the draft and disables the login shortcut when enterprise sync fails', () => {
+    const { render } = setup({ models: [], enterprise: true });
+    const html = render({ sessionId: undefined });
+    expect(html).toContain('New task');
+    expect(html).toContain(i18nService.t('uworkModelsFailed'));
+    expect(sendButton(html)).toContain('disabled');
+  });
+
   test('keeps the home draft and blocks sending until the agent model is saved', () => {
     const { render } = setup();
     const props = { sessionId: undefined };
